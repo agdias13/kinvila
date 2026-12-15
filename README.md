@@ -5,9 +5,9 @@ A cozy, gamified family dashboard. Everyday things your family gets done
 stars, and grow a little village over time.
 
 > **Status: early development.** The self-hosted server works, and the
-> dashboard shows a farm scene with working panels for todos, reminders,
-> routines, books and birthdays. Calendar events, weather, the walkable scene
-> and the family setup page are still to come.
+> dashboard shows a farm scene with todos, reminders, routine punch cards,
+> books, birthdays, calendar events and live weather with a day and night
+> cycle. The walkable scene and the family setup page are still to come.
 
 ## What is planned for the open-source core
 
@@ -62,11 +62,32 @@ late-night tasks still count for "today".
 |---|---|
 | `GET /api/state` | Everything for today: todos, due reminders, routines, upcoming birthdays, books, energy and stars |
 | `GET` `PUT /api/members` | The family: people and pets |
+| `GET` `PUT /api/settings` | Location, temperature unit and calendars. Calendar addresses are saved but never sent back |
+| `GET /api/events?days=10` | Events from the connected calendars for the coming days |
+| `GET /api/weather` | Current weather, today's high and low, sunrise and sunset |
+| `GET /api/places?q=` | City search, used to pick the location |
 | `GET` `POST /api/todos`, `PATCH` `DELETE /api/todos/:id` | Today's todos |
 | `GET` `POST /api/reminders`, `POST /api/reminders/:id/complete`, `DELETE /api/reminders/:id` | One-off (`dueOn`) and recurring (`everyDays`) reminders |
 | `GET` `POST /api/routines`, `POST /api/routines/:id/punch`, `POST /api/routines/:id/unpunch`, `DELETE /api/routines/:id` | Routines as punch cards: one punch a day gives energy, a full card (5 holes or more) earns a star |
 | `GET` `POST /api/birthdays`, `DELETE /api/birthdays/:id` | Birthdays |
 | `GET` `POST /api/books`, `POST /api/books/:id/chapter`, `POST /api/books/:id/finish`, `DELETE /api/books/:id` | Books and reading progress |
+
+## Calendars and weather
+
+Both are set up in the dashboard's Settings panel.
+
+- **Calendars** are read from iCalendar (ICS) feeds, such as Google Calendar's
+  "Secret address in iCal format". Repeating events are supported. The address
+  works like a password, so it is kept in the data folder and never sent to
+  the browser.
+- **Weather** comes from [Open-Meteo](https://open-meteo.com/), which needs no
+  account. The server sends it only the coordinates of the chosen city.
+
+The scene changes with the weather (clear, partly cloudy, cloudy, fog,
+drizzle, rain, snow, thunderstorm) and the time of day (dawn, day, dusk,
+night). To see a look without waiting for it, use the preview in Settings or
+add it to the address: `http://localhost:5173/?weather=snow&time=night`.
+With "reduce motion" turned on in the system, only still color changes show.
 
 ## License
 
