@@ -90,32 +90,122 @@ body {
   animation: scene-pop 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.4s both;
 }
 
-/* The fish swims to the far end of its lane and back, turning around at each end. */
-@keyframes scene-fish {
+/* A carp waits under the water, pokes its head out for a few seconds and sinks again. */
+@keyframes scene-ripple {
   0%,
-  100% {
-    transform: translateX(0);
+  70% {
+    transform: scale(0.3);
+    opacity: 0;
   }
-  50% {
-    transform: translateX(calc(100% - 46px));
+  74% {
+    transform: scale(0.7);
+    opacity: 1;
+  }
+  93% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
   }
 }
-@keyframes scene-fish-turn {
+/* Odd carp are mirrored with `transform`, so the rise uses `translate`. */
+@keyframes scene-carp-rise {
+  0%,
+  72% {
+    translate: 0 112%;
+  }
+  76% {
+    translate: 0 0;
+  }
+  80% {
+    translate: 0 9%;
+  }
+  85% {
+    translate: 0 2%;
+  }
+  90% {
+    translate: 0 8%;
+  }
+  96%,
+  100% {
+    translate: 0 112%;
+  }
+}
+.scene-carp {
+  translate: 0 112%;
+  animation: scene-carp-rise var(--carp) ease-in-out var(--carp-delay) infinite;
+}
+.scene-ripple {
+  opacity: 0;
+  animation: scene-ripple var(--carp) ease-out var(--carp-delay) infinite;
+}
+
+/* A bee drifts side to side and up and down at different paces, which draws a lazy loop. */
+@keyframes scene-bee-x {
+  from {
+    transform: translateX(calc(var(--fly-x) * -1));
+  }
+  to {
+    transform: translateX(var(--fly-x));
+  }
+}
+@keyframes scene-bee-y {
+  from {
+    transform: translateY(calc(var(--fly-y) * -1));
+  }
+  to {
+    transform: translateY(var(--fly-y));
+  }
+}
+@keyframes scene-bee-turn {
   0%,
   49.9% {
-    transform: scaleX(-1);
+    transform: scaleX(1);
   }
   50%,
   100% {
-    transform: scaleX(1);
+    transform: scaleX(-1);
   }
 }
-.scene-fish {
-  animation: scene-fish var(--swim) linear var(--swim-delay) infinite;
+@keyframes scene-bee-wing {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.45);
+  }
 }
-.scene-fish svg {
-  display: block;
-  animation: scene-fish-turn var(--swim) linear var(--swim-delay) infinite;
+.scene-bee {
+  animation: scene-bee-x var(--fly-dx) ease-in-out var(--fly-delay) infinite alternate;
+}
+.scene-bee-y {
+  animation: scene-bee-y var(--fly-dy) ease-in-out var(--fly-delay) infinite alternate;
+}
+.scene-bee-turn {
+  animation: scene-bee-turn calc(var(--fly-dx) * 2) linear var(--fly-delay) infinite;
+}
+.scene-bee-wing {
+  transform-origin: 50% 100%;
+  transform-box: fill-box;
+  animation: scene-bee-wing 0.09s linear infinite alternate;
+}
+
+/* Animals wait for their home to finish popping in. */
+@keyframes scene-late {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.scene-late {
+  animation-name: scene-late;
+  animation-duration: 0.4s;
+  animation-delay: 1.2s;
+  animation-fill-mode: both;
 }
 
 /* A frog that just arrived jumps in from above, lands with a squash and settles. */
@@ -146,8 +236,20 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .scene-pop,
   .scene-hop,
-  .scene-fish,
-  .scene-fish svg {
+  .scene-carp,
+  .scene-ripple,
+  .scene-bee,
+  .scene-bee-y,
+  .scene-bee-turn,
+  .scene-bee-wing,
+  .scene-late {
     animation: none;
+  }
+  /* Without motion, one carp simply keeps its head out. */
+  [data-carp="1"] .scene-carp {
+    translate: 0 0;
+  }
+  [data-carp="1"] .scene-ripple {
+    opacity: 0.9;
   }
 }

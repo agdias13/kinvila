@@ -91,8 +91,10 @@ frogs sit, the exits, and how many stars unlock each object.
   their threshold, and never disappear: vegetable garden (3), chicken coop
   (7), orchard (12), greenhouse (20), campfire (30), pier (45), beehives (60).
 - **The pond:** every three finished todos or reminders bring a new frog. The
-  tenth wears a crown and the twenty-fifth plays the banjo. Fish arrive with
-  the pier.
+  tenth wears a crown and the twenty-fifth plays the banjo. Carp arrive with
+  the pier and poke their heads out of the water now and then.
+- **Residents:** hens scratch about in the coop and bees fly around the hives.
+  When something appears where a character is standing, they step aside.
 - **Exits** to other scenes are shown locked until more scenes exist.
 
 ## Calendars and weather

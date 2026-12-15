@@ -29,7 +29,19 @@ export interface SceneObject {
   flat?: boolean;
   /** Total stars the family needs before this object appears. Always there when left out. */
   unlockStars?: number;
+  /** Small animals that live in the object. The engine knows how each kind moves; the art comes with the scene. */
+  residents?: Residents;
+  /**
+   * Frogs that sit somewhere else once this object is there, because it changes
+   * the ground under them. `frog` counts from 1, in the order frogs arrive.
+   */
+  movesFrogs?: { frog: number; to: Point }[];
 }
+
+/** Points are measured from the object's anchor, so they move with it. */
+export type Residents =
+  | { kind: "hens"; count: number; /** The patch of ground they wander on. */ area: Point[] }
+  | { kind: "bees"; count: number; /** The middle of the air they fly in, and how far they stray from it. */ center: Point; reach: Point };
 
 export interface SceneExit {
   id: string;
@@ -54,8 +66,8 @@ export interface SceneDef {
     /** Water, cliffs and other ground that is always off limits. */
     blocked: Blocked[];
   };
-  /** The open water where fish swim. */
-  pond?: { cx: number; cy: number; rx: number; ry: number };
+  /** Patches of open water where a fish can poke its head out. */
+  fishSpots?: Point[];
   /** Where frogs sit, in the order they arrive. The scene shows at most this many. */
   frogSpots?: Point[];
   /** The object whose unlocking brings fish to the pond. */
@@ -152,6 +164,67 @@ export function findStart(scene: SceneDef, visible: SceneObject[], random: () =>
     if (isWalkable(scene, visible, p, margin)) return p;
   }
   return { x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 };
+}
+
+/**
+ * The nearest point a character can stand on, searching outward in rings.
+ * Used to step aside when something appears where a character is standing.
+ */
+export function nearestWalkable(scene: SceneDef, visible: SceneObject[], from: Point, margin = 24): Point {
+  if (isWalkable(scene, visible, from, margin)) return from;
+  for (let radius = 20; radius <= 1200; radius += 20) {
+    const steps = Math.max(8, Math.round(radius / 8));
+    for (let i = 0; i < steps; i++) {
+      const angle = (i / steps) * Math.PI * 2;
+      const p = { x: from.x + Math.cos(angle) * radius, y: from.y + Math.sin(angle) * radius };
+      if (isWalkable(scene, visible, p, margin)) return p;
+    }
+  }
+  return findStart(scene, visible, Math.random, margin);
+}
+
+/** Whether a point lies inside a polygon. */
+export function inPolygon(polygon: Point[], p: Point): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i]!;
+    const b = polygon[j]!;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+/** Whether a straight walk between two points stays inside a polygon. */
+export function staysInPolygon(polygon: Point[], from: Point, to: Point): boolean {
+  const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 6));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    if (!inPolygon(polygon, { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t })) return false;
+  }
+  return true;
+}
+
+/** A random point inside a polygon, or its first corner if the tries run out. */
+export function randomPointIn(polygon: Point[], random: () => number): Point {
+  const xs = polygon.map((p) => p.x);
+  const ys = polygon.map((p) => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  for (let i = 0; i < 60; i++) {
+    const p = { x: x0 + random() * (x1 - x0), y: y0 + random() * (y1 - y0) };
+    if (inPolygon(polygon, p)) return p;
+  }
+  return polygon[0]!;
+}
+
+/** Where each frog sits, given what is in the scene: some objects move the frogs near them. */
+export function frogSpotsFor(scene: SceneDef, visible: SceneObject[]): Point[] {
+  const spots = [...(scene.frogSpots ?? [])];
+  for (const object of visible) {
+    for (const move of object.movesFrogs ?? []) {
+      if (move.frog >= 1 && move.frog <= spots.length) spots[move.frog - 1] = move.to;
+    }
+  }
+  return spots;
 }
 
 /** How many finished tasks bring one more frog to the pond. */

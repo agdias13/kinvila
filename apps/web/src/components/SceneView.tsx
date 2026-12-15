@@ -3,15 +3,18 @@ import {
   BANJO_FROG_AT,
   findStart,
   frogCount,
+  frogSpotsFor,
   isWalkable,
   KING_FROG_AT,
+  nearestWalkable,
   pickStrollTarget,
   visibleObjects,
   type Point,
   type SceneDef,
   type SceneObject,
 } from "@kinvila/core";
-import type { CastMember } from "../scenes/farm.ts";
+import type { CastMember, SceneArt } from "../scenes/farm.ts";
+import { Carp, ResidentsOf } from "./Residents.tsx";
 import { outlined } from "./ui.tsx";
 
 /** Zoom is stored as "times the closest view that still fills the screen". */
@@ -78,6 +81,8 @@ interface Actor {
   target: Point | null;
   waitUntil: number;
   facing: 1 | -1;
+  /** Hurrying off ground that something new now stands on. */
+  stepping: boolean;
 }
 
 /**
@@ -106,6 +111,7 @@ function useStrollingCast(
         target: null,
         waitUntil: performance.now() + Math.random() * 3000,
         facing: 1,
+        stepping: false,
       });
     }
 
@@ -125,10 +131,11 @@ function useStrollingCast(
       const dt = Math.min(0.1, (time - last) / 1000);
       last = time;
       for (const actor of actors) {
-        // A newly unlocked object may have appeared where the character stands.
-        if (!isWalkable(scene, visibleRef.current, actor.at)) {
-          actor.at = findStart(scene, visibleRef.current, Math.random, 40);
-          actor.target = null;
+        // A newly unlocked object may appear where the character stands: they hurry
+        // to the nearest free ground, straight through whatever is in the way.
+        if (!actor.stepping && !isWalkable(scene, visibleRef.current, actor.at)) {
+          actor.target = nearestWalkable(scene, visibleRef.current, actor.at, 40);
+          actor.stepping = true;
         }
         if (!actor.target && time >= actor.waitUntil) {
           actor.target = pickStrollTarget(scene, visibleRef.current, actor.at, Math.random);
@@ -138,11 +145,12 @@ function useStrollingCast(
           const dx = actor.target.x - actor.at.x;
           const dy = actor.target.y - actor.at.y;
           const distance = Math.hypot(dx, dy);
-          const step = actor.member.speed * dt;
+          const step = actor.member.speed * (actor.stepping ? 3 : 1) * dt;
           if (Math.abs(dx) > 2) actor.facing = dx > 0 ? 1 : -1;
           if (distance <= step) {
             actor.at = actor.target;
             actor.target = null;
+            actor.stepping = false;
             actor.waitUntil = time + 1500 + Math.random() * 5000;
           } else {
             actor.at = { x: actor.at.x + (dx / distance) * step, y: actor.at.y + (dy / distance) * step };
@@ -160,7 +168,7 @@ function useStrollingCast(
 export interface SceneViewProps {
   scene: SceneDef;
   cast: CastMember[];
-  frogArt: { regular: string[]; king: string; banjo: string };
+  art: SceneArt;
   stars: number;
   tasksDone: number;
   /** False until the family's real progress has loaded, so nothing is announced as new by mistake. */
@@ -182,7 +190,7 @@ export interface SceneViewProps {
  * scroll or use the buttons to zoom. The last zoom is remembered on this
  * device.
  */
-export function SceneView({ scene, cast, frogArt, stars, tasksDone, ready, demo = false, mailbox, onLockedExit, onUnlocked, children }: SceneViewProps) {
+export function SceneView({ scene, cast, art, stars, tasksDone, ready, demo = false, mailbox, onLockedExit, onUnlocked, children }: SceneViewProps) {
   const viewport = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const camera = useRef<Camera>({ x: scene.width * 0.47, y: scene.height * 0.52, zoom: readZoom() });
@@ -190,8 +198,8 @@ export function SceneView({ scene, cast, frogArt, stars, tasksDone, ready, demo 
 
   const visible = useMemo(() => visibleObjects(scene, stars), [scene, stars]);
   const frogs = useMemo(
-    () => (scene.frogSpots ?? []).slice(0, frogCount(tasksDone)),
-    [scene, tasksDone],
+    () => frogSpotsFor(scene, visible).slice(0, frogCount(tasksDone)),
+    [scene, visible, tasksDone],
   );
   const hasFish = scene.fishWith !== undefined && visible.some((o) => o.id === scene.fishWith);
 
@@ -375,30 +383,7 @@ export function SceneView({ scene, cast, frogArt, stars, tasksDone, ready, demo 
       <div ref={world} className="absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: scene.width, height: scene.height }}>
         <img src={scene.ground} alt="" draggable={false} className="absolute inset-0 size-full" />
 
-        {hasFish && scene.pond
-          ? [0, 1, 2, 3].map((i) => (
-              <div
-                key={i}
-                aria-hidden="true"
-                className="scene-fish absolute"
-                style={
-                  {
-                    left: scene.pond!.cx - scene.pond!.rx,
-                    top: scene.pond!.cy - scene.pond!.ry + (i * scene.pond!.ry * 2) / 3 - 10,
-                    width: scene.pond!.rx * 2,
-                    zIndex: 1,
-                    "--swim": `${16 + i * 5}s`,
-                    "--swim-delay": `${-i * 4.5}s`,
-                  } as CSSProperties
-                }
-              >
-                <svg width="46" height="20" viewBox="0 0 46 20" style={{ opacity: 0.55 }}>
-                  <ellipse cx="18" cy="10" rx="16" ry="7" fill="#1f4a55" />
-                  <path d="M32 10l12-8v16z" fill="#1f4a55" />
-                </svg>
-              </div>
-            ))
-          : null}
+        {hasFish && scene.fishSpots ? <Carp spots={scene.fishSpots} art={art.carp} /> : null}
 
         {visible.map((object) => (
           <img
@@ -418,6 +403,10 @@ export function SceneView({ scene, cast, frogArt, stars, tasksDone, ready, demo 
           />
         ))}
 
+        {visible.map((object) => (
+          <ResidentsOf key={object.id} object={object} art={art} fresh={fresh.includes(object.id)} />
+        ))}
+
         {frogs.map((spot, i) => {
           const special = i + 1 === KING_FROG_AT || i + 1 === BANJO_FROG_AT;
           return (
@@ -430,7 +419,7 @@ export function SceneView({ scene, cast, frogArt, stars, tasksDone, ready, demo 
             >
               <div className={hopping.current.has(i) ? "scene-hop" : undefined}>
                 <img
-                  src={frogImage(i, frogArt)}
+                  src={frogImage(i, art.frogs)}
                   alt=""
                   draggable={false}
                   className="block w-full"

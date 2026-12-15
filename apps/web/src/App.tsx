@@ -23,7 +23,7 @@ import { SettingsPanel, type Preview } from "./components/SettingsPanel.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { TodosPanel } from "./components/TodosPanel.tsx";
 import { outlined, RoundButton } from "./components/ui.tsx";
-import { farm, frogArt, placeholderCast } from "./scenes/farm.ts";
+import { farm, farmArt, placeholderCast } from "./scenes/farm.ts";
 import { useDashboard } from "./useDashboard.ts";
 import { useLive, useNow } from "./useLive.ts";
 
@@ -121,7 +121,7 @@ export function App() {
       <SceneView
         scene={scene}
         cast={placeholderCast}
-        frogArt={frogArt}
+        art={farmArt}
         stars={shownStars}
         tasksDone={shownTasks}
         ready={state !== null}

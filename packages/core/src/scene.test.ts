@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   findStart,
+  frogSpotsFor,
+  inPolygon,
+  nearestWalkable,
+  randomPointIn,
+  staysInPolygon,
   frogCount,
   isPathClear,
   isWalkable,
@@ -91,5 +96,51 @@ describe("scene", () => {
   it("adds a frog for every three finished tasks", () => {
     expect([0, 2, 3, 8, 9, 75].map(frogCount)).toEqual([0, 0, 1, 2, 3, 25]);
     expect(frogCount(-4)).toBe(0);
+  });
+
+  it("finds the nearest place to step aside to", () => {
+    const all = visibleObjects(scene, 3);
+    const inGarden = { x: 750, y: 260 };
+    expect(isWalkable(scene, all, inGarden)).toBe(false);
+    const out = nearestWalkable(scene, all, inGarden, 20);
+    expect(isWalkable(scene, all, out, 20)).toBe(true);
+    expect(Math.hypot(out.x - inGarden.x, out.y - inGarden.y)).toBeLessThan(140);
+    expect(nearestWalkable(scene, all, { x: 600, y: 450 })).toEqual({ x: 600, y: 450 });
+  });
+
+  it("keeps wandering animals inside their patch", () => {
+    // An L-shaped patch: the straight line between its two ends leaves it.
+    const patch = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 40 },
+      { x: 40, y: 40 },
+      { x: 40, y: 100 },
+      { x: 0, y: 100 },
+    ];
+    expect(inPolygon(patch, { x: 20, y: 80 })).toBe(true);
+    expect(inPolygon(patch, { x: 80, y: 80 })).toBe(false);
+    expect(staysInPolygon(patch, { x: 10, y: 10 }, { x: 90, y: 20 })).toBe(true);
+    expect(staysInPolygon(patch, { x: 20, y: 90 }, { x: 90, y: 20 })).toBe(false);
+    const random = seeded(7);
+    for (let i = 0; i < 50; i++) expect(inPolygon(patch, randomPointIn(patch, random))).toBe(true);
+  });
+
+  it("moves frogs when an object changes the ground under them", () => {
+    const pond: SceneDef = {
+      ...scene,
+      frogSpots: [
+        { x: 1, y: 1 },
+        { x: 2, y: 2 },
+        { x: 3, y: 3 },
+      ],
+      objects: scene.objects.map((o) => (o.id === "pier" ? { ...o, movesFrogs: [{ frog: 2, to: { x: 20, y: 20 } }] } : o)),
+    };
+    expect(frogSpotsFor(pond, visibleObjects(pond, 0))[1]).toEqual({ x: 2, y: 2 });
+    expect(frogSpotsFor(pond, visibleObjects(pond, 10))).toEqual([
+      { x: 1, y: 1 },
+      { x: 20, y: 20 },
+      { x: 3, y: 3 },
+    ]);
   });
 });

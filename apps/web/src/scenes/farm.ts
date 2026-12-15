@@ -28,16 +28,77 @@ export const farm: SceneDef = {
   objects: [
     { id: "cottage", name: "Cottage", image: art("cottage"), x: 1450, y: 660, w: 560, h: 503, footprint: { w: 500, h: 210 } },
     { id: "mailbox", name: "Mailbox", image: art("mailbox"), x: 1330, y: 1680, w: 100, h: 178, footprint: { w: 60, h: 30 } },
-    { id: "garden", name: "Vegetable garden", image: art("garden"), x: 2260, y: 720, w: 520, h: 320, footprint: { w: 510, h: 290 }, unlockStars: 3 },
-    { id: "coop", name: "Chicken coop", image: art("coop"), x: 790, y: 740, w: 430, h: 405, footprint: { w: 420, h: 300 }, unlockStars: 7 },
-    { id: "orchard", name: "Orchard", image: art("orchard"), x: 640, y: 1050, w: 540, h: 320, footprint: { w: 440, h: 70 }, unlockStars: 12 },
+    { id: "garden", name: "Vegetable garden", image: art("garden"), x: 2260, y: 672, w: 520, h: 320, footprint: { w: 510, h: 290 }, unlockStars: 3 },
+    {
+      id: "coop",
+      name: "Chicken coop",
+      image: art("coop"),
+      x: 850,
+      y: 800,
+      w: 430,
+      h: 405,
+      footprint: { w: 420, h: 300 },
+      unlockStars: 7,
+      // The open straw in front of the house, clear of the ramp, the crate and the fence posts.
+      residents: {
+        kind: "hens",
+        count: 2,
+        area: [
+          { x: -112, y: -147 },
+          { x: -59, y: -139 },
+          { x: -28, y: -122 },
+          { x: 68, y: -116 },
+          { x: 113, y: -150 },
+          { x: 153, y: -150 },
+          { x: 136, y: -116 },
+          { x: 85, y: -94 },
+          { x: 1, y: -88 },
+          { x: -84, y: -100 },
+          { x: -118, y: -122 },
+        ],
+      },
+    },
+    // Stands behind the coop, in front of the forest's own trees.
+    { id: "orchard", name: "Orchard", image: art("orchard"), x: 600, y: 610, w: 760, h: 451, footprint: { w: 620, h: 90 }, unlockStars: 12 },
     { id: "greenhouse", name: "Greenhouse", image: art("greenhouse"), x: 2080, y: 1530, w: 400, h: 394, footprint: { w: 380, h: 210 }, unlockStars: 20 },
     { id: "campfire", name: "Campfire", image: art("campfire"), x: 1160, y: 1290, w: 400, h: 253, footprint: { w: 370, h: 190 }, unlockStars: 30 },
-    { id: "pier", name: "Pier", image: art("pier"), x: 700, y: 1500, w: 430, h: 251, flat: true, unlockStars: 45 },
-    { id: "beehive", name: "Beehives", image: art("beehive"), x: 2780, y: 1090, w: 270, h: 244, footprint: { w: 230, h: 90 }, unlockStars: 60 },
+    // The pier is painted into the pond: its picture is the patch of ground that changes, so the
+    // planks meet the bank. It replaces a cattail and nudges the lily pads, which moves three frogs.
+    {
+      id: "pier",
+      name: "Pier",
+      image: art("pier"),
+      x: 526.79,
+      y: 1698.81,
+      w: 853.57,
+      h: 595.24,
+      flat: true,
+      unlockStars: 45,
+      movesFrogs: [
+        { frog: 10, to: { x: 560, y: 1606 } },
+        { frog: 12, to: { x: 791, y: 1534 } },
+        { frog: 15, to: { x: 640, y: 1603 } },
+      ],
+    },
+    {
+      id: "beehive",
+      name: "Beehives",
+      image: art("beehive"),
+      x: 2780,
+      y: 1090,
+      w: 270,
+      h: 244,
+      footprint: { w: 230, h: 90 },
+      unlockStars: 60,
+      residents: { kind: "bees", count: 6, center: { x: 0, y: -150 }, reach: { x: 150, y: 85 } },
+    },
   ],
-  // The stretch of open water where fish swim, clear of rocks and lily pads.
-  pond: { cx: 450, cy: 1420, rx: 120, ry: 26 },
+  // Open water, clear of the pier, the boat and the lily pads, where a carp can surface.
+  fishSpots: [
+    { x: 369, y: 1405 },
+    { x: 452, y: 1268 },
+    { x: 452, y: 1607 },
+  ],
   // Each spot is the top of a rock or a lily pad in the ground art, picked by hand, so every frog
   // sits on something. Ordered so the first frogs are far apart, with the tenth (the king) on a lily
   // pad and the twenty-fifth (the banjo player) on the big rock by the shore. Spots under the pier are left out.
@@ -77,11 +138,39 @@ export const farm: SceneDef = {
   eventsCorner: "bottom-right",
 };
 
-/** Frog pictures, in the order frogs arrive. Milestone frogs get their own picture. */
-export const frogArt = {
-  regular: Array.from({ length: 12 }, (_, i) => art(`frogs/frog-${String(i + 1).padStart(2, "0")}`)),
-  king: art("frogs/frog-king"),
-  banjo: art("frogs/frog-banjo"),
+export interface Sprite {
+  image: string;
+  /** Drawn size in map units. */
+  w: number;
+  h: number;
+}
+
+/** The animals' pictures. Hens and carp face right in theirs. */
+export interface SceneArt {
+  /** Frog pictures, in the order frogs arrive. Milestone frogs get their own picture. */
+  frogs: { regular: string[]; king: string; banjo: string };
+  hens: Record<"stand" | "walkA" | "walkB" | "peckA" | "peckB" | "sit", Sprite>;
+  carp: Sprite[];
+}
+
+// Hen pictures are drawn at a fixed fraction of their pixel size, so the poses keep their relative sizes.
+const hen = (name: string, w: number, h: number): Sprite => ({ image: art(`hens/${name}`), w: w * 0.6, h: h * 0.6 });
+
+export const farmArt: SceneArt = {
+  frogs: {
+    regular: Array.from({ length: 12 }, (_, i) => art(`frogs/frog-${String(i + 1).padStart(2, "0")}`)),
+    king: art("frogs/frog-king"),
+    banjo: art("frogs/frog-banjo"),
+  },
+  hens: {
+    stand: hen("stand", 116, 140),
+    walkA: hen("walk-a", 116, 138),
+    walkB: hen("walk-b", 120, 138),
+    peckA: hen("peck-a", 130, 120),
+    peckB: hen("peck-b", 125, 124),
+    sit: hen("sit", 121, 116),
+  },
+  carp: [1, 2, 3, 4].map((i) => ({ image: art(`koi/koi-${i}`), w: 66, h: 62 })),
 };
 
 export interface CastMember {
