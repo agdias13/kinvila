@@ -4,8 +4,8 @@ A cozy, gamified family dashboard. Everyday things your family gets done
 (todos, routines, reminders, a chapter of a book) fill an energy bar, earn
 stars, and grow a little village over time.
 
-> **Status: early scaffold.** The project structure, the shared domain logic
-> and the tooling are in place. The dashboard itself is being built.
+> **Status: early development.** The self-hosted server and its API work.
+> The dashboard interface is being built.
 
 ## What is planned for the open-source core
 
@@ -21,9 +21,9 @@ stars, and grow a little village over time.
 
 | Path | What it is |
 |---|---|
-| `packages/core` | Domain types and rules (energy, birthdays) and the `DataStore` interface. No I/O. |
+| `packages/core` | Domain types and rules (energy, stars, reminders, birthdays) and the `DataStore` interface. No I/O. |
 | `apps/web` | The dashboard: React, Vite and Tailwind CSS. |
-| `apps/server` | The self-hosted server (Hono on Node). |
+| `apps/server` | The self-hosted server (Hono on Node) with local JSON storage. |
 
 ## Getting started
 
@@ -42,6 +42,29 @@ npm test             # unit tests
 npm run typecheck    # TypeScript, all workspaces
 npm run build        # production build of the dashboard
 ```
+
+## The server
+
+The server keeps one family's data as JSON files in `KINVILA_DATA_DIR`
+(default `./data`) and is configured with environment variables; see
+[`.env.example`](.env.example).
+
+It has **no login yet**. By default it only answers on the computer it runs
+on. Set `HOST=0.0.0.0` to reach it from other devices, and only do that on a
+network you trust.
+
+The dashboard day runs from 6am to 6am in the family's timezone, so
+late-night tasks still count for "today".
+
+| Route | What it does |
+|---|---|
+| `GET /api/state` | Everything for today: todos, due reminders, routines, upcoming birthdays, books, energy and stars |
+| `GET` `PUT /api/members` | The family: people and pets |
+| `GET` `POST /api/todos`, `PATCH` `DELETE /api/todos/:id` | Today's todos |
+| `GET` `POST /api/reminders`, `POST /api/reminders/:id/complete`, `DELETE /api/reminders/:id` | One-off (`dueOn`) and recurring (`everyDays`) reminders |
+| `GET` `POST /api/routines`, `POST /api/routines/:id/toggle`, `DELETE /api/routines/:id` | Daily routines |
+| `GET` `POST /api/birthdays`, `DELETE /api/birthdays/:id` | Birthdays |
+| `GET` `POST /api/books`, `POST /api/books/:id/chapter`, `POST /api/books/:id/finish`, `DELETE /api/books/:id` | Books and reading progress |
 
 ## License
 
