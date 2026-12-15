@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dashboardDay, earnsStar, energyFor, ENERGY_MAX } from "./energy.ts";
 import type { DayActivity } from "./types.ts";
 
-const none: DayActivity = { todosDone: 0, chaptersRead: 0, routinesDone: 0, remindersDone: [] };
+const none: DayActivity = { todosDone: 0, chaptersRead: 0, routinePunches: 0, remindersDone: [] };
 
 describe("energyFor", () => {
   it("starts empty", () => {
@@ -11,7 +11,7 @@ describe("energyFor", () => {
 
   it("adds up every kind of activity", () => {
     expect(
-      energyFor({ todosDone: 1, chaptersRead: 1, routinesDone: 1, remindersDone: ["easy", "hard"] }),
+      energyFor({ todosDone: 1, chaptersRead: 1, routinePunches: 1, remindersDone: ["easy", "hard"] }),
     ).toBe(25 + 15 + 20 + 10 + 30);
   });
 

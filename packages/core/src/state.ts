@@ -14,7 +14,7 @@ export interface DayState extends EnergyStatus {
   todos: Todo[];
   /** Only the reminders that are due today. */
   reminders: Reminder[];
-  routines: (Routine & { doneToday: boolean })[];
+  routines: (Routine & { punchedToday: number; streak: number })[];
   /** Birthdays coming up soon, soonest first. */
   birthdays: BirthdayOccurrence[];
   books: Book[];

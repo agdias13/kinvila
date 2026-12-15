@@ -33,12 +33,21 @@ export interface Reminder {
   lastCompleted?: IsoDate;
 }
 
+/**
+ * A routine is tracked on a punch card: each time it is done, one hole is
+ * punched. A full card earns a star and a fresh card starts.
+ */
 export interface Routine {
   id: string;
   text: string;
   memberId?: string;
-  /** Days on which the routine was done. */
-  doneOn: IsoDate[];
+  /** How many holes a card has. */
+  punchesToComplete: number;
+  /** Holes punched on the current card. */
+  punches: number;
+  cardsCompleted: number;
+  /** The day of each recent punch, oldest first. One entry per punch. */
+  punchDates: IsoDate[];
 }
 
 export interface CalendarEvent {
@@ -77,7 +86,8 @@ export interface Book {
 export interface DayActivity {
   todosDone: number;
   chaptersRead: number;
-  routinesDone: number;
+  /** Punches made on routine cards. */
+  routinePunches: number;
   remindersDone: Effort[];
 }
 

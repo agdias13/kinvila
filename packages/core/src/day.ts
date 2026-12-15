@@ -18,7 +18,7 @@ export function activityFor(
 ): DayActivity {
   return {
     todosDone: todos.filter((t) => t.day === day && t.done).length,
-    routinesDone: routines.filter((r) => r.doneOn.includes(day)).length,
+    routinePunches: routines.reduce((sum, r) => sum + r.punchDates.filter((d) => d === day).length, 0),
     chaptersRead: log.chaptersRead,
     remindersDone: log.remindersDone,
   };

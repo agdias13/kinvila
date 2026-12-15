@@ -45,16 +45,23 @@ describe("reminders", () => {
 describe("day activity and stars", () => {
   const day = "2026-12-15";
   const todo = (id: string, done: boolean, d = day): Todo => ({ id, text: id, done, day: d });
-  const routine: Routine = { id: "ro", text: "walk", doneOn: [day] };
+  const card = (id: string, punchDates: string[]): Routine => ({
+    id,
+    text: id,
+    punchesToComplete: 10,
+    punches: punchDates.length,
+    cardsCompleted: 0,
+    punchDates,
+  });
 
   it("gathers only what was done on the day", () => {
     const activity = activityFor(
       day,
       [todo("a", true), todo("b", false), todo("c", true, "2026-12-14")],
-      [routine, { id: "other", text: "x", doneOn: ["2026-12-14"] }],
+      [card("walk", ["2026-12-14", day, day]), card("other", ["2026-12-14"])],
       { day, chaptersRead: 2, remindersDone: ["hard"] },
     );
-    expect(activity).toEqual({ todosDone: 1, routinesDone: 1, chaptersRead: 2, remindersDone: ["hard"] });
+    expect(activity).toEqual({ todosDone: 1, routinePunches: 2, chaptersRead: 2, remindersDone: ["hard"] });
   });
 
   it("awards one star per full day and never removes it", () => {

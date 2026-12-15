@@ -5,7 +5,7 @@ export const ENERGY_MAX = 100;
 export const ENERGY_GAIN = {
   todo: 25,
   chapter: 15,
-  routine: 20,
+  routinePunch: 20,
 } as const;
 
 export const EFFORT_ENERGY: Record<Effort, number> = {
@@ -22,7 +22,7 @@ export function energyFor(activity: DayActivity): number {
   const raw =
     activity.todosDone * ENERGY_GAIN.todo +
     activity.chaptersRead * ENERGY_GAIN.chapter +
-    activity.routinesDone * ENERGY_GAIN.routine +
+    activity.routinePunches * ENERGY_GAIN.routinePunch +
     activity.remindersDone.reduce((sum, e) => sum + EFFORT_ENERGY[e], 0);
   return Math.min(ENERGY_MAX, Math.max(0, raw));
 }
