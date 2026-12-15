@@ -1,3 +1,4 @@
+import type { Settings } from "./settings.ts";
 import type {
   Birthday,
   Book,
@@ -41,6 +42,9 @@ export interface DataStore {
 
   getDayLog(day: IsoDate): Promise<DayLog>;
   saveDayLog(log: DayLog): Promise<void>;
+
+  getSettings(): Promise<Settings>;
+  saveSettings(settings: Settings): Promise<void>;
 
   getProgress(): Promise<Progress>;
   saveProgress(progress: Progress): Promise<void>;

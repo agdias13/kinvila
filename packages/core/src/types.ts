@@ -50,16 +50,6 @@ export interface Routine {
   punchDates: IsoDate[];
 }
 
-export interface CalendarEvent {
-  id: string;
-  title: string;
-  /** ISO 8601 date-time, or an IsoDate for all-day events. */
-  start: string;
-  end?: string;
-  allDay: boolean;
-  calendar: string;
-}
-
 export interface Birthday {
   id: string;
   name: string;

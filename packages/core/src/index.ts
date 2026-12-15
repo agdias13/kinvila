@@ -5,5 +5,7 @@ export * from "./birthdays.ts";
 export * from "./reminders.ts";
 export * from "./routines.ts";
 export * from "./day.ts";
+export * from "./settings.ts";
 export * from "./state.ts";
+export * from "./weather.ts";
 export * from "./store.ts";
