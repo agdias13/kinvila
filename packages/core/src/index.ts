@@ -4,6 +4,7 @@ export * from "./energy.ts";
 export * from "./birthdays.ts";
 export * from "./reminders.ts";
 export * from "./routines.ts";
+export * from "./scene.ts";
 export * from "./day.ts";
 export * from "./settings.ts";
 export * from "./state.ts";

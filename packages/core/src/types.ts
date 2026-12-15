@@ -88,10 +88,11 @@ export interface DayLog {
   remindersDone: Effort[];
 }
 
-/** Long-lived progress: it only ever grows. */
+/** Long-lived progress: stars only ever grow. */
 export interface Progress {
   stars: number;
-  /** Days on which a star was earned. */
+  /** Days on which the day's star was earned. */
   starDays: IsoDate[];
-  villageStage: number;
+  /** Todos and reminders finished since the family started; brings frogs to the pond. */
+  tasksDone: number;
 }

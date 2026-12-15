@@ -6,7 +6,7 @@ export function emptyDayLog(day: IsoDate): DayLog {
 }
 
 export function emptyProgress(): Progress {
-  return { stars: 0, starDays: [], villageStage: 0 };
+  return { stars: 0, starDays: [], tasksDone: 0 };
 }
 
 /** Everything that counts toward a day's energy, gathered from the day's data. */
@@ -31,4 +31,9 @@ export function activityFor(
 export function awardStar(progress: Progress, day: IsoDate, activity: DayActivity): Progress {
   if (!earnsStar(activity) || progress.starDays.includes(day)) return progress;
   return { ...progress, stars: progress.stars + 1, starDays: [...progress.starDays, day] };
+}
+
+/** Counts a task being finished (+1) or un-finished (-1) toward the frogs. */
+export function countTask(progress: Progress, change: 1 | -1): Progress {
+  return { ...progress, tasksDone: Math.max(0, progress.tasksDone + change) };
 }
