@@ -158,7 +158,7 @@ const hen = (name: string, w: number, h: number): Sprite => ({ image: art(`hens/
 
 export const farmArt: SceneArt = {
   frogs: {
-    regular: Array.from({ length: 12 }, (_, i) => art(`frogs/frog-${String(i + 1).padStart(2, "0")}`)),
+    regular: Array.from({ length: 24 }, (_, i) => art(`frogs/frog-${String(i + 1).padStart(2, "0")}`)),
     king: art("frogs/frog-king"),
     banjo: art("frogs/frog-banjo"),
   },
