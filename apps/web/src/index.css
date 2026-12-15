@@ -32,3 +32,41 @@ body {
   outline: 3px solid #1f5e8c;
   outline-offset: 2px;
 }
+
+/* Weather drawn over the scene (see components/Atmosphere.tsx). */
+@keyframes atmo-cloud {
+  from {
+    transform: translateX(-60vw);
+  }
+  to {
+    transform: translateX(160vw);
+  }
+}
+.atmo-cloud {
+  left: -45%;
+  animation: atmo-cloud linear infinite;
+}
+
+@keyframes atmo-fog {
+  from {
+    transform: translateX(-8%);
+  }
+  to {
+    transform: translateX(8%);
+  }
+}
+.atmo-fog {
+  animation: atmo-fog ease-in-out infinite alternate;
+}
+
+@keyframes atmo-sun {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.atmo-sun {
+  animation: atmo-sun 9s ease-in-out infinite alternate;
+}
