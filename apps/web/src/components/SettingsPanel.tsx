@@ -5,6 +5,7 @@ import {
   type DayPhase,
   type Location,
   type PublicSettings,
+  type SceneObject,
   type WeatherCondition,
 } from "@kinvila/core";
 import { api, type SettingsInput } from "../api.ts";
@@ -16,6 +17,10 @@ import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.
 export interface Preview {
   condition: WeatherCondition | "live";
   phase: DayPhase | "live";
+  /** How many of the scene's unlockable objects to show (0 is the empty farm); `null` follows the real stars. */
+  stage: number | null;
+  /** How many frogs to show; `null` follows the real count. */
+  frogs: number | null;
 }
 
 const CONDITION_LABEL: Record<WeatherCondition, string> = {
@@ -136,11 +141,16 @@ export function SettingsPanel({
   preview,
   onPreview,
   onSaved,
+  stages,
+  maxFrogs,
 }: {
   run: Dashboard["run"];
   preview: Preview;
   onPreview: (preview: Preview) => void;
   onSaved: () => void;
+  /** The scene's unlockable objects, in the order they are earned. */
+  stages: SceneObject[];
+  maxFrogs: number;
 }) {
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   useEffect(() => {
@@ -228,7 +238,48 @@ export function SettingsPanel({
           </select>
         </label>
       </div>
-      <p className="m-0 text-sm font-semibold text-ink-soft">Only changes what you see now. It goes back to live when you reload.</p>
+      <Heading>Demo</Heading>
+      <div className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
+        <p className="m-0 font-bold" role="status">
+          Farm:{" "}
+          {preview.stage === null
+            ? "live"
+            : preview.stage === 0
+              ? "empty farm"
+              : `stage ${preview.stage} of ${stages.length}, ${stages[preview.stage - 1]!.name.toLowerCase()}`}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <PillButton
+            disabled={preview.stage === stages.length}
+            onClick={() => onPreview({ ...preview, stage: preview.stage === null ? 0 : preview.stage + 1 })}
+          >
+            {preview.stage === null ? "Start from empty" : "Next stage"}
+          </PillButton>
+          {preview.stage !== null && preview.stage > 0 ? (
+            <PillButton onClick={() => onPreview({ ...preview, stage: preview.stage! - 1 })}>Back</PillButton>
+          ) : null}
+        </div>
+        <p className="m-0 mt-1 font-bold" role="status">
+          Frogs: {preview.frogs === null ? "live" : preview.frogs}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <PillButton
+            disabled={preview.frogs !== null && preview.frogs >= maxFrogs}
+            onClick={() => onPreview({ ...preview, frogs: preview.frogs === null ? 1 : Math.min(maxFrogs, preview.frogs + 1) })}
+          >
+            {preview.frogs === null ? "Start with 1 frog" : "Add a frog"}
+          </PillButton>
+          {preview.frogs !== null && preview.frogs > 0 ? (
+            <PillButton onClick={() => onPreview({ ...preview, frogs: preview.frogs! - 1 })}>Remove one</PillButton>
+          ) : null}
+        </div>
+        {preview.stage !== null || preview.frogs !== null ? (
+          <PillButton onClick={() => onPreview({ ...preview, stage: null, frogs: null })}>Back to live</PillButton>
+        ) : null}
+      </div>
+      <p className="m-0 text-sm font-semibold text-ink-soft">
+        Previews and the demo only change what you see now. Nothing is saved, and it all goes back to live when you reload.
+      </p>
     </>
   );
 }

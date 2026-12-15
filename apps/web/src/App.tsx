@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { dayPhase, DAY_PHASES, nextUnlock, WEATHER_CONDITIONS, type DayPhase, type WeatherCondition } from "@kinvila/core";
+import {
+  dayPhase,
+  DAY_PHASES,
+  nextUnlock,
+  TASKS_PER_FROG,
+  WEATHER_CONDITIONS,
+  type DayPhase,
+  type WeatherCondition,
+} from "@kinvila/core";
 import { api } from "./api.ts";
 import { Atmosphere } from "./components/Atmosphere.tsx";
 import { BirthdaysPanel } from "./components/BirthdaysPanel.tsx";
@@ -45,14 +53,20 @@ const loadEvents = () => api.events(UPCOMING_DAYS);
 const loadWeather = () => api.weather();
 const loadSettings = () => api.settings();
 
-/** `?weather=snow&time=night` in the address shows that scene, handy for trying the looks. */
+/** `?weather=snow&time=night&stage=3&frogs=10` in the address shows that scene, handy for trying the looks. */
 function previewFromAddress(): Preview {
   const params = new URLSearchParams(window.location.search);
   const weather = params.get("weather") as WeatherCondition;
   const time = params.get("time") as DayPhase;
+  const whole = (name: string) => {
+    const value = Number(params.get(name));
+    return params.has(name) && Number.isInteger(value) && value >= 0 ? value : null;
+  };
   return {
     condition: WEATHER_CONDITIONS.includes(weather) ? weather : "live",
     phase: DAY_PHASES.includes(time) ? time : "live",
+    stage: whole("stage"),
+    frogs: whole("frogs"),
   };
 }
 
@@ -81,6 +95,18 @@ export function App() {
   const livePhase = dayPhase(now, live ?? {}, local.getHours() + local.getMinutes() / 60);
   const phase = preview.phase === "live" ? livePhase : preview.phase;
   const condition = preview.condition === "live" ? (live?.condition ?? "clear") : preview.condition;
+  // The demo shows the farm at a chosen stage without touching the family's real progress.
+  const stages = scene.objects
+    .filter((o) => o.unlockStars !== undefined)
+    .sort((a, b) => a.unlockStars! - b.unlockStars!);
+  const maxFrogs = scene.frogSpots?.length ?? 0;
+  const demoStage = preview.stage === null ? null : Math.min(preview.stage, stages.length);
+  const shownStars =
+    demoStage === null ? (state?.progress.stars ?? 0) : demoStage === 0 ? 0 : stages[demoStage - 1]!.unlockStars!;
+  const shownTasks =
+    preview.frogs === null ? (state?.progress.tasksDone ?? 0) : Math.min(preview.frogs, maxFrogs) * TASKS_PER_FROG;
+  const inDemo = demoStage !== null || preview.frogs !== null;
+
   const hasCalendars = (settings.value?.calendars.length ?? 0) > 0;
   const refreshLive = () => {
     events.refresh();
@@ -96,8 +122,10 @@ export function App() {
         scene={scene}
         cast={placeholderCast}
         frogArt={frogArt}
-        stars={state?.progress.stars ?? 0}
-        tasksDone={state?.progress.tasksDone ?? 0}
+        stars={shownStars}
+        tasksDone={shownTasks}
+        ready={state !== null}
+        demo={inDemo}
         mailbox={
           state ? (
             <MailboxBalloon
@@ -141,7 +169,14 @@ export function App() {
           {open === "birthdays" ? <BirthdaysPanel state={state} run={run} /> : null}
           {open === "events" ? <EventsPanel data={events.value} hasCalendars={hasCalendars} /> : null}
           {open === "settings" ? (
-            <SettingsPanel run={run} preview={preview} onPreview={setPreview} onSaved={refreshLive} />
+            <SettingsPanel
+              run={run}
+              preview={preview}
+              onPreview={setPreview}
+              onSaved={refreshLive}
+              stages={stages}
+              maxFrogs={maxFrogs}
+            />
           ) : null}
         </Panel>
       ) : null}

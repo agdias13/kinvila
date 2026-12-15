@@ -163,6 +163,10 @@ export interface SceneViewProps {
   frogArt: { regular: string[]; king: string; banjo: string };
   stars: number;
   tasksDone: number;
+  /** False until the family's real progress has loaded, so nothing is announced as new by mistake. */
+  ready: boolean;
+  /** True while showing made-up progress: new objects still get their entrance, but nothing is remembered. */
+  demo?: boolean;
   /** Something drawn at the mailbox, such as the birthday balloon. */
   mailbox?: ReactNode;
   /** Called when the family taps an exit that leads nowhere yet. */
@@ -178,7 +182,7 @@ export interface SceneViewProps {
  * scroll or use the buttons to zoom. The last zoom is remembered on this
  * device.
  */
-export function SceneView({ scene, cast, frogArt, stars, tasksDone, mailbox, onLockedExit, onUnlocked, children }: SceneViewProps) {
+export function SceneView({ scene, cast, frogArt, stars, tasksDone, ready, demo = false, mailbox, onLockedExit, onUnlocked, children }: SceneViewProps) {
   const viewport = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const camera = useRef<Camera>({ x: scene.width * 0.47, y: scene.height * 0.52, zoom: readZoom() });
@@ -192,21 +196,30 @@ export function SceneView({ scene, cast, frogArt, stars, tasksDone, mailbox, onL
   const hasFish = scene.fishWith !== undefined && visible.some((o) => o.id === scene.fishWith);
 
   // Objects that are new since the last visit get an entrance; on a first visit nothing does.
+  // In a demo, "last visit" is just the previous step, kept in memory so real visits are not affected.
   const [fresh, setFresh] = useState<string[]>([]);
+  const demoSeen = useRef<string[] | null>(null);
   useEffect(() => {
+    if (!ready) return;
     const ids = visible.map((o) => o.id);
-    const seen = readSeen(scene.id);
+    const seen = demo ? (demoSeen.current ?? readSeen(scene.id) ?? ids) : readSeen(scene.id);
     if (seen) {
       const added = visible.filter((o) => o.unlockStars !== undefined && !seen.includes(o.id));
-      if (added.length > 0) {
-        setFresh(added.map((o) => o.id));
-        onUnlocked(added);
-      }
+      setFresh(added.map((o) => o.id));
+      if (added.length > 0) onUnlocked(added);
     }
-    saveSeen(scene.id, ids);
+    if (demo) {
+      demoSeen.current = ids;
+    } else if (demoSeen.current) {
+      // Leaving the demo: the real objects were already seen before it started.
+      demoSeen.current = null;
+    } else {
+      // Objects never go away, so what has been seen only ever grows.
+      saveSeen(scene.id, [...new Set([...(seen ?? []), ...ids])]);
+    }
     // `onUnlocked` is a notification; re-running for a new callback would repeat it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene, visible]);
+  }, [scene, visible, demo, ready]);
 
   useStrollingCast(scene, visible, cast, castElements);
 
