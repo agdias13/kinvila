@@ -5,9 +5,10 @@ A cozy, gamified family dashboard. Everyday things your family gets done
 stars, and grow a little village over time.
 
 > **Status: early development.** The self-hosted server works, and the
-> dashboard shows a farm scene with todos, reminders, routine punch cards,
-> books, birthdays, calendar events and live weather with a day and night
-> cycle. The walkable scene and the family setup page are still to come.
+> dashboard shows a farm you can look around: drag to move, zoom in and out,
+> watch the family stroll about, and see the farm grow as stars are earned.
+> The family setup page is still to come; for now stand-in characters walk
+> the farm.
 
 ## What is planned for the open-source core
 
@@ -71,6 +72,23 @@ late-night tasks still count for "today".
 | `GET` `POST /api/routines`, `POST /api/routines/:id/punch`, `POST /api/routines/:id/unpunch`, `DELETE /api/routines/:id` | Routines as punch cards: one punch a day gives energy, a full card (5 holes or more) earns a star |
 | `GET` `POST /api/birthdays`, `DELETE /api/birthdays/:id` | Birthdays |
 | `GET` `POST /api/books`, `POST /api/books/:id/chapter`, `POST /api/books/:id/finish`, `DELETE /api/books/:id` | Books and reading progress |
+
+## The scene
+
+A scene is described entirely as data (see `apps/web/src/scenes/farm.ts` and
+the `SceneDef` type in `packages/core`): the ground image, each object with
+its position and the ground it stands on, where characters can walk, where
+frogs sit, the exits, and how many stars unlock each object.
+
+- **Looking around:** drag to move; pinch, scroll or use the buttons to zoom.
+  The last zoom is remembered on each device. Arrow keys and `+`/`-` work too.
+- **Growing the farm:** objects appear when the family's total stars reach
+  their threshold, and never disappear: vegetable garden (3), chicken coop
+  (7), orchard (12), greenhouse (20), campfire (30), pier (45), beehives (60).
+- **The pond:** every three finished todos or reminders bring a new frog. The
+  tenth wears a crown and the twenty-fifth plays the banjo. Fish arrive with
+  the pier.
+- **Exits** to other scenes are shown locked until more scenes exist.
 
 ## Calendars and weather
 
