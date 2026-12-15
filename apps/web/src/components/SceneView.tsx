@@ -221,6 +221,17 @@ export function SceneView({ scene, cast, frogArt, stars, tasksDone, ready, demo 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, visible, demo, ready]);
 
+  // Frogs that arrive while the page is open hop in; the ones already there on load just sit.
+  const frogsBefore = useRef<number | null>(null);
+  const hopping = useRef(new Set<number>());
+  if (ready) {
+    if (frogsBefore.current !== null) {
+      for (let i = frogsBefore.current; i < frogs.length; i++) hopping.current.add(i);
+    }
+    for (const i of hopping.current) if (i >= frogs.length) hopping.current.delete(i);
+    frogsBefore.current = frogs.length;
+  }
+
   useStrollingCast(scene, visible, cast, castElements);
 
   /** Applies the camera to the page, keeping the map covering the screen. */
@@ -405,23 +416,25 @@ export function SceneView({ scene, cast, frogArt, stars, tasksDone, ready, demo 
           />
         ))}
 
-        {frogs.map((spot, i) => (
-          <img
-            key={i}
-            src={frogImage(i, frogArt)}
-            alt=""
-            draggable={false}
-            data-frog={i + 1}
-            className="absolute"
-            style={{
-              left: spot.x - 34,
-              top: spot.y - 58,
-              width: i + 1 === KING_FROG_AT || i + 1 === BANJO_FROG_AT ? 84 : 68,
-              zIndex: Math.round(spot.y),
-              transform: i % 2 ? "scaleX(-1)" : undefined,
-            }}
-          />
-        ))}
+        {frogs.map((spot, i) => {
+          const special = i + 1 === KING_FROG_AT || i + 1 === BANJO_FROG_AT;
+          return (
+            <div
+              key={i}
+              data-frog={i + 1}
+              className={`absolute ${hopping.current.has(i) ? "scene-hop" : ""}`}
+              style={{ left: spot.x - 34, top: spot.y - 58, width: special ? 84 : 68, zIndex: Math.round(spot.y) }}
+            >
+              <img
+                src={frogImage(i, frogArt)}
+                alt=""
+                draggable={false}
+                className="block w-full"
+                style={i % 2 ? { transform: "scaleX(-1)" } : undefined}
+              />
+            </div>
+          );
+        })}
 
         {cast.map((member) => (
           <div
