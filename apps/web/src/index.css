@@ -1,1 +1,34 @@
 @import "tailwindcss";
+@import "@fontsource-variable/nunito";
+
+@theme {
+  --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #3e2a1c;
+  --color-ink-soft: #6b4a33;
+  --color-cream: #fbf3de;
+  --color-sand: #f3e6c4;
+  --color-sand-deep: #e3d3a8;
+  --color-gold: #f2c14e;
+  --color-leaf: #6e9b4b;
+  --color-grass: #5e8a3a;
+  --color-berry: #b6452c;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-grass);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid #1f5e8c;
+  outline-offset: 2px;
+}

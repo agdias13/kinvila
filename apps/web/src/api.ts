@@ -1,0 +1,55 @@
+import type { DayState, Effort, Member } from "@kinvila/core";
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      ...(body === undefined
+        ? {}
+        : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
+    });
+  } catch {
+    throw new Error("Can't reach the Kinvila server. Is it running?");
+  }
+  if (response.status === 204) return undefined as T;
+  const data = (await response.json().catch(() => null)) as { error?: string } | null;
+  if (!response.ok) throw new Error(data?.error ?? `The server answered with an error (${response.status})`);
+  return data as T;
+}
+
+export interface NewReminder {
+  text: string;
+  effort: Effort;
+  dueOn?: string;
+  everyDays?: number;
+}
+
+export const api = {
+  state: () => request<DayState>("GET", "/api/state"),
+  saveMembers: (members: Member[]) => request("PUT", "/api/members", members),
+
+  addTodo: (text: string) => request("POST", "/api/todos", { text }),
+  setTodoDone: (id: string, done: boolean) => request("PATCH", `/api/todos/${id}`, { done }),
+  deleteTodo: (id: string) => request("DELETE", `/api/todos/${id}`),
+
+  addReminder: (reminder: NewReminder) => request("POST", "/api/reminders", reminder),
+  completeReminder: (id: string) => request("POST", `/api/reminders/${id}/complete`),
+  deleteReminder: (id: string) => request("DELETE", `/api/reminders/${id}`),
+
+  addRoutine: (text: string) => request("POST", "/api/routines", { text }),
+  toggleRoutine: (id: string) => request("POST", `/api/routines/${id}/toggle`),
+  deleteRoutine: (id: string) => request("DELETE", `/api/routines/${id}`),
+
+  addBirthday: (birthday: { name: string; month: number; day: number; year?: number }) =>
+    request("POST", "/api/birthdays", birthday),
+  listBirthdays: () =>
+    request<{ id: string; name: string; month: number; day: number; year?: number }[]>("GET", "/api/birthdays"),
+  deleteBirthday: (id: string) => request("DELETE", `/api/birthdays/${id}`),
+
+  addBook: (book: { title: string; author?: string; chaptersTotal?: number }) =>
+    request("POST", "/api/books", book),
+  readChapter: (id: string) => request("POST", `/api/books/${id}/chapter`),
+  finishBook: (id: string, rating: number) => request("POST", `/api/books/${id}/finish`, { rating }),
+  deleteBook: (id: string) => request("DELETE", `/api/books/${id}`),
+};

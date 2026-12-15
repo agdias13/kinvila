@@ -1,0 +1,134 @@
+import { useState, type FormEvent, type ReactNode } from "react";
+import { PlusIcon, TrashIcon } from "./icons.tsx";
+
+export const outlined = "border-[3px] border-ink shadow-[0_3px_0_var(--color-ink)]";
+
+export function RoundButton({
+  label,
+  onClick,
+  active = false,
+  children,
+  small = false,
+}: {
+  label: string;
+  onClick: () => void;
+  active?: boolean;
+  small?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      onClick={onClick}
+      className={`flex shrink-0 cursor-pointer items-center justify-center rounded-full text-ink ${outlined} ${
+        small ? "size-11" : "size-12"
+      } ${active ? "bg-gold" : "bg-cream hover:bg-sand"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** One line of a panel list: main content on the left, actions on the right. */
+export function Row({ children, done = false }: { children: ReactNode; done?: boolean }) {
+  return (
+    <li
+      className={`flex items-center gap-2 rounded-[14px] border-2 border-ink px-3 py-2 ${
+        done ? "bg-sand-deep" : "bg-sand"
+      }`}
+    >
+      {children}
+    </li>
+  );
+}
+
+export function RowText({ children, meta, done = false }: { children: ReactNode; meta?: ReactNode; done?: boolean }) {
+  return (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className={`font-bold break-words ${done ? "line-through opacity-70" : ""}`}>{children}</span>
+      {meta ? <span className="text-sm font-bold text-ink-soft">{meta}</span> : null}
+    </span>
+  );
+}
+
+export function DeleteButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-sand-deep hover:text-berry"
+    >
+      <TrashIcon size={18} />
+    </button>
+  );
+}
+
+export function PillButton({
+  children,
+  onClick,
+  type = "button",
+  disabled = false,
+}: {
+  children: ReactNode;
+  onClick?: () => void;
+  type?: "button" | "submit";
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className="flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full border-2 border-ink bg-cream px-4 text-sm font-extrabold hover:bg-gold disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {children}
+    </button>
+  );
+}
+
+export const inputClass =
+  "min-h-11 w-full min-w-0 rounded-[12px] border-2 border-ink bg-white px-3 font-bold placeholder:font-semibold placeholder:text-ink-soft/70";
+
+/** A single text box with an add button; the commonest way to add something. */
+export function AddLine({
+  label,
+  placeholder,
+  onAdd,
+}: {
+  label: string;
+  placeholder: string;
+  onAdd: (text: string) => Promise<boolean>;
+}) {
+  const [text, setText] = useState("");
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const value = text.trim();
+    if (!value) return;
+    if (await onAdd(value)) setText("");
+  };
+  return (
+    <form onSubmit={submit} className="flex gap-2">
+      <input
+        aria-label={label}
+        placeholder={placeholder}
+        value={text}
+        maxLength={200}
+        onChange={(e) => setText(e.target.value)}
+        className={inputClass}
+      />
+      <PillButton type="submit" disabled={!text.trim()}>
+        <PlusIcon size={16} />
+        Add
+      </PillButton>
+    </form>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="m-0 rounded-[14px] border-2 border-dashed border-ink/50 px-3 py-4 text-center font-bold text-ink-soft">{children}</p>;
+}
