@@ -64,7 +64,7 @@ late-night tasks still count for "today".
 | `GET` `PUT /api/members` | The family: people and pets |
 | `GET` `POST /api/todos`, `PATCH` `DELETE /api/todos/:id` | Today's todos |
 | `GET` `POST /api/reminders`, `POST /api/reminders/:id/complete`, `DELETE /api/reminders/:id` | One-off (`dueOn`) and recurring (`everyDays`) reminders |
-| `GET` `POST /api/routines`, `POST /api/routines/:id/toggle`, `DELETE /api/routines/:id` | Daily routines |
+| `GET` `POST /api/routines`, `POST /api/routines/:id/punch`, `POST /api/routines/:id/unpunch`, `DELETE /api/routines/:id` | Routines as punch cards: each punch gives energy, a full card earns a star |
 | `GET` `POST /api/birthdays`, `DELETE /api/birthdays/:id` | Birthdays |
 | `GET` `POST /api/books`, `POST /api/books/:id/chapter`, `POST /api/books/:id/finish`, `DELETE /api/books/:id` | Books and reading progress |
 
