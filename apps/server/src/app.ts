@@ -9,8 +9,11 @@ import {
   energyFor,
   isDue,
   isValidMonthDay,
+  MAX_PUNCHES_TO_COMPLETE,
+  MIN_PUNCHES_TO_COMPLETE,
   newRoutine,
   punch,
+  punchedToday,
   streak,
   unpunch,
   upcomingBirthdays,
@@ -62,7 +65,7 @@ const schemas = {
       everyDays: z.number().int().min(1).max(366).optional(),
     })
     .refine((r) => !(r.dueOn && r.everyDays), "Use either dueOn or everyDays, not both"),
-  newRoutine: z.object({ text, memberId, punchesToComplete: z.number().int().min(2).max(31).optional() }),
+  newRoutine: z.object({ text, memberId, punchesToComplete: z.number().int().min(MIN_PUNCHES_TO_COMPLETE).max(MAX_PUNCHES_TO_COMPLETE).optional() }),
   newBirthday: z
     .object({
       name: text,
@@ -112,7 +115,7 @@ function found<T>(item: T | undefined, what: string): T {
 function withToday(routine: Routine, day: IsoDate) {
   return {
     ...routine,
-    punchedToday: routine.punchDates.filter((d) => d === day).length,
+    punchedToday: punchedToday(routine, day),
     streak: streak(routine, day),
   };
 }
@@ -240,13 +243,14 @@ export function createApp({ store, timeZone, now = () => new Date() }: AppOption
     await store.saveRoutine(routine);
     return c.json(routine, 201);
   });
-  /** Punches one hole today. Filling the card earns a star and starts a new card. */
+  /** Punches today's hole (one a day). Filling the card earns a star and starts a new card. */
   app.post("/api/routines/:id/punch", async (c) => {
     const day = today();
     const current = found(
       (await store.getRoutines()).find((r) => r.id === c.req.param("id")),
       "Routine",
     );
+    if (punchedToday(current, day)) throw new HttpError(400, "This routine is already punched today");
     const { routine, completedCard } = punch(current, day);
     await store.saveRoutine(routine);
     if (completedCard) {
@@ -255,7 +259,7 @@ export function createApp({ store, timeZone, now = () => new Date() }: AppOption
     }
     return c.json({ routine: withToday(routine, day), completedCard, ...(await energyToday(day)) });
   });
-  /** Takes back the last punch made today, unless it completed a card. */
+  /** Takes back today's punch, unless it completed a card. */
   app.post("/api/routines/:id/unpunch", async (c) => {
     const day = today();
     const current = found(

@@ -2,6 +2,9 @@ import { daysBetween } from "./dates.ts";
 import type { IsoDate, Routine } from "./types.ts";
 
 export const DEFAULT_PUNCHES_TO_COMPLETE = 10;
+/** A card needs enough holes for the star it earns to mean something. */
+export const MIN_PUNCHES_TO_COMPLETE = 5;
+export const MAX_PUNCHES_TO_COMPLETE = 31;
 
 /** Only this many recent punch days are kept; enough for streaks and undo. */
 const PUNCH_DATES_KEPT = 200;
@@ -24,7 +27,12 @@ export interface PunchResult {
   completedCard: boolean;
 }
 
-/** Punches one hole today. */
+/** A routine can be punched once a day. */
+export function punchedToday(routine: Routine, today: IsoDate): boolean {
+  return routine.punchDates.at(-1) === today;
+}
+
+/** Punches today's hole. Call only when `punchedToday` is false. */
 export function punch(routine: Routine, today: IsoDate): PunchResult {
   const punches = routine.punches + 1;
   const completedCard = punches >= routine.punchesToComplete;
@@ -39,20 +47,12 @@ export function punch(routine: Routine, today: IsoDate): PunchResult {
   };
 }
 
-/** How many of today's punches can still be undone on the current card. */
-export function undoablePunches(routine: Routine, today: IsoDate): number {
-  let fromToday = 0;
-  for (let i = routine.punchDates.length - 1; i >= 0 && routine.punchDates[i] === today; i--) fromToday++;
-  return Math.min(fromToday, routine.punches);
-}
-
 /**
- * Takes back the last punch made today. A punch that completed a card stays:
- * the star it earned is never taken back. Returns `null` when there is
- * nothing to undo.
+ * Takes back today's punch. A punch that completed a card stays: the star it
+ * earned is never taken back. Returns `null` when there is nothing to undo.
  */
 export function unpunch(routine: Routine, today: IsoDate): Routine | null {
-  if (undoablePunches(routine, today) === 0) return null;
+  if (!punchedToday(routine, today) || routine.punches === 0) return null;
   return { ...routine, punches: routine.punches - 1, punchDates: routine.punchDates.slice(0, -1) };
 }
 

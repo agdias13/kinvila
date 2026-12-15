@@ -58,7 +58,7 @@ describe("day activity and stars", () => {
     const activity = activityFor(
       day,
       [todo("a", true), todo("b", false), todo("c", true, "2026-12-14")],
-      [card("walk", ["2026-12-14", day, day]), card("other", ["2026-12-14"])],
+      [card("walk", ["2026-12-14", day]), card("stretch", [day]), card("other", ["2026-12-14"])],
       { day, chaptersRead: 2, remindersDone: ["hard"] },
     );
     expect(activity).toEqual({ todosDone: 1, routinePunches: 2, chaptersRead: 2, remindersDone: ["hard"] });
