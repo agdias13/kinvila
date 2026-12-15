@@ -10,6 +10,7 @@ import {
   isPathClear,
   isWalkable,
   nextUnlock,
+  pickStrollPath,
   pickStrollTarget,
   visibleObjects,
   type SceneDef,
@@ -142,5 +143,20 @@ describe("scene", () => {
       { x: 20, y: 20 },
       { x: 3, y: 3 },
     ]);
+  });
+
+  it("plans strolls in straight legs for characters that only face four ways", () => {
+    const all = visibleObjects(scene, 3);
+    const random = seeded(11);
+    const from = { x: 600, y: 450 };
+    for (let i = 0; i < 30; i++) {
+      const path = pickStrollPath(scene, all, from, random);
+      if (!path) continue;
+      const [corner, to] = path as [typeof from, typeof from];
+      expect(corner.x === from.x || corner.y === from.y).toBe(true);
+      expect(corner.x === to.x || corner.y === to.y).toBe(true);
+      expect(isPathClear(scene, all, from, corner, 24)).toBe(true);
+      expect(isPathClear(scene, all, corner, to, 24)).toBe(true);
+    }
   });
 });

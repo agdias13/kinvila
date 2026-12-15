@@ -156,6 +156,35 @@ export function pickStrollTarget(
   return null;
 }
 
+/**
+ * Like `pickStrollTarget`, but the walk goes along one axis and then the other,
+ * for characters drawn facing only up, down and sideways. Returns the corner
+ * and the destination, or `null` when the tries run out.
+ */
+export function pickStrollPath(
+  scene: SceneDef,
+  visible: SceneObject[],
+  from: Point,
+  random: () => number,
+  options: { reach?: number; margin?: number; tries?: number } = {},
+): Point[] | null {
+  const { reach = 520, margin = 24, tries = 14 } = options;
+  for (let i = 0; i < tries; i++) {
+    const to = { x: from.x + (random() * 2 - 1) * reach, y: from.y + (random() * 2 - 1) * reach * 0.7 };
+    const corners = [
+      { x: to.x, y: from.y },
+      { x: from.x, y: to.y },
+    ];
+    if (random() < 0.5) corners.reverse();
+    for (const corner of corners) {
+      if (isPathClear(scene, visible, from, corner, margin) && isPathClear(scene, visible, corner, to, margin)) {
+        return [corner, to];
+      }
+    }
+  }
+  return null;
+}
+
 /** A walkable point to start from, scanning outward from the middle of the scene. */
 export function findStart(scene: SceneDef, visible: SceneObject[], random: () => number, margin = 24): Point {
   const { bounds } = scene.walkable;

@@ -7,6 +7,7 @@ import {
   isWalkable,
   KING_FROG_AT,
   nearestWalkable,
+  pickStrollPath,
   pickStrollTarget,
   visibleObjects,
   type Point,
@@ -79,6 +80,8 @@ interface Actor {
   el: HTMLDivElement;
   at: Point;
   target: Point | null;
+  /** Where to go after the target, for strolls made of more than one straight leg. */
+  next: Point[];
   waitUntil: number;
   facing: 1 | -1;
   /** Hurrying off ground that something new now stands on. */
@@ -111,6 +114,7 @@ function useStrollingCast(
         el,
         at: findStart(scene, visibleRef.current, Math.random, 40),
         target: null,
+        next: [],
         waitUntil: performance.now() + Math.random() * 3000,
         facing: 1,
         stepping: false,
@@ -148,10 +152,18 @@ function useStrollingCast(
         // to the nearest free ground, straight through whatever is in the way.
         if (!actor.stepping && !isWalkable(scene, visibleRef.current, actor.at)) {
           actor.target = nearestWalkable(scene, visibleRef.current, actor.at, 40);
+          actor.next = [];
           actor.stepping = true;
         }
         if (!actor.target && time >= actor.waitUntil) {
-          actor.target = pickStrollTarget(scene, visibleRef.current, actor.at, Math.random);
+          if (actor.member.sheet) {
+            // Drawn facing four ways only, so they walk along one axis and then the other.
+            const path = pickStrollPath(scene, visibleRef.current, actor.at, Math.random);
+            actor.target = path?.[0] ?? null;
+            actor.next = path?.slice(1) ?? [];
+          } else {
+            actor.target = pickStrollTarget(scene, visibleRef.current, actor.at, Math.random);
+          }
           if (!actor.target) actor.waitUntil = time + 800;
         }
         if (actor.target) {
@@ -163,9 +175,9 @@ function useStrollingCast(
           if (distance > 4) actor.row = Math.abs(dx) > Math.abs(dy) * 1.2 ? 2 : dy > 0 ? 0 : 1;
           if (distance <= step) {
             actor.at = actor.target;
-            actor.target = null;
+            actor.target = actor.next.shift() ?? null;
             actor.stepping = false;
-            actor.waitUntil = time + 1500 + Math.random() * 5000;
+            if (!actor.target) actor.waitUntil = time + 1500 + Math.random() * 5000;
           } else {
             actor.at = { x: actor.at.x + (dx / distance) * step, y: actor.at.y + (dy / distance) * step };
           }

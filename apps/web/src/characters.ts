@@ -4,10 +4,13 @@ import { useEffect, useState } from "react";
 export interface CharacterSheet {
   image: string;
   /**
-   * Same grid as the image. Red marks hair and green marks skin; the value is
-   * how light that spot is compared with the base color, so shading survives.
+   * Same grid as the image. Red is how much of a pixel is hair, green how much
+   * is skin, and blue how light that spot is compared with the base color, so
+   * shading and soft edges survive a change of color.
    */
   mask: string;
+  /** The hair and skin colors the sheet was drawn with. */
+  drawn: Look;
 }
 
 export interface Look {
@@ -68,15 +71,20 @@ async function tint(sheet: CharacterSheet, look: Look): Promise<string> {
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0);
   const picture = context.getImageData(0, 0, canvas.width, canvas.height);
-  const hair = channels(look.hair);
-  const skin = channels(look.skin);
+  const swaps = [
+    { channel: 0, from: channels(sheet.drawn.hair), to: channels(look.hair) },
+    { channel: 1, from: channels(sheet.drawn.skin), to: channels(look.skin) },
+  ];
   for (let i = 0; i < marks.length; i += 4) {
-    const color = marks[i]! > 0 ? hair : marks[i + 1]! > 0 ? skin : null;
-    if (!color) continue;
-    const light = ((marks[i]! > 0 ? marks[i]! : marks[i + 1]!) / 255) * MASK_RANGE;
-    picture.data[i] = Math.min(255, color[0] * light);
-    picture.data[i + 1] = Math.min(255, color[1] * light);
-    picture.data[i + 2] = Math.min(255, color[2] * light);
+    const light = (marks[i + 2]! / 255) * MASK_RANGE;
+    for (const { channel, from, to } of swaps) {
+      const share = marks[i + channel]! / 255;
+      if (share === 0) continue;
+      // Take out the drawn color's part of this pixel and put the new color's part in.
+      for (let c = 0; c < 3; c++) {
+        picture.data[i + c] = Math.max(0, Math.min(255, picture.data[i + c]! + share * light * (to[c]! - from[c]!)));
+      }
+    }
   }
   context.putImageData(picture, 0, 0);
   return canvas.toDataURL("image/png");

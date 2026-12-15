@@ -191,10 +191,10 @@ export const placeholderCast: CastMember[] = [
   {
     id: "woman",
     image: art("people/woman-wavy"),
-    w: 132,
-    h: 156,
+    w: 158,
+    h: 187,
     speed: 62,
-    sheet: { image: art("people/woman-wavy"), mask: "/scenes/farm/people/woman-wavy-mask.png" },
+    sheet: { image: art("people/woman-wavy"), mask: "/scenes/farm/people/woman-wavy-mask.png", drawn: { hair: "#925632", skin: "#fcc28a" } },
   },
   { id: "man", image: art("cast/man"), w: 99, h: 195, speed: 58 },
   { id: "girl", image: art("cast/girl"), w: 92, h: 125, speed: 70 },
