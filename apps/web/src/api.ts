@@ -37,8 +37,10 @@ export const api = {
   completeReminder: (id: string) => request("POST", `/api/reminders/${id}/complete`),
   deleteReminder: (id: string) => request("DELETE", `/api/reminders/${id}`),
 
-  addRoutine: (text: string) => request("POST", "/api/routines", { text }),
-  toggleRoutine: (id: string) => request("POST", `/api/routines/${id}/toggle`),
+  addRoutine: (text: string, punchesToComplete: number) =>
+    request("POST", "/api/routines", { text, punchesToComplete }),
+  punchRoutine: (id: string) => request("POST", `/api/routines/${id}/punch`),
+  unpunchRoutine: (id: string) => request("POST", `/api/routines/${id}/unpunch`),
   deleteRoutine: (id: string) => request("DELETE", `/api/routines/${id}`),
 
   addBirthday: (birthday: { name: string; month: number; day: number; year?: number }) =>

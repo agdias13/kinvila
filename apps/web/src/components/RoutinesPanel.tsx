@@ -1,31 +1,114 @@
-import type { DayState } from "@kinvila/core";
+import { useState, type FormEvent } from "react";
+import { DEFAULT_PUNCHES_TO_COMPLETE, ENERGY_GAIN, undoablePunches, type DayState } from "@kinvila/core";
 import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
+import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { Checkbox } from "./TodosPanel.tsx";
-import { AddLine, DeleteButton, Empty, Row, RowText } from "./ui.tsx";
+import { DeleteButton, Empty, inputClass, PillButton } from "./ui.tsx";
+
+type RoutineCard = DayState["routines"][number];
+
+/** One routine as a punch card: a hole for each time it was done. */
+function PunchCard({ routine, day, run }: { routine: RoutineCard; day: string; run: Dashboard["run"] }) {
+  const holes = Array.from({ length: routine.punchesToComplete }, (_, i) => i < routine.punches);
+  const canUndo = undoablePunches(routine, day) > 0;
+  const facts = [
+    `${routine.punches} of ${routine.punchesToComplete}`,
+    routine.streak > 1 ? `${routine.streak} days in a row` : null,
+    routine.cardsCompleted > 0
+      ? `${routine.cardsCompleted} ${routine.cardsCompleted === 1 ? "card" : "cards"} done`
+      : null,
+  ].filter(Boolean);
+
+  return (
+    <li className="flex flex-col gap-2 rounded-[14px] border-2 border-dashed border-ink bg-sand px-3 py-2">
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 font-bold break-words">{routine.text}</span>
+        <DeleteButton label={`Delete "${routine.text}"`} onClick={() => run(() => api.deleteRoutine(routine.id))} />
+      </div>
+      <div
+        role="img"
+        aria-label={`${routine.punches} of ${routine.punchesToComplete} holes punched`}
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        {holes.map((punched, i) => (
+          <span
+            key={i}
+            className={`size-5 rounded-full border-2 ${
+              punched ? "border-ink bg-ink shadow-[inset_0_2px_0_rgba(0,0,0,0.45)]" : "border-ink/45 bg-cream"
+            }`}
+          />
+        ))}
+        <span className="ml-1 text-gold [&_svg]:stroke-ink" title="A full card earns a star">
+          <StarIcon size={20} />
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 flex-1 text-sm font-bold text-ink-soft">{facts.join(" · ")}</span>
+        {canUndo ? <PillButton onClick={() => run(() => api.unpunchRoutine(routine.id))}>Undo</PillButton> : null}
+        <PillButton onClick={() => run(() => api.punchRoutine(routine.id))}>
+          Punch +{ENERGY_GAIN.routinePunch}
+        </PillButton>
+      </div>
+    </li>
+  );
+}
+
+function AddRoutine({ run }: { run: Dashboard["run"] }) {
+  const [text, setText] = useState("");
+  const [holes, setHoles] = useState(String(DEFAULT_PUNCHES_TO_COMPLETE));
+  const count = Number(holes);
+  const ready = text.trim() !== "" && Number.isInteger(count) && count >= 2 && count <= 31;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!ready) return;
+    if (await run(() => api.addRoutine(text.trim(), count))) setText("");
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
+      <input
+        aria-label="New routine"
+        placeholder="Add a routine"
+        value={text}
+        maxLength={200}
+        onChange={(e) => setText(e.target.value)}
+        className={inputClass}
+      />
+      <div className="flex items-end gap-2">
+        <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
+          Holes on the card
+          <input
+            type="number"
+            min={2}
+            max={31}
+            value={holes}
+            onChange={(e) => setHoles(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <PillButton type="submit" disabled={!ready}>
+          <PlusIcon size={16} />
+          Add
+        </PillButton>
+      </div>
+    </form>
+  );
+}
 
 export function RoutinesPanel({ state, run }: { state: DayState; run: Dashboard["run"] }) {
   return (
     <>
-      {state.routines.length === 0 ? <Empty>No routines yet. Add something you do every day.</Empty> : null}
+      {state.routines.length === 0 ? (
+        <Empty>No routines yet. Each one gets a punch card; a full card earns a star.</Empty>
+      ) : null}
       <List>
         {state.routines.map((routine) => (
-          <Row key={routine.id} done={routine.doneToday}>
-            <Checkbox
-              checked={routine.doneToday}
-              label={routine.text}
-              onChange={() => run(() => api.toggleRoutine(routine.id))}
-            />
-            <RowText done={routine.doneToday}>{routine.text}</RowText>
-            <DeleteButton
-              label={`Delete "${routine.text}"`}
-              onClick={() => run(() => api.deleteRoutine(routine.id))}
-            />
-          </Row>
+          <PunchCard key={routine.id} routine={routine} day={state.day} run={run} />
         ))}
       </List>
-      <AddLine label="New routine" placeholder="Add a daily routine" onAdd={(text) => run(() => api.addRoutine(text))} />
+      <AddRoutine run={run} />
     </>
   );
 }
