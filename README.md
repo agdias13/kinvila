@@ -4,8 +4,10 @@ A cozy, gamified family dashboard. Everyday things your family gets done
 (todos, routines, reminders, a chapter of a book) fill an energy bar, earn
 stars, and grow a little village over time.
 
-> **Status: early development.** The self-hosted server and its API work.
-> The dashboard interface is being built.
+> **Status: early development.** The self-hosted server works, and the
+> dashboard shows a farm scene with working panels for todos, reminders,
+> routines, books and birthdays. Calendar events, weather, the walkable scene
+> and the family setup page are still to come.
 
 ## What is planned for the open-source core
 

@@ -7,4 +7,5 @@ from the code. Until a specific license is published here, all artwork is
 Copyright (C) The Ritas Project, all rights reserved, and may be used only to run
 Kinvila itself.
 
-No artwork has been added to the repository yet.
+The farm scene in `apps/web/public/scenes/` is early concept art, made with
+AI image generation, and will be replaced by layered artwork.
