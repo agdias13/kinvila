@@ -1,0 +1,43 @@
+import type {
+  Birthday,
+  Book,
+  IsoDate,
+  Member,
+  Progress,
+  Reminder,
+  Routine,
+  Todo,
+} from "./types.ts";
+
+/**
+ * Where a family's data lives. The self-hosted server ships a local
+ * implementation; other backends implement this same interface, so nothing
+ * above it needs to know where the data is.
+ */
+export interface DataStore {
+  getMembers(): Promise<Member[]>;
+  saveMembers(members: Member[]): Promise<void>;
+
+  getTodos(day: IsoDate): Promise<Todo[]>;
+  saveTodo(todo: Todo): Promise<void>;
+  deleteTodo(id: string): Promise<void>;
+
+  getReminders(): Promise<Reminder[]>;
+  saveReminder(reminder: Reminder): Promise<void>;
+  deleteReminder(id: string): Promise<void>;
+
+  getRoutines(): Promise<Routine[]>;
+  saveRoutine(routine: Routine): Promise<void>;
+  deleteRoutine(id: string): Promise<void>;
+
+  getBirthdays(): Promise<Birthday[]>;
+  saveBirthday(birthday: Birthday): Promise<void>;
+  deleteBirthday(id: string): Promise<void>;
+
+  getBooks(): Promise<Book[]>;
+  saveBook(book: Book): Promise<void>;
+  deleteBook(id: string): Promise<void>;
+
+  getProgress(): Promise<Progress>;
+  saveProgress(progress: Progress): Promise<void>;
+}

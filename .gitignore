@@ -1,0 +1,23 @@
+# dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# local data and secrets: never commit a family's data
+data/
+.env
+.env.*
+!.env.example
+
+# logs, editor and OS noise
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# tool-local settings
+**/.claude/settings.local.json
