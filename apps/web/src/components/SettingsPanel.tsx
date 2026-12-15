@@ -1,0 +1,234 @@
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  DAY_PHASES,
+  WEATHER_CONDITIONS,
+  type DayPhase,
+  type Location,
+  type PublicSettings,
+  type WeatherCondition,
+} from "@kinvila/core";
+import { api, type SettingsInput } from "../api.ts";
+import type { Dashboard } from "../useDashboard.ts";
+import { PlusIcon } from "./icons.tsx";
+import { List } from "./Panel.tsx";
+import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+
+export interface Preview {
+  condition: WeatherCondition | "live";
+  phase: DayPhase | "live";
+}
+
+const CONDITION_LABEL: Record<WeatherCondition, string> = {
+  clear: "Clear",
+  "partly-cloudy": "Partly cloudy",
+  cloudy: "Cloudy",
+  fog: "Fog",
+  drizzle: "Drizzle",
+  rain: "Rain",
+  snow: "Snow",
+  thunderstorm: "Thunderstorm",
+};
+const PHASE_LABEL: Record<DayPhase, string> = { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" };
+
+function Heading({ children }: { children: string }) {
+  return <h3 className="m-0 mt-1 text-sm font-extrabold tracking-wide text-ink-soft uppercase">{children}</h3>;
+}
+
+function toInput(settings: PublicSettings): SettingsInput {
+  return {
+    location: settings.location ?? null,
+    temperatureUnit: settings.temperatureUnit,
+    calendars: settings.calendars.map((c) => ({ id: c.id, name: c.name })),
+  };
+}
+
+function PlaceSearch({ onPick }: { onPick: (place: Location) => void }) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Location[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const search = async (e: FormEvent) => {
+    e.preventDefault();
+    if (query.trim().length < 2) return;
+    setSearching(true);
+    setFailed(false);
+    try {
+      setResults(await api.places(query.trim()));
+    } catch {
+      setResults(null);
+      setFailed(true);
+    }
+    setSearching(false);
+  };
+
+  return (
+    <>
+      <form onSubmit={search} className="flex gap-2">
+        <input
+          aria-label="City"
+          placeholder="Search for your city"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className={inputClass}
+        />
+        <PillButton type="submit" disabled={searching || query.trim().length < 2}>
+          {searching ? "Searching…" : "Search"}
+        </PillButton>
+      </form>
+      {failed ? <p className="m-0 text-sm font-bold text-berry">The place search could not be reached.</p> : null}
+      {results?.length === 0 ? <p className="m-0 text-sm font-bold text-ink-soft">No place found with that name.</p> : null}
+      {results && results.length > 0 ? (
+        <List>
+          {results.map((place) => (
+            <li key={`${place.latitude},${place.longitude}`}>
+              <button
+                type="button"
+                onClick={() => {
+                  onPick(place);
+                  setResults(null);
+                  setQuery("");
+                }}
+                className="min-h-11 w-full cursor-pointer rounded-[12px] border-2 border-ink bg-sand px-3 py-2 text-left font-bold hover:bg-gold"
+              >
+                {place.name}
+              </button>
+            </li>
+          ))}
+        </List>
+      ) : null}
+    </>
+  );
+}
+
+function AddCalendar({ onAdd }: { onAdd: (name: string, url: string) => Promise<boolean> }) {
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const ready = name.trim() !== "" && url.trim() !== "";
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!ready) return;
+    if (await onAdd(name.trim(), url.trim())) {
+      setName("");
+      setUrl("");
+    }
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
+      <input aria-label="Calendar name" placeholder="Calendar name" value={name} maxLength={200} onChange={(e) => setName(e.target.value)} className={inputClass} />
+      <label className="flex flex-col text-sm font-extrabold text-ink-soft">
+        Secret iCal address
+        <input type="url" inputMode="url" autoComplete="off" value={url} maxLength={2000} onChange={(e) => setUrl(e.target.value)} className={inputClass} />
+      </label>
+      <p className="m-0 text-sm font-semibold text-ink-soft">
+        In Google Calendar: Settings, pick the calendar, then "Secret address in iCal format". It stays on your server.
+      </p>
+      <PillButton type="submit" disabled={!ready}>
+        <PlusIcon size={16} />
+        Add calendar
+      </PillButton>
+    </form>
+  );
+}
+
+export function SettingsPanel({
+  run,
+  preview,
+  onPreview,
+  onSaved,
+}: {
+  run: Dashboard["run"];
+  preview: Preview;
+  onPreview: (preview: Preview) => void;
+  onSaved: () => void;
+}) {
+  const [settings, setSettings] = useState<PublicSettings | null>(null);
+  useEffect(() => {
+    api.settings().then(setSettings, () => undefined);
+  }, []);
+
+  if (!settings) return <Empty>Loading settings…</Empty>;
+
+  const save = (change: (input: SettingsInput) => SettingsInput) =>
+    run(async () => {
+      setSettings(await api.saveSettings(change(toInput(settings))));
+      onSaved();
+    });
+
+  return (
+    <>
+      <Heading>Weather</Heading>
+      {settings.location ? (
+        <List>
+          <Row>
+            <RowText meta="Used for weather, sunrise and sunset">{settings.location.name}</RowText>
+            <DeleteButton label="Remove location" onClick={() => save((s) => ({ ...s, location: null }))} />
+          </Row>
+        </List>
+      ) : (
+        <PlaceSearch onPick={(place) => save((s) => ({ ...s, location: place }))} />
+      )}
+      <label className="flex flex-col text-sm font-extrabold text-ink-soft">
+        Temperature
+        <select
+          value={settings.temperatureUnit}
+          onChange={(e) => save((s) => ({ ...s, temperatureUnit: e.target.value as SettingsInput["temperatureUnit"] }))}
+          className={inputClass}
+        >
+          <option value="celsius">Celsius (°C)</option>
+          <option value="fahrenheit">Fahrenheit (°F)</option>
+        </select>
+      </label>
+
+      <Heading>Calendars</Heading>
+      {settings.calendars.length === 0 ? <Empty>No calendar connected yet.</Empty> : null}
+      <List>
+        {settings.calendars.map((calendar) => (
+          <Row key={calendar.id}>
+            <RowText meta={calendar.host}>{calendar.name}</RowText>
+            <DeleteButton
+              label={`Remove ${calendar.name}`}
+              onClick={() => save((s) => ({ ...s, calendars: s.calendars.filter((c) => c.id !== calendar.id) }))}
+            />
+          </Row>
+        ))}
+      </List>
+      <AddCalendar onAdd={(name, url) => save((s) => ({ ...s, calendars: [...s.calendars, { name, url }] }))} />
+
+      <Heading>Preview the scene</Heading>
+      <div className="flex gap-2">
+        <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
+          Weather
+          <select
+            value={preview.condition}
+            onChange={(e) => onPreview({ ...preview, condition: e.target.value as Preview["condition"] })}
+            className={inputClass}
+          >
+            <option value="live">Live</option>
+            {WEATHER_CONDITIONS.map((c) => (
+              <option key={c} value={c}>
+                {CONDITION_LABEL[c]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
+          Time of day
+          <select
+            value={preview.phase}
+            onChange={(e) => onPreview({ ...preview, phase: e.target.value as Preview["phase"] })}
+            className={inputClass}
+          >
+            <option value="live">Live</option>
+            {DAY_PHASES.map((p) => (
+              <option key={p} value={p}>
+                {PHASE_LABEL[p]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="m-0 text-sm font-semibold text-ink-soft">Only changes what you see now. It goes back to live when you reload.</p>
+    </>
+  );
+}

@@ -1,4 +1,13 @@
-import type { DayState, Effort, Member } from "@kinvila/core";
+import type {
+  DayState,
+  Effort,
+  EventsResponse,
+  Location,
+  Member,
+  PublicSettings,
+  TemperatureUnit,
+  Weather,
+} from "@kinvila/core";
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -25,8 +34,20 @@ export interface NewReminder {
   everyDays?: number;
 }
 
+export interface SettingsInput {
+  location: Location | null;
+  temperatureUnit: TemperatureUnit;
+  /** `url` is left out to keep the address already saved for that calendar. */
+  calendars: { id?: string; name: string; url?: string }[];
+}
+
 export const api = {
   state: () => request<DayState>("GET", "/api/state"),
+  settings: () => request<PublicSettings>("GET", "/api/settings"),
+  saveSettings: (settings: SettingsInput) => request<PublicSettings>("PUT", "/api/settings", settings),
+  events: (days: number) => request<EventsResponse>("GET", `/api/events?days=${days}`),
+  weather: () => request<{ weather: Weather | null }>("GET", "/api/weather"),
+  places: (query: string) => request<Location[]>("GET", `/api/places?q=${encodeURIComponent(query)}`),
   saveMembers: (members: Member[]) => request("PUT", "/api/members", members),
 
   addTodo: (text: string) => request("POST", "/api/todos", { text }),
