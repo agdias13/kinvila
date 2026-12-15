@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  defaultSettings,
   emptyDayLog,
   emptyProgress,
   newRoutine,
@@ -13,6 +14,7 @@ import {
   type Progress,
   type Reminder,
   type Routine,
+  type Settings,
   type Todo,
 } from "@kinvila/core";
 
@@ -90,6 +92,7 @@ export class FileStore implements DataStore {
   private readonly books: JsonFile<Book[]>;
   private readonly dayLogs: JsonFile<Record<IsoDate, DayLog>>;
   private readonly progress: JsonFile<Progress>;
+  private readonly settings: JsonFile<Settings>;
 
   private constructor(dir: string) {
     const list = <T>(name: string) => new JsonFile<T[]>(join(dir, name), () => []);
@@ -101,6 +104,7 @@ export class FileStore implements DataStore {
     this.books = list("books.json");
     this.dayLogs = new JsonFile(join(dir, "day-logs.json"), () => ({}));
     this.progress = new JsonFile(join(dir, "progress.json"), emptyProgress);
+    this.settings = new JsonFile(join(dir, "settings.json"), defaultSettings);
   }
 
   /** Opens the store, creating the folder if it does not exist yet. */
@@ -142,6 +146,9 @@ export class FileStore implements DataStore {
       for (const day of days) kept[day] = day === log.day ? log : all[day]!;
       return kept;
     });
+
+  getSettings = async () => ({ ...defaultSettings(), ...(await this.settings.read()) });
+  saveSettings = (settings: Settings) => this.settings.update(() => settings);
 
   getProgress = () => this.progress.read();
   saveProgress = (progress: Progress) => this.progress.update(() => progress);

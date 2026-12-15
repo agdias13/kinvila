@@ -1,0 +1,63 @@
+/** A small calendar feed: a weekly event with one skipped date, a timed event, an all-day trip and a past event. */
+export const ICS = `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//kinvila test//EN
+BEGIN:VTIMEZONE
+TZID:America/Los_Angeles
+BEGIN:STANDARD
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+TZOFFSETFROM:-0700
+TZOFFSETTO:-0800
+TZNAME:PST
+END:STANDARD
+BEGIN:DAYLIGHT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+TZOFFSETFROM:-0800
+TZOFFSETTO:-0700
+TZNAME:PDT
+END:DAYLIGHT
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:swim
+SUMMARY:Swim class
+DTSTART;TZID=America/Los_Angeles:20261201T163000
+DTEND;TZID=America/Los_Angeles:20261201T171500
+RRULE:FREQ=WEEKLY;BYDAY=TU
+EXDATE;TZID=America/Los_Angeles:20261222T163000
+END:VEVENT
+BEGIN:VEVENT
+UID:dinner
+SUMMARY:Dinner with friends
+DTSTART:20261216T030000Z
+DTEND:20261216T050000Z
+END:VEVENT
+BEGIN:VEVENT
+UID:trip
+SUMMARY:Family trip
+DTSTART;VALUE=DATE:20261217
+DTEND;VALUE=DATE:20261219
+END:VEVENT
+BEGIN:VEVENT
+UID:old
+SUMMARY:Last week
+DTSTART:20261208T180000Z
+DTEND:20261208T190000Z
+END:VEVENT
+END:VCALENDAR
+`.replace(/\n/g, "\r\n");
+
+/** An Open-Meteo forecast for a rainy winter morning on the US west coast. */
+export const FORECAST = {
+  utc_offset_seconds: -28800,
+  current: { time: "2026-12-15T10:00", temperature_2m: 41.3, weather_code: 63 },
+  daily: {
+    time: ["2026-12-15"],
+    sunrise: ["2026-12-15T07:50"],
+    sunset: ["2026-12-15T16:19"],
+    temperature_2m_max: [45.1],
+    temperature_2m_min: [37.4],
+  },
+};
+

@@ -14,6 +14,7 @@
     "@hono/node-server": "^2.1.13",
     "@kinvila/core": "*",
     "hono": "^5.0.3",
+    "ical-expander": "^3.2.0",
     "zod": "^4.6.7"
   }
 }

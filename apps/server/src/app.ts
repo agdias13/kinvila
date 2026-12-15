@@ -20,21 +20,32 @@ import {
   type Birthday,
   type Book,
   type DataStore,
+  type CalendarSource,
   type DayState,
   type EnergyStatus,
   type IsoDate,
+  type PublicSettings,
   type Reminder,
   type Routine,
+  type Settings,
   type Todo,
 } from "@kinvila/core";
+import { CalendarReader, feedUrl } from "./calendar.ts";
 import { dayIn } from "./clock.ts";
+import { WeatherReader } from "./weather.ts";
 
 export interface AppOptions {
   store: DataStore;
   /** IANA timezone of the family, e.g. "America/Los_Angeles". Defaults to the server's. */
   timeZone?: string;
   now?: () => Date;
+  /** How the server reaches calendars and the weather service; replaced in tests. */
+  fetch?: typeof fetch;
 }
+
+/** How many days of events the dashboard can ask for. */
+const EVENT_DAYS_DEFAULT = 10;
+const EVENT_DAYS_MAX = 31;
 
 /** How far ahead the dashboard announces birthdays. */
 const BIRTHDAY_LOOKAHEAD_DAYS = 7;
@@ -80,11 +91,43 @@ const schemas = {
     chaptersTotal: z.number().int().min(1).max(2000).optional(),
   }),
   finishBook: z.object({ rating: z.number().int().min(1).max(5) }),
+  settings: z.object({
+    location: z
+      .object({
+        name: text,
+        latitude: z.number().min(-90).max(90),
+        longitude: z.number().min(-180).max(180),
+      })
+      .nullable()
+      .optional(),
+    temperatureUnit: z.enum(["celsius", "fahrenheit"]),
+    calendars: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(64).optional(),
+          name: text,
+          /** Left out to keep the address already saved for this calendar. */
+          url: z.string().trim().min(1).max(2000).optional(),
+        }),
+      )
+      .max(10),
+  }),
 };
+
+function publicSettings(settings: Settings): PublicSettings {
+  return {
+    ...settings,
+    calendars: settings.calendars.map((c) => ({
+      id: c.id,
+      name: c.name,
+      host: feedUrl(c.url)?.host ?? "",
+    })),
+  };
+}
 
 class HttpError extends Error {
   constructor(
-    readonly status: 400 | 404,
+    readonly status: 400 | 404 | 502,
     message: string,
   ) {
     super(message);
@@ -120,8 +163,10 @@ function withToday(routine: Routine, day: IsoDate) {
   };
 }
 
-export function createApp({ store, timeZone, now = () => new Date() }: AppOptions) {
+export function createApp({ store, timeZone, now = () => new Date(), fetch: fetcher = fetch }: AppOptions) {
   const app = new Hono();
+  const calendars = new CalendarReader(fetcher, now);
+  const weather = new WeatherReader(fetcher, now);
   const today = (): IsoDate => dayIn(timeZone, now());
 
   /** Recomputes today's energy and records the day's star the first time the bar fills. */
@@ -169,6 +214,56 @@ export function createApp({ store, timeZone, now = () => new Date() }: AppOption
       ...status,
     };
     return c.json(state);
+  });
+
+  // ----- settings -----
+  app.get("/api/settings", async (c) => c.json(publicSettings(await store.getSettings())));
+  app.put("/api/settings", async (c) => {
+    const input = await body(c, schemas.settings);
+    const current = await store.getSettings();
+    const saved: CalendarSource[] = input.calendars.map((calendar) => {
+      const existing = current.calendars.find((x) => x.id === calendar.id);
+      const url = calendar.url ?? existing?.url;
+      if (!url) throw new HttpError(400, `"${calendar.name}" needs a calendar address`);
+      if (!feedUrl(url)) throw new HttpError(400, `"${calendar.name}" does not have a valid web address`);
+      return { id: existing?.id ?? randomUUID(), name: calendar.name, url };
+    });
+    const settings: Settings = {
+      temperatureUnit: input.temperatureUnit,
+      calendars: saved,
+      ...(input.location ? { location: input.location } : {}),
+    };
+    await store.saveSettings(settings);
+    return c.json(publicSettings(settings));
+  });
+
+  // ----- calendar events -----
+  app.get("/api/events", async (c) => {
+    const asked = Number(c.req.query("days") ?? EVENT_DAYS_DEFAULT);
+    const days = Number.isInteger(asked) ? Math.min(Math.max(asked, 1), EVENT_DAYS_MAX) : EVENT_DAYS_DEFAULT;
+    const { calendars: sources } = await store.getSettings();
+    return c.json(await calendars.events(sources, timeZone, days));
+  });
+
+  // ----- weather -----
+  /** The weather where the family lives, or `null` until a location is chosen. */
+  app.get("/api/weather", async (c) => {
+    const settings = await store.getSettings();
+    if (!settings.location) return c.json({ weather: null });
+    try {
+      return c.json({ weather: await weather.current(settings.location, settings.temperatureUnit) });
+    } catch {
+      throw new HttpError(502, "The weather service could not be reached");
+    }
+  });
+  app.get("/api/places", async (c) => {
+    const query = (c.req.query("q") ?? "").trim();
+    if (query.length < 2) return c.json([]);
+    try {
+      return c.json(await weather.searchPlaces(query.slice(0, 100)));
+    } catch {
+      throw new HttpError(502, "The place search could not be reached");
+    }
   });
 
   // ----- members -----

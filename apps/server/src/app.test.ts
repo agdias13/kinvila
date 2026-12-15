@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { dayIn } from "./clock.ts";
 import { FileStore } from "./file-store.ts";
+import { FORECAST, ICS } from "./test-fixtures.ts";
 
 let dir: string;
 let clock: Date;
@@ -17,6 +18,12 @@ beforeEach(async () => {
     store: await FileStore.open(dir),
     timeZone: "America/Los_Angeles",
     now: () => clock,
+    fetch: (async (input: URL | string) => {
+      const url = String(input);
+      if (url.includes("open-meteo")) return Response.json(FORECAST);
+      if (url.includes("family.ics")) return new Response(ICS);
+      return new Response("not found", { status: 404 });
+    }) as typeof fetch,
   });
 });
 afterEach(async () => {
@@ -154,6 +161,52 @@ describe("API", () => {
     expect(await post(`/api/books/${id}/finish`, { rating: 4 })).toMatchObject({
       rating: 4,
       finishedOn: "2026-12-15",
+    });
+  });
+
+  it("saves settings without ever sending calendar addresses back", async () => {
+    expect(await (await app.request("/api/settings")).json()).toEqual({ temperatureUnit: "celsius", calendars: [] });
+    expect(await (await app.request("/api/weather")).json()).toEqual({ weather: null });
+
+    const saved = (await (
+      await send("PUT", "/api/settings", {
+        temperatureUnit: "fahrenheit",
+        location: { name: "Monroe", latitude: 47.86, longitude: -121.97 },
+        calendars: [{ name: "Family", url: "webcal://example.com/private-token/family.ics" }],
+      })
+    ).json()) as any;
+    expect(saved.calendars).toEqual([{ id: expect.any(String), name: "Family", host: "example.com" }]);
+    expect(JSON.stringify(saved)).not.toContain("private-token");
+
+    // Renaming keeps the saved address; a new calendar needs one, and it must be a web address.
+    const renamed = await send("PUT", "/api/settings", {
+      temperatureUnit: "fahrenheit",
+      location: null,
+      calendars: [{ id: saved.calendars[0].id, name: "Home" }],
+    });
+    expect(((await renamed.json()) as any).calendars[0]).toMatchObject({ name: "Home", host: "example.com" });
+    expect(((await (await app.request("/api/settings")).json()) as any).location).toBeUndefined();
+    for (const calendars of [[{ name: "No address" }], [{ name: "Bad", url: "file:///etc/passwd" }]]) {
+      expect((await send("PUT", "/api/settings", { temperatureUnit: "celsius", calendars })).status).toBe(400);
+    }
+  });
+
+  it("serves events from the saved calendars and the weather for the saved place", async () => {
+    await send("PUT", "/api/settings", {
+      temperatureUnit: "fahrenheit",
+      location: { name: "Monroe", latitude: 47.86, longitude: -121.97 },
+      calendars: [
+        { name: "Family", url: "https://example.com/family.ics" },
+        { name: "Gone", url: "https://example.com/gone.ics" },
+      ],
+    });
+    const events = (await (await app.request("/api/events?days=1")).json()) as any;
+    expect(events).toMatchObject({ today: "2026-12-15", failed: ["Gone"] });
+    expect(events.events.map((e: any) => e.title)).toEqual(["Swim class", "Dinner with friends"]);
+    expect(((await (await app.request("/api/events")).json()) as any).events).toHaveLength(4);
+
+    expect(await (await app.request("/api/weather")).json()).toMatchObject({
+      weather: { temperature: 41.3, unit: "fahrenheit", condition: "rain" },
     });
   });
 
