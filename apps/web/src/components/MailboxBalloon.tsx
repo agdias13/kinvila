@@ -2,16 +2,12 @@ import type { BirthdayOccurrence } from "@kinvila/core";
 import { whenText } from "./BirthdaysPanel.tsx";
 import { GiftIcon } from "./icons.tsx";
 
-/** The birthday notice that floats above the mailbox. Opens the birthdays panel. */
+/** The birthday notice that floats above the mailbox. Opens the birthdays panel. The scene places it. */
 export function MailboxBalloon({
   birthdays,
-  x,
-  y,
   onOpen,
 }: {
   birthdays: BirthdayOccurrence[];
-  x: number;
-  y: number;
   onOpen: () => void;
 }) {
   const first = birthdays[0];
@@ -30,8 +26,7 @@ export function MailboxBalloon({
       onClick={onOpen}
       aria-label={label ? `Birthdays: ${label}${more > 0 ? `, and ${more} more` : ""}` : "Birthdays"}
       title="Birthdays"
-      className="absolute flex -translate-x-1/2 -translate-y-full cursor-pointer flex-col items-center border-0 bg-transparent p-0 text-ink"
-      style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+      className="flex cursor-pointer flex-col items-center border-0 bg-transparent p-0 text-ink"
     >
       <span
         className={`flex min-h-9 items-center gap-1.5 rounded-full border-[3px] border-ink px-3 text-sm font-extrabold whitespace-nowrap ${fill}`}

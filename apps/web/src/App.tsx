@@ -1,5 +1,5 @@
-import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
-import { dayPhase, DAY_PHASES, WEATHER_CONDITIONS, type DayPhase, type WeatherCondition } from "@kinvila/core";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { dayPhase, DAY_PHASES, nextUnlock, WEATHER_CONDITIONS, type DayPhase, type WeatherCondition } from "@kinvila/core";
 import { api } from "./api.ts";
 import { Atmosphere } from "./components/Atmosphere.tsx";
 import { BirthdaysPanel } from "./components/BirthdaysPanel.tsx";
@@ -10,11 +10,12 @@ import { MailboxBalloon } from "./components/MailboxBalloon.tsx";
 import { Panel } from "./components/Panel.tsx";
 import { RemindersPanel } from "./components/RemindersPanel.tsx";
 import { RoutinesPanel } from "./components/RoutinesPanel.tsx";
+import { SceneView } from "./components/SceneView.tsx";
 import { SettingsPanel, type Preview } from "./components/SettingsPanel.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { TodosPanel } from "./components/TodosPanel.tsx";
 import { outlined, RoundButton } from "./components/ui.tsx";
-import { farm } from "./scenes/farm.ts";
+import { farm, frogArt, placeholderCast } from "./scenes/farm.ts";
 import { useDashboard } from "./useDashboard.ts";
 import { useLive, useNow } from "./useLive.ts";
 
@@ -61,6 +62,14 @@ export function App() {
   const close = useCallback(() => setOpen(null), []);
   const scene = farm;
 
+  // A short message about the scene, such as a newly unlocked object.
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 7000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   const events = useLive(loadEvents, 5 * 60_000);
   const weather = useLive(loadWeather, 15 * 60_000);
   const settings = useLive(loadSettings, 30 * 60_000);
@@ -83,32 +92,27 @@ export function App() {
     <main className="relative h-full w-full overflow-hidden">
       <h1 className="sr-only">Kinvila</h1>
 
-      {/* The scene covers the screen and keeps its proportions; children are placed in fractions of it. */}
-      <div
-        className="absolute top-1/2 -translate-y-1/2"
-        style={
-          {
-            "--scene-w": `max(100vw, calc(100vh * ${scene.width / scene.height}))`,
-            width: "var(--scene-w)",
-            aspectRatio: `${scene.width} / ${scene.height}`,
-            // On narrow screens the scene is wider than the screen: keep the focus point in view.
-            left: `clamp(calc(100vw - var(--scene-w)), calc(50vw - var(--scene-w) * ${scene.focusX}), 0px)`,
-          } as CSSProperties
+      <SceneView
+        scene={scene}
+        cast={placeholderCast}
+        frogArt={frogArt}
+        stars={state?.progress.stars ?? 0}
+        tasksDone={state?.progress.tasksDone ?? 0}
+        mailbox={
+          state ? (
+            <MailboxBalloon
+              birthdays={state.birthdays}
+              onOpen={() => setOpen(open === "birthdays" ? null : "birthdays")}
+            />
+          ) : null
         }
+        onLockedExit={() => setNotice("More places are on the way. This path opens once the farm is complete.")}
+        onUnlocked={(objects) => setNotice(`New on the farm: ${objects.map((o) => o.name).join(", ")}!`)}
       >
-        <img src={scene.image} alt="" className="absolute inset-0 size-full select-none" draggable={false} />
         <Atmosphere condition={condition} phase={phase} />
-        {state ? (
-          <MailboxBalloon
-            birthdays={state.birthdays}
-            x={scene.mailbox.x}
-            y={scene.mailbox.y}
-            onOpen={() => setOpen(open === "birthdays" ? null : "birthdays")}
-          />
-        ) : null}
-      </div>
+      </SceneView>
 
-      {state ? <StatusPill state={state} weather={live} night={livePhase === "night"} /> : null}
+      {state ? <StatusPill state={state} weather={live} night={livePhase === "night"} next={nextUnlock(scene, state.progress.stars)} /> : null}
       {hasCalendars && events.value ? <EventsCard data={events.value} corner={scene.eventsCorner} /> : null}
 
       <nav
@@ -140,6 +144,15 @@ export function App() {
             <SettingsPanel run={run} preview={preview} onPreview={setPreview} onSaved={refreshLive} />
           ) : null}
         </Panel>
+      ) : null}
+
+      {notice ? (
+        <div
+          role="status"
+          className={`absolute top-16 left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-[18px] bg-gold px-4 py-3 text-center font-extrabold md:top-5 ${outlined}`}
+        >
+          {notice}
+        </div>
       ) : null}
 
       {error ? (

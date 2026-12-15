@@ -1,0 +1,478 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  BANJO_FROG_AT,
+  findStart,
+  frogCount,
+  isWalkable,
+  KING_FROG_AT,
+  pickStrollTarget,
+  visibleObjects,
+  type Point,
+  type SceneDef,
+  type SceneObject,
+} from "@kinvila/core";
+import type { CastMember } from "../scenes/farm.ts";
+import { outlined } from "./ui.tsx";
+
+/** Zoom is stored as "times the closest view that still fills the screen". */
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 3;
+/** Phones already see a close-up at the widest view, so they start there. */
+const zoomDefault = () => (window.innerWidth < 768 ? 1 : 1.5);
+const ZOOM_KEY = "kinvila.zoom";
+const SEEN_KEY = "kinvila.seenObjects";
+
+function readZoom(): number {
+  try {
+    const saved = Number(window.localStorage.getItem(ZOOM_KEY));
+    if (saved >= ZOOM_MIN && saved <= ZOOM_MAX) return saved;
+  } catch {
+    // Storage can be unavailable (private mode); the default zoom is fine then.
+  }
+  return zoomDefault();
+}
+
+function saveZoom(zoom: number): void {
+  try {
+    window.localStorage.setItem(ZOOM_KEY, String(Math.round(zoom * 100) / 100));
+  } catch {
+    // Not being able to remember the zoom is not worth interrupting anyone for.
+  }
+}
+
+function readSeen(sceneId: string): string[] | null {
+  try {
+    const all = JSON.parse(window.localStorage.getItem(SEEN_KEY) ?? "{}") as Record<string, string[]>;
+    return Array.isArray(all[sceneId]) ? all[sceneId] : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSeen(sceneId: string, ids: string[]): void {
+  try {
+    const all = JSON.parse(window.localStorage.getItem(SEEN_KEY) ?? "{}") as Record<string, string[]>;
+    window.localStorage.setItem(SEEN_KEY, JSON.stringify({ ...all, [sceneId]: ids }));
+  } catch {
+    // Without storage, a new object simply appears without its entrance.
+  }
+}
+
+interface Camera {
+  /** The map point at the center of the screen. */
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+function frogImage(index: number, art: { regular: string[]; king: string; banjo: string }): string {
+  if (index + 1 === KING_FROG_AT) return art.king;
+  if (index + 1 === BANJO_FROG_AT) return art.banjo;
+  return art.regular[index % art.regular.length]!;
+}
+
+interface Actor {
+  member: CastMember;
+  el: HTMLDivElement;
+  at: Point;
+  target: Point | null;
+  waitUntil: number;
+  facing: 1 | -1;
+}
+
+/**
+ * Moves the cast around on its own: each character strolls to a random spot
+ * it can reach in a straight line, rests, and picks another.
+ */
+function useStrollingCast(
+  scene: SceneDef,
+  visible: SceneObject[],
+  cast: CastMember[],
+  elements: React.RefObject<Map<string, HTMLDivElement>>,
+) {
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
+
+  useEffect(() => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const actors: Actor[] = [];
+    for (const member of cast) {
+      const el = elements.current?.get(member.id);
+      if (!el) continue;
+      actors.push({
+        member,
+        el,
+        at: findStart(scene, visibleRef.current, Math.random, 40),
+        target: null,
+        waitUntil: performance.now() + Math.random() * 3000,
+        facing: 1,
+      });
+    }
+
+    const place = (actor: Actor, time: number) => {
+      const walking = actor.target !== null;
+      const hop = walking ? -Math.abs(Math.sin(time / 110 + actor.at.x)) * 7 : 0;
+      actor.el.style.transform = `translate(${actor.at.x - actor.member.w / 2}px, ${actor.at.y - actor.member.h + hop}px)`;
+      actor.el.style.zIndex = String(Math.round(actor.at.y));
+      (actor.el.firstElementChild as HTMLElement).style.transform = `scaleX(${actor.facing})`;
+    };
+    for (const actor of actors) place(actor, 0);
+    if (still) return;
+
+    let frame = 0;
+    let last = performance.now();
+    const tick = (time: number) => {
+      const dt = Math.min(0.1, (time - last) / 1000);
+      last = time;
+      for (const actor of actors) {
+        // A newly unlocked object may have appeared where the character stands.
+        if (!isWalkable(scene, visibleRef.current, actor.at)) {
+          actor.at = findStart(scene, visibleRef.current, Math.random, 40);
+          actor.target = null;
+        }
+        if (!actor.target && time >= actor.waitUntil) {
+          actor.target = pickStrollTarget(scene, visibleRef.current, actor.at, Math.random);
+          if (!actor.target) actor.waitUntil = time + 800;
+        }
+        if (actor.target) {
+          const dx = actor.target.x - actor.at.x;
+          const dy = actor.target.y - actor.at.y;
+          const distance = Math.hypot(dx, dy);
+          const step = actor.member.speed * dt;
+          if (Math.abs(dx) > 2) actor.facing = dx > 0 ? 1 : -1;
+          if (distance <= step) {
+            actor.at = actor.target;
+            actor.target = null;
+            actor.waitUntil = time + 1500 + Math.random() * 5000;
+          } else {
+            actor.at = { x: actor.at.x + (dx / distance) * step, y: actor.at.y + (dy / distance) * step };
+          }
+        }
+        place(actor, time);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [scene, cast, elements]);
+}
+
+export interface SceneViewProps {
+  scene: SceneDef;
+  cast: CastMember[];
+  frogArt: { regular: string[]; king: string; banjo: string };
+  stars: number;
+  tasksDone: number;
+  /** Something drawn at the mailbox, such as the birthday balloon. */
+  mailbox?: ReactNode;
+  /** Called when the family taps an exit that leads nowhere yet. */
+  onLockedExit: () => void;
+  /** Called with objects that appeared since the last visit. */
+  onUnlocked: (objects: SceneObject[]) => void;
+  /** Drawn over the scene but under the controls, such as the weather. */
+  children?: ReactNode;
+}
+
+/**
+ * Draws a scene and lets the family look around it: drag to move, pinch,
+ * scroll or use the buttons to zoom. The last zoom is remembered on this
+ * device.
+ */
+export function SceneView({ scene, cast, frogArt, stars, tasksDone, mailbox, onLockedExit, onUnlocked, children }: SceneViewProps) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const world = useRef<HTMLDivElement>(null);
+  const camera = useRef<Camera>({ x: scene.width * 0.47, y: scene.height * 0.52, zoom: readZoom() });
+  const castElements = useRef(new Map<string, HTMLDivElement>());
+
+  const visible = useMemo(() => visibleObjects(scene, stars), [scene, stars]);
+  const frogs = useMemo(
+    () => (scene.frogSpots ?? []).slice(0, frogCount(tasksDone)),
+    [scene, tasksDone],
+  );
+  const hasFish = scene.fishWith !== undefined && visible.some((o) => o.id === scene.fishWith);
+
+  // Objects that are new since the last visit get an entrance; on a first visit nothing does.
+  const [fresh, setFresh] = useState<string[]>([]);
+  useEffect(() => {
+    const ids = visible.map((o) => o.id);
+    const seen = readSeen(scene.id);
+    if (seen) {
+      const added = visible.filter((o) => o.unlockStars !== undefined && !seen.includes(o.id));
+      if (added.length > 0) {
+        setFresh(added.map((o) => o.id));
+        onUnlocked(added);
+      }
+    }
+    saveSeen(scene.id, ids);
+    // `onUnlocked` is a notification; re-running for a new callback would repeat it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, visible]);
+
+  useStrollingCast(scene, visible, cast, castElements);
+
+  /** Applies the camera to the page, keeping the map covering the screen. */
+  const apply = () => {
+    const view = viewport.current;
+    const el = world.current;
+    if (!view || !el) return;
+    const width = view.clientWidth;
+    const height = view.clientHeight;
+    const cam = camera.current;
+    const cover = Math.max(width / scene.width, height / scene.height);
+    cam.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, cam.zoom));
+    const scale = cover * cam.zoom;
+    const halfW = width / scale / 2;
+    const halfH = height / scale / 2;
+    cam.x = Math.min(scene.width - halfW, Math.max(halfW, cam.x));
+    cam.y = Math.min(scene.height - halfH, Math.max(halfH, cam.y));
+    el.style.transform = `translate(${width / 2 - cam.x * scale}px, ${height / 2 - cam.y * scale}px) scale(${scale})`;
+    el.style.setProperty("--unscale", String(1 / scale));
+    view.dataset.zoom = cam.zoom.toFixed(2);
+  };
+
+  /** Zooms by a factor, keeping the given screen point over the same spot on the map. */
+  const zoomBy = (factor: number, screen?: { x: number; y: number }) => {
+    const view = viewport.current;
+    if (!view) return;
+    const cam = camera.current;
+    const width = view.clientWidth;
+    const height = view.clientHeight;
+    const cover = Math.max(width / scene.width, height / scene.height);
+    const before = cover * cam.zoom;
+    const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, cam.zoom * factor));
+    const after = cover * zoom;
+    const px = (screen?.x ?? width / 2) - width / 2;
+    const py = (screen?.y ?? height / 2) - height / 2;
+    cam.x += px / before - px / after;
+    cam.y += py / before - py / after;
+    cam.zoom = zoom;
+    apply();
+    saveZoom(zoom);
+  };
+
+  useEffect(() => {
+    const view = viewport.current;
+    if (!view) return;
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(view);
+
+    const pointers = new Map<number, { x: number; y: number }>();
+    let pinch = 0;
+
+    const scaleNow = () => Math.max(view.clientWidth / scene.width, view.clientHeight / scene.height) * camera.current.zoom;
+    const spread = () => {
+      const [a, b] = [...pointers.values()];
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 0 || (e.target as Element).closest("button")) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      pinch = spread();
+      view.style.cursor = "grabbing";
+    };
+    const onMove = (e: PointerEvent) => {
+      const previous = pointers.get(e.pointerId);
+      if (!previous) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size >= 2) {
+        const now = spread();
+        if (pinch > 0 && now > 0) {
+          const [a, b] = [...pointers.values()];
+          const rect = view.getBoundingClientRect();
+          zoomBy(now / pinch, { x: (a!.x + b!.x) / 2 - rect.left, y: (a!.y + b!.y) / 2 - rect.top });
+        }
+        pinch = now;
+        return;
+      }
+      const scale = scaleNow();
+      camera.current.x -= (e.clientX - previous.x) / scale;
+      camera.current.y -= (e.clientY - previous.y) / scale;
+      apply();
+    };
+    const onUp = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      pinch = spread();
+      if (pointers.size === 0) view.style.cursor = "";
+    };
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = view.getBoundingClientRect();
+      zoomBy(Math.exp(-e.deltaY * 0.0015), { x: e.clientX - rect.left, y: e.clientY - rect.top });
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const step = 80 / scaleNow();
+      const moves: Record<string, [number, number]> = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
+      };
+      const move = moves[e.key];
+      if (move) {
+        e.preventDefault();
+        camera.current.x += move[0];
+        camera.current.y += move[1];
+        apply();
+      } else if (e.key === "+" || e.key === "=") zoomBy(1.2);
+      else if (e.key === "-") zoomBy(1 / 1.2);
+    };
+
+    view.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    view.addEventListener("wheel", onWheel, { passive: false });
+    view.addEventListener("keydown", onKey);
+    return () => {
+      observer.disconnect();
+      view.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      view.removeEventListener("wheel", onWheel);
+      view.removeEventListener("keydown", onKey);
+    };
+    // `apply` and `zoomBy` only read refs and the scene.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene]);
+
+  const unscaled: CSSProperties = { transform: "translate(-50%, -100%) scale(var(--unscale, 1))", transformOrigin: "50% 100%" };
+
+  return (
+    <div
+      ref={viewport}
+      tabIndex={0}
+      role="application"
+      aria-label={`${scene.name}. Drag or use the arrow keys to look around, plus and minus to zoom.`}
+      className="absolute inset-0 cursor-grab touch-none overflow-hidden outline-offset-[-3px] select-none"
+    >
+      <div ref={world} className="absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: scene.width, height: scene.height }}>
+        <img src={scene.ground} alt="" draggable={false} className="absolute inset-0 size-full" />
+
+        {hasFish && scene.pond
+          ? [0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                aria-hidden="true"
+                className="scene-fish absolute"
+                style={{
+                  left: scene.pond!.cx - scene.pond!.rx * 0.55,
+                  top: scene.pond!.cy - scene.pond!.ry * 0.5 + i * 38,
+                  width: scene.pond!.rx * 1.1,
+                  zIndex: 1,
+                  animationDuration: `${16 + i * 5}s`,
+                  animationDelay: `${-i * 4.5}s`,
+                }}
+              >
+                <svg width="46" height="20" viewBox="0 0 46 20" style={{ opacity: 0.55 }}>
+                  <ellipse cx="18" cy="10" rx="16" ry="7" fill="#1f4a55" />
+                  <path d="M32 10l12-8v16z" fill="#1f4a55" />
+                </svg>
+              </div>
+            ))
+          : null}
+
+        {visible.map((object) => (
+          <img
+            key={object.id}
+            src={object.image}
+            alt=""
+            draggable={false}
+            data-object={object.id}
+            className={`absolute ${fresh.includes(object.id) ? "scene-pop" : ""}`}
+            style={{
+              left: object.x - object.w / 2,
+              top: object.y - object.h,
+              width: object.w,
+              height: object.h,
+              zIndex: object.flat ? 2 : Math.round(object.y),
+            }}
+          />
+        ))}
+
+        {frogs.map((spot, i) => (
+          <img
+            key={i}
+            src={frogImage(i, frogArt)}
+            alt=""
+            draggable={false}
+            data-frog={i + 1}
+            className="absolute"
+            style={{
+              left: spot.x - 34,
+              top: spot.y - 58,
+              width: i + 1 === KING_FROG_AT || i + 1 === BANJO_FROG_AT ? 84 : 68,
+              zIndex: Math.round(spot.y),
+              transform: i % 2 ? "scaleX(-1)" : undefined,
+            }}
+          />
+        ))}
+
+        {cast.map((member) => (
+          <div
+            key={member.id}
+            ref={(el) => {
+              if (el) castElements.current.set(member.id, el);
+              else castElements.current.delete(member.id);
+            }}
+            data-cast={member.id}
+            aria-hidden="true"
+            className="absolute top-0 left-0"
+            style={{ width: member.w, height: member.h }}
+          >
+            <img src={member.image} alt="" draggable={false} className="size-full" />
+          </div>
+        ))}
+
+        {scene.exits.map((exit) => (
+          <button
+            key={exit.id}
+            type="button"
+            onClick={onLockedExit}
+            aria-label="Another place, not open yet"
+            title="Another place, not open yet"
+            className={`absolute flex size-12 cursor-pointer items-center justify-center rounded-full bg-cream text-ink ${outlined}`}
+            style={{ left: exit.x, top: exit.y, zIndex: 5000, transform: "translate(-50%, -50%) scale(var(--unscale, 1))" }}
+          >
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="5" y="11" width="14" height="9" rx="2" />
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+            </svg>
+          </button>
+        ))}
+
+        {mailbox && scene.mailbox ? (
+          <div className="absolute" style={{ left: scene.mailbox.x, top: scene.mailbox.y, zIndex: 5001, ...unscaled }}>
+            {mailbox}
+          </div>
+        ) : null}
+      </div>
+
+      {children}
+
+      <div className="absolute top-3 right-3 flex flex-col gap-2 md:top-5 md:right-5">
+        {(
+          [
+            ["Zoom in", 1.25, "M12 5v14M5 12h14"],
+            ["Zoom out", 1 / 1.25, "M5 12h14"],
+          ] as const
+        ).map(([label, factor, path]) => (
+          <button
+            key={label}
+            type="button"
+            aria-label={label}
+            title={label}
+            onClick={() => zoomBy(factor)}
+            className={`flex size-11 cursor-pointer items-center justify-center rounded-full bg-cream text-ink hover:bg-sand ${outlined}`}
+          >
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+              <path d={path} />
+            </svg>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

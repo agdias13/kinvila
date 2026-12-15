@@ -1,4 +1,4 @@
-import type { DayState, Weather } from "@kinvila/core";
+import type { DayState, SceneObject, Weather } from "@kinvila/core";
 import { StarIcon, WeatherIcon } from "./icons.tsx";
 import { outlined } from "./ui.tsx";
 
@@ -11,7 +11,23 @@ function formatDay(day: string): string {
   }).format(new Date(`${day}T00:00:00Z`));
 }
 
-export function StatusPill({ state, weather, night }: { state: DayState; weather: Weather | null; night: boolean }) {
+export function StatusPill({
+  state,
+  weather,
+  night,
+  next,
+}: {
+  state: DayState;
+  weather: Weather | null;
+  night: boolean;
+  /** The next object the family is working toward, if any. */
+  next?: SceneObject | undefined;
+}) {
+  const stars = state.progress.stars;
+  const starsHint =
+    next?.unlockStars !== undefined
+      ? `${stars} stars. ${next.unlockStars - stars} more for the ${next.name.toLowerCase()}`
+      : `${stars} stars`;
   const percent = Math.round((state.energy / state.energyMax) * 100);
   return (
     <div className={`absolute top-3 left-3 flex items-center gap-3 rounded-full bg-cream px-4 py-2 md:top-5 md:left-5 ${outlined}`}>
@@ -42,11 +58,11 @@ export function StatusPill({ state, weather, night }: { state: DayState; weather
           </span>
         </span>
       ) : null}
-      <span className="flex items-center gap-1 text-sm font-extrabold" title={`${state.progress.stars} stars`}>
+      <span className="flex items-center gap-1 text-sm font-extrabold" title={starsHint}>
         <span className="text-gold [&_svg]:stroke-ink">
           <StarIcon />
         </span>
-        <span aria-label={`${state.progress.stars} stars`}>{state.progress.stars}</span>
+        <span aria-label={starsHint}>{stars}</span>
       </span>
     </div>
   );

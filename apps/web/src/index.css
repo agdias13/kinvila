@@ -70,3 +70,50 @@ body {
 .atmo-sun {
   animation: atmo-sun 9s ease-in-out infinite alternate;
 }
+
+/* Scene: a newly unlocked object pops into place; fish drift across the pond. */
+@keyframes scene-pop {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.scene-pop {
+  transform-origin: 50% 100%;
+  animation: scene-pop 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.4s both;
+}
+
+@keyframes scene-fish {
+  0% {
+    transform: translateX(0) scaleX(-1);
+  }
+  49% {
+    transform: translateX(calc(100% - 46px)) scaleX(-1);
+  }
+  50% {
+    transform: translateX(calc(100% - 46px)) scaleX(1);
+  }
+  99% {
+    transform: translateX(0) scaleX(1);
+  }
+  100% {
+    transform: translateX(0) scaleX(-1);
+  }
+}
+.scene-fish {
+  animation: scene-fish linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-pop,
+  .scene-fish {
+    animation: none;
+  }
+}
