@@ -5,6 +5,7 @@ import {
   activityFor,
   awardStar,
   completeReminder,
+  countTask,
   ENERGY_MAX,
   energyFor,
   isDue,
@@ -298,6 +299,9 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
       ...(patch.done !== undefined ? { done: patch.done } : {}),
     };
     await store.saveTodo(todo);
+    if (todo.done !== current.done) {
+      await store.saveProgress(countTask(await store.getProgress(), todo.done ? 1 : -1));
+    }
     return c.json({ todo, ...(await energyToday(day)) });
   });
   app.delete("/api/todos/:id", async (c) => {
@@ -324,6 +328,7 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     else await store.deleteReminder(reminder.id);
     const log = await store.getDayLog(day);
     await store.saveDayLog({ ...log, remindersDone: [...log.remindersDone, reminder.effort] });
+    await store.saveProgress(countTask(await store.getProgress(), 1));
     return c.json(await energyToday(day));
   });
   app.delete("/api/reminders/:id", async (c) => {

@@ -150,6 +150,14 @@ export class FileStore implements DataStore {
   getSettings = async () => ({ ...defaultSettings(), ...(await this.settings.read()) });
   saveSettings = (settings: Settings) => this.settings.update(() => settings);
 
-  getProgress = () => this.progress.read();
+  // Fills in fields added after a family's progress was first saved.
+  getProgress = async (): Promise<Progress> => {
+    const saved = await this.progress.read();
+    return {
+      stars: saved.stars ?? 0,
+      starDays: saved.starDays ?? [],
+      tasksDone: saved.tasksDone ?? 0,
+    };
+  };
   saveProgress = (progress: Progress) => this.progress.update(() => progress);
 }

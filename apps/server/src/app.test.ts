@@ -81,6 +81,10 @@ describe("API", () => {
 
     await send("PATCH", `/api/todos/${ids[0]}`, { done: true });
     expect((await state()).progress.stars).toBe(1);
+    // Finished tasks are counted for the frogs; un-finishing takes the count back.
+    expect((await state()).progress.tasksDone).toBe(4);
+    await send("PATCH", `/api/todos/${ids[1]}`, { done: false });
+    expect((await state()).progress.tasksDone).toBe(3);
   });
 
   it("starts a fresh day after the morning reset, keeping stars", async () => {
@@ -101,7 +105,10 @@ describe("API", () => {
     expect((await state()).reminders.map((r: any) => r.text)).toEqual(["Recycling"]);
     expect((await send("POST", `/api/reminders/${later.id}/complete`)).status).toBe(400);
 
-    expect(await post(`/api/reminders/${chore.id}/complete`)).toMatchObject({ energy: 10 });
+    expect(await post(`/api/reminders/${chore.id}/complete`)).toMatchObject({
+      energy: 10,
+      progress: { tasksDone: 1 },
+    });
     expect((await state()).reminders).toEqual([]);
     expect((await send("POST", `/api/reminders/${chore.id}/complete`)).status).toBe(400);
 

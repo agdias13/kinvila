@@ -17,7 +17,7 @@ describe("FileStore", () => {
     const store = await FileStore.open(join(dir, "nested", "data"));
     expect(await store.getMembers()).toEqual([]);
     expect(await store.getTodos("2026-12-15")).toEqual([]);
-    expect(await store.getProgress()).toEqual({ stars: 0, starDays: [], villageStage: 0 });
+    expect(await store.getProgress()).toEqual({ stars: 0, starDays: [], tasksDone: 0 });
     expect(await store.getDayLog("2026-12-15")).toEqual({ day: "2026-12-15", chaptersRead: 0, remindersDone: [] });
   });
 
