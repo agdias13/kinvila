@@ -83,6 +83,8 @@ interface Actor {
   facing: 1 | -1;
   /** Hurrying off ground that something new now stands on. */
   stepping: boolean;
+  /** Which way a character with a walking sheet looks: toward us, away, or sideways. */
+  row: 0 | 1 | 2;
 }
 
 /**
@@ -112,15 +114,26 @@ function useStrollingCast(
         waitUntil: performance.now() + Math.random() * 3000,
         facing: 1,
         stepping: false,
+        row: 0,
       });
     }
 
     const place = (actor: Actor, time: number) => {
       const walking = actor.target !== null;
+      const picture = actor.el.firstElementChild as HTMLElement;
+      actor.el.style.zIndex = String(Math.round(actor.at.y));
+      if (actor.member.sheet) {
+        // Rows are directions; the first column stands still and the other two are steps.
+        const column = walking ? 1 + (Math.floor(time / 170) % 2) : 0;
+        const bob = walking && Math.floor(time / 170) % 2 ? -2 : 0;
+        actor.el.style.transform = `translate(${actor.at.x - actor.member.w / 2}px, ${actor.at.y - actor.member.h + bob}px)`;
+        picture.style.backgroundPosition = `${-column * actor.member.w}px ${-actor.row * actor.member.h}px`;
+        picture.style.transform = `scaleX(${actor.row === 2 ? actor.facing : 1})`;
+        return;
+      }
       const hop = walking ? -Math.abs(Math.sin(time / 110 + actor.at.x)) * 7 : 0;
       actor.el.style.transform = `translate(${actor.at.x - actor.member.w / 2}px, ${actor.at.y - actor.member.h + hop}px)`;
-      actor.el.style.zIndex = String(Math.round(actor.at.y));
-      (actor.el.firstElementChild as HTMLElement).style.transform = `scaleX(${actor.facing})`;
+      picture.style.transform = `scaleX(${actor.facing})`;
     };
     for (const actor of actors) place(actor, 0);
     if (still) return;
@@ -147,6 +160,7 @@ function useStrollingCast(
           const distance = Math.hypot(dx, dy);
           const step = actor.member.speed * (actor.stepping ? 3 : 1) * dt;
           if (Math.abs(dx) > 2) actor.facing = dx > 0 ? 1 : -1;
+          if (distance > 4) actor.row = Math.abs(dx) > Math.abs(dy) * 1.2 ? 2 : dy > 0 ? 0 : 1;
           if (distance <= step) {
             actor.at = actor.target;
             actor.target = null;
@@ -169,6 +183,8 @@ export interface SceneViewProps {
   scene: SceneDef;
   cast: CastMember[];
   art: SceneArt;
+  /** Repainted walking sheets, by cast member, for members whose look was changed. */
+  castSheets?: Record<string, string | undefined>;
   stars: number;
   tasksDone: number;
   /** False until the family's real progress has loaded, so nothing is announced as new by mistake. */
@@ -190,7 +206,7 @@ export interface SceneViewProps {
  * scroll or use the buttons to zoom. The last zoom is remembered on this
  * device.
  */
-export function SceneView({ scene, cast, art, stars, tasksDone, ready, demo = false, mailbox, onLockedExit, onUnlocked, children }: SceneViewProps) {
+export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, ready, demo = false, mailbox, onLockedExit, onUnlocked, children }: SceneViewProps) {
   const viewport = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const camera = useRef<Camera>({ x: scene.width * 0.47, y: scene.height * 0.52, zoom: readZoom() });
@@ -442,7 +458,14 @@ export function SceneView({ scene, cast, art, stars, tasksDone, ready, demo = fa
             className="absolute top-0 left-0"
             style={{ width: member.w, height: member.h }}
           >
-            <img src={member.image} alt="" draggable={false} className="size-full" />
+            {member.sheet ? (
+              <div
+                className="size-full"
+                style={{ backgroundImage: `url(${castSheets?.[member.id] ?? member.sheet.image})`, backgroundSize: "300% 300%", backgroundRepeat: "no-repeat" }}
+              />
+            ) : (
+              <img src={member.image} alt="" draggable={false} className="size-full" />
+            )}
           </div>
         ))}
 

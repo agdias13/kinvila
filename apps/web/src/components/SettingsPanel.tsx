@@ -9,6 +9,7 @@ import {
   type WeatherCondition,
 } from "@kinvila/core";
 import { api, type SettingsInput } from "../api.ts";
+import { HAIR_COLORS, SKIN_TONES, type Look } from "../characters.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
@@ -34,6 +35,26 @@ const CONDITION_LABEL: Record<WeatherCondition, string> = {
   thunderstorm: "Thunderstorm",
 };
 const PHASE_LABEL: Record<DayPhase, string> = { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" };
+
+function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (color: string) => void }) {
+  return (
+    <div className="flex items-center gap-2" role="radiogroup" aria-label={label}>
+      <span className="w-10 text-sm font-extrabold text-ink-soft">{label}</span>
+      {colors.map((color, i) => (
+        <button
+          key={color}
+          type="button"
+          role="radio"
+          aria-checked={color === value}
+          aria-label={`${label} ${i + 1}`}
+          onClick={() => onPick(color)}
+          className={`size-9 cursor-pointer rounded-full border-[3px] border-ink ${color === value ? "outline-[3px] outline-offset-2 outline-ink" : ""}`}
+          style={{ backgroundColor: color }}
+        />
+      ))}
+    </div>
+  );
+}
 
 function Heading({ children }: { children: string }) {
   return <h3 className="m-0 mt-1 text-sm font-extrabold tracking-wide text-ink-soft uppercase">{children}</h3>;
@@ -143,6 +164,8 @@ export function SettingsPanel({
   onSaved,
   stages,
   maxFrogs,
+  look,
+  onLook,
 }: {
   run: Dashboard["run"];
   preview: Preview;
@@ -151,6 +174,8 @@ export function SettingsPanel({
   /** The scene's unlockable objects, in the order they are earned. */
   stages: SceneObject[];
   maxFrogs: number;
+  look: Look;
+  onLook: (look: Look) => void;
 }) {
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   useEffect(() => {
@@ -237,6 +262,12 @@ export function SettingsPanel({
             ))}
           </select>
         </label>
+      </div>
+      <Heading>Character test</Heading>
+      <div className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
+        <p className="m-0 text-sm font-bold text-ink-soft">Changes the woman walking around the farm, to try the new character style.</p>
+        <Swatches label="Skin" colors={SKIN_TONES} value={look.skin} onPick={(skin) => onLook({ ...look, skin })} />
+        <Swatches label="Hair" colors={HAIR_COLORS} value={look.hair} onPick={(hair) => onLook({ ...look, hair })} />
       </div>
       <Heading>Demo</Heading>
       <div className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">

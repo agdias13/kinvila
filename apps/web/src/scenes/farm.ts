@@ -1,4 +1,5 @@
 import type { SceneDef } from "@kinvila/core";
+import type { CharacterSheet } from "../characters.ts";
 
 const art = (name: string) => `/scenes/farm/${name}.webp`;
 
@@ -180,11 +181,21 @@ export interface CastMember {
   h: number;
   /** Walking speed in map units per second. */
   speed: number;
+  /** A walking sheet. Without one, the single picture slides and hops along. */
+  sheet?: CharacterSheet;
 }
 
 /** Stand-in characters until the family picks their own. They face right in their pictures. */
 export const placeholderCast: CastMember[] = [
-  { id: "woman", image: art("cast/woman"), w: 114, h: 185, speed: 62 },
+  // The first character with a real walk and a look the family can change: a test of the final style.
+  {
+    id: "woman",
+    image: art("people/woman-wavy"),
+    w: 132,
+    h: 156,
+    speed: 62,
+    sheet: { image: art("people/woman-wavy"), mask: "/scenes/farm/people/woman-wavy-mask.png" },
+  },
   { id: "man", image: art("cast/man"), w: 99, h: 195, speed: 58 },
   { id: "girl", image: art("cast/girl"), w: 92, h: 125, speed: 70 },
   { id: "dog", image: art("cast/dog"), w: 71, h: 115, speed: 95 },
