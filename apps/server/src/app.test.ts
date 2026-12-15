@@ -104,10 +104,28 @@ describe("API", () => {
     expect((await (await app.request("/api/reminders")).json()) as any[]).toHaveLength(1);
   });
 
-  it("toggles a routine for today", async () => {
-    const { id } = await post("/api/routines", { text: "Walk the dog" });
-    expect(await post(`/api/routines/${id}/toggle`)).toMatchObject({ routine: { doneToday: true }, energy: 20 });
-    expect(await post(`/api/routines/${id}/toggle`)).toMatchObject({ routine: { doneToday: false }, energy: 0 });
+  it("punches routine cards, undoes today's punch and awards a star for a full card", async () => {
+    const { id } = await post("/api/routines", { text: "Meditate", punchesToComplete: 2 });
+    expect(await post(`/api/routines/${id}/punch`)).toMatchObject({
+      routine: { punches: 1, punchedToday: 1, streak: 1 },
+      completedCard: false,
+      energy: 20,
+    });
+    expect(await post(`/api/routines/${id}/unpunch`)).toMatchObject({ routine: { punches: 0 }, energy: 0 });
+    expect((await send("POST", `/api/routines/${id}/unpunch`)).status).toBe(400);
+
+    await post(`/api/routines/${id}/punch`);
+    expect(await post(`/api/routines/${id}/punch`)).toMatchObject({
+      routine: { punches: 0, cardsCompleted: 1, punchedToday: 2 },
+      completedCard: true,
+      energy: 40,
+      progress: { stars: 1, starDays: [] },
+    });
+    expect((await send("POST", `/api/routines/${id}/unpunch`)).status).toBe(400);
+    expect((await state()).routines[0]).toMatchObject({ punches: 0, cardsCompleted: 1, streak: 1 });
+
+    const plain = await post("/api/routines", { text: "Skin care" });
+    expect(plain.punchesToComplete).toBe(10);
   });
 
   it("announces birthdays up to a week ahead", async () => {
@@ -144,7 +162,7 @@ describe("API", () => {
     expect(bad.status).toBe(400);
     expect(((await bad.json()) as any).error).toMatch(/text/);
     expect((await send("POST", "/api/todos")).status).toBe(400);
-    expect((await send("POST", "/api/routines/nope/toggle")).status).toBe(404);
+    expect((await send("POST", "/api/routines/nope/punch")).status).toBe(404);
     expect((await send("DELETE", "/api/todos/nope")).status).toBe(204);
   });
 });

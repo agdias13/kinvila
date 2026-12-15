@@ -9,6 +9,10 @@ import {
   energyFor,
   isDue,
   isValidMonthDay,
+  newRoutine,
+  punch,
+  streak,
+  unpunch,
   upcomingBirthdays,
   type Birthday,
   type Book,
@@ -58,7 +62,7 @@ const schemas = {
       everyDays: z.number().int().min(1).max(366).optional(),
     })
     .refine((r) => !(r.dueOn && r.everyDays), "Use either dueOn or everyDays, not both"),
-  newRoutine: z.object({ text, memberId }),
+  newRoutine: z.object({ text, memberId, punchesToComplete: z.number().int().min(2).max(31).optional() }),
   newBirthday: z
     .object({
       name: text,
@@ -105,6 +109,14 @@ function found<T>(item: T | undefined, what: string): T {
   return item;
 }
 
+function withToday(routine: Routine, day: IsoDate) {
+  return {
+    ...routine,
+    punchedToday: routine.punchDates.filter((d) => d === day).length,
+    streak: streak(routine, day),
+  };
+}
+
 export function createApp({ store, timeZone, now = () => new Date() }: AppOptions) {
   const app = new Hono();
   const today = (): IsoDate => dayIn(timeZone, now());
@@ -148,7 +160,7 @@ export function createApp({ store, timeZone, now = () => new Date() }: AppOption
       members,
       todos,
       reminders: reminders.filter((r) => isDue(r, day)),
-      routines: routines.map((r) => ({ ...r, doneToday: r.doneOn.includes(day) })),
+      routines: routines.map((r) => withToday(r, day)),
       birthdays: upcomingBirthdays(birthdays, day, BIRTHDAY_LOOKAHEAD_DAYS),
       books,
       ...status,
@@ -221,26 +233,39 @@ export function createApp({ store, timeZone, now = () => new Date() }: AppOption
     return c.body(null, 204);
   });
 
-  // ----- routines -----
+  // ----- routines (punch cards) -----
   app.get("/api/routines", async (c) => c.json(await store.getRoutines()));
   app.post("/api/routines", async (c) => {
-    const routine: Routine = { id: randomUUID(), doneOn: [], ...(await body(c, schemas.newRoutine)) };
+    const routine = newRoutine({ id: randomUUID(), ...(await body(c, schemas.newRoutine)) });
     await store.saveRoutine(routine);
     return c.json(routine, 201);
   });
-  /** Marks the routine done today, or undoes it if it already was. */
-  app.post("/api/routines/:id/toggle", async (c) => {
+  /** Punches one hole today. Filling the card earns a star and starts a new card. */
+  app.post("/api/routines/:id/punch", async (c) => {
     const day = today();
     const current = found(
       (await store.getRoutines()).find((r) => r.id === c.req.param("id")),
       "Routine",
     );
-    const doneOn = current.doneOn.includes(day)
-      ? current.doneOn.filter((d) => d !== day)
-      : [...current.doneOn, day];
-    const routine: Routine = { ...current, doneOn };
+    const { routine, completedCard } = punch(current, day);
     await store.saveRoutine(routine);
-    return c.json({ routine: { ...routine, doneToday: doneOn.includes(day) }, ...(await energyToday(day)) });
+    if (completedCard) {
+      const progress = await store.getProgress();
+      await store.saveProgress({ ...progress, stars: progress.stars + 1 });
+    }
+    return c.json({ routine: withToday(routine, day), completedCard, ...(await energyToday(day)) });
+  });
+  /** Takes back the last punch made today, unless it completed a card. */
+  app.post("/api/routines/:id/unpunch", async (c) => {
+    const day = today();
+    const current = found(
+      (await store.getRoutines()).find((r) => r.id === c.req.param("id")),
+      "Routine",
+    );
+    const routine = unpunch(current, day);
+    if (!routine) throw new HttpError(400, "There is no punch from today to undo");
+    await store.saveRoutine(routine);
+    return c.json({ routine: withToday(routine, day), ...(await energyToday(day)) });
   });
   app.delete("/api/routines/:id", async (c) => {
     await store.deleteRoutine(c.req.param("id"));

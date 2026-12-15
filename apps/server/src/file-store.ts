@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   emptyDayLog,
   emptyProgress,
+  newRoutine,
   type Birthday,
   type Book,
   type DataStore,
@@ -119,7 +120,9 @@ export class FileStore implements DataStore {
   saveReminder = (reminder: Reminder) => this.reminders.update((all) => upsert(all, reminder));
   deleteReminder = (id: string) => this.reminders.update((all) => without(all, id));
 
-  getRoutines = () => this.routines.read();
+  // Fills in punch-card fields for routines saved before they existed.
+  getRoutines = async () =>
+    (await this.routines.read()).map((r) => ({ ...newRoutine({ id: r.id, text: r.text }), ...r }));
   saveRoutine = (routine: Routine) => this.routines.update((all) => upsert(all, routine));
   deleteRoutine = (id: string) => this.routines.update((all) => without(all, id));
 
