@@ -38,6 +38,11 @@ npm run dev:server   # API on http://localhost:8787
 npm run dev          # dashboard on http://localhost:5173
 ```
 
+To open the dashboard from another device on your home network (a tablet on
+the wall, a Raspberry Pi with a screen), start it with `npm run dev:lan`
+instead of `npm run dev` and browse to `http://<this computer's IP>:5173`.
+There is no login yet, so only do this on a network you trust.
+
 Other scripts:
 
 ```sh
@@ -105,6 +110,9 @@ The scene changes with the weather (clear, partly cloudy, cloudy, fog,
 drizzle, rain, snow, thunderstorm) and the time of day (dawn, day, dusk,
 night). To see a look without waiting for it, use the preview in Settings or
 add it to the address: `http://localhost:5173/?weather=snow&time=night`.
+Settings also has a **Demo** that steps the farm through each stage and adds
+frogs one by one, without touching the family's real progress
+(`?stage=3&frogs=10` does the same from the address).
 With "reduce motion" turned on in the system, only still color changes show.
 
 ## License

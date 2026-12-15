@@ -14,6 +14,7 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace @kinvila/web",
+    "dev:lan": "npm run dev --workspace @kinvila/web -- --host",
     "dev:server": "npm run dev --workspace @kinvila/server",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
