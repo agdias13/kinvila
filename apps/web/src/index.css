@@ -90,25 +90,32 @@ body {
   animation: scene-pop 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.4s both;
 }
 
+/* The fish swims to the far end of its lane and back, turning around at each end. */
 @keyframes scene-fish {
-  0% {
-    transform: translateX(0) scaleX(-1);
-  }
-  49% {
-    transform: translateX(calc(100% - 46px)) scaleX(-1);
+  0%,
+  100% {
+    transform: translateX(0);
   }
   50% {
-    transform: translateX(calc(100% - 46px)) scaleX(1);
+    transform: translateX(calc(100% - 46px));
   }
-  99% {
-    transform: translateX(0) scaleX(1);
+}
+@keyframes scene-fish-turn {
+  0%,
+  49.9% {
+    transform: scaleX(-1);
   }
+  50%,
   100% {
-    transform: translateX(0) scaleX(-1);
+    transform: scaleX(1);
   }
 }
 .scene-fish {
-  animation: scene-fish linear infinite;
+  animation: scene-fish var(--swim) linear var(--swim-delay) infinite;
+}
+.scene-fish svg {
+  display: block;
+  animation: scene-fish-turn var(--swim) linear var(--swim-delay) infinite;
 }
 
 /* A frog that just arrived jumps in from above, lands with a squash and settles. */
@@ -139,7 +146,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .scene-pop,
   .scene-hop,
-  .scene-fish {
+  .scene-fish,
+  .scene-fish svg {
     animation: none;
   }
 }

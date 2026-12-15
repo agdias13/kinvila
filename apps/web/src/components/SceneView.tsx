@@ -381,14 +381,16 @@ export function SceneView({ scene, cast, frogArt, stars, tasksDone, ready, demo 
                 key={i}
                 aria-hidden="true"
                 className="scene-fish absolute"
-                style={{
-                  left: scene.pond!.cx - scene.pond!.rx * 0.55,
-                  top: scene.pond!.cy - scene.pond!.ry * 0.5 + i * 38,
-                  width: scene.pond!.rx * 1.1,
-                  zIndex: 1,
-                  animationDuration: `${16 + i * 5}s`,
-                  animationDelay: `${-i * 4.5}s`,
-                }}
+                style={
+                  {
+                    left: scene.pond!.cx - scene.pond!.rx,
+                    top: scene.pond!.cy - scene.pond!.ry + (i * scene.pond!.ry * 2) / 3 - 10,
+                    width: scene.pond!.rx * 2,
+                    zIndex: 1,
+                    "--swim": `${16 + i * 5}s`,
+                    "--swim-delay": `${-i * 4.5}s`,
+                  } as CSSProperties
+                }
               >
                 <svg width="46" height="20" viewBox="0 0 46 20" style={{ opacity: 0.55 }}>
                   <ellipse cx="18" cy="10" rx="16" ry="7" fill="#1f4a55" />
@@ -419,19 +421,22 @@ export function SceneView({ scene, cast, frogArt, stars, tasksDone, ready, demo 
         {frogs.map((spot, i) => {
           const special = i + 1 === KING_FROG_AT || i + 1 === BANJO_FROG_AT;
           return (
+            // The spot is where the frog's feet rest, whatever the size of its picture.
             <div
               key={i}
               data-frog={i + 1}
-              className={`absolute ${hopping.current.has(i) ? "scene-hop" : ""}`}
-              style={{ left: spot.x - 34, top: spot.y - 58, width: special ? 84 : 68, zIndex: Math.round(spot.y) }}
+              className="absolute"
+              style={{ left: spot.x, top: spot.y, width: special ? 84 : 68, zIndex: Math.round(spot.y), transform: "translate(-50%, -100%)" }}
             >
-              <img
-                src={frogImage(i, frogArt)}
-                alt=""
-                draggable={false}
-                className="block w-full"
-                style={i % 2 ? { transform: "scaleX(-1)" } : undefined}
-              />
+              <div className={hopping.current.has(i) ? "scene-hop" : undefined}>
+                <img
+                  src={frogImage(i, frogArt)}
+                  alt=""
+                  draggable={false}
+                  className="block w-full"
+                  style={i % 2 ? { transform: "scaleX(-1)" } : undefined}
+                />
+              </div>
             </div>
           );
         })}

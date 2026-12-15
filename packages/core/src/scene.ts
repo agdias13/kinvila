@@ -54,7 +54,7 @@ export interface SceneDef {
     /** Water, cliffs and other ground that is always off limits. */
     blocked: Blocked[];
   };
-  /** Where fish swim. */
+  /** The open water where fish swim. */
   pond?: { cx: number; cy: number; rx: number; ry: number };
   /** Where frogs sit, in the order they arrive. The scene shows at most this many. */
   frogSpots?: Point[];
