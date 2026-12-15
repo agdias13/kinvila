@@ -81,6 +81,13 @@ export interface DayActivity {
   remindersDone: Effort[];
 }
 
+/** Things done on a given day that are not stored on the items themselves. */
+export interface DayLog {
+  day: IsoDate;
+  chaptersRead: number;
+  remindersDone: Effort[];
+}
+
 /** Long-lived progress: it only ever grows. */
 export interface Progress {
   stars: number;

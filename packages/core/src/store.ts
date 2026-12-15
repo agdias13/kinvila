@@ -1,6 +1,7 @@
 import type {
   Birthday,
   Book,
+  DayLog,
   IsoDate,
   Member,
   Progress,
@@ -37,6 +38,9 @@ export interface DataStore {
   getBooks(): Promise<Book[]>;
   saveBook(book: Book): Promise<void>;
   deleteBook(id: string): Promise<void>;
+
+  getDayLog(day: IsoDate): Promise<DayLog>;
+  saveDayLog(log: DayLog): Promise<void>;
 
   getProgress(): Promise<Progress>;
   saveProgress(progress: Progress): Promise<void>;

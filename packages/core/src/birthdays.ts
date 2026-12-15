@@ -1,3 +1,4 @@
+import { daysBetween } from "./dates.ts";
 import type { Birthday, IsoDate } from "./types.ts";
 
 function isLeap(year: number): boolean {
@@ -24,10 +25,6 @@ export interface BirthdayOccurrence {
   daysAway: number;
   /** Age being celebrated, when the birth year is known. */
   turning?: number;
-}
-
-function daysBetween(from: IsoDate, to: IsoDate): number {
-  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }
 
 /** Birthdays from `today` through the next `withinDays` days, soonest first. */
@@ -59,4 +56,12 @@ export function upcomingBirthdays(
 
 export function birthdaysToday(birthdays: Birthday[], today: IsoDate): BirthdayOccurrence[] {
   return upcomingBirthdays(birthdays, today, 0);
+}
+
+/** Whether a month/day pair can exist (Feb 29 counts). */
+export function isValidMonthDay(month: number, day: number): boolean {
+  if (!Number.isInteger(month) || !Number.isInteger(day)) return false;
+  if (month < 1 || month > 12 || day < 1) return false;
+  const longest = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day <= longest[month - 1]!;
 }
