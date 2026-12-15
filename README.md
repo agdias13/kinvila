@@ -46,6 +46,6 @@ npm run build        # production build of the dashboard
 ## License
 
 Code is licensed under the [GNU AGPL v3.0 or later](LICENSE).
-Copyright (C) 2026 The Rita's Project.
+Copyright (C) 2026 The Ritas Project.
 
 Artwork is **not** covered by the AGPL. See [ASSETS.md](ASSETS.md).
