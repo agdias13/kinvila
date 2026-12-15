@@ -1,8 +1,150 @@
-import { expect, it } from "vitest";
-import { app } from "./app.ts";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import { dayIn } from "./clock.ts";
+import { FileStore } from "./file-store.ts";
 
-it("answers the health check", async () => {
-  const res = await app.request("/api/health");
-  expect(res.status).toBe(200);
-  expect(await res.json()).toMatchObject({ ok: true, name: "kinvila" });
+let dir: string;
+let clock: Date;
+let app: ReturnType<typeof createApp>;
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), "kinvila-api-"));
+  clock = new Date("2026-12-15T18:00:00Z"); // 10:00 in Los Angeles
+  app = createApp({
+    store: await FileStore.open(dir),
+    timeZone: "America/Los_Angeles",
+    now: () => clock,
+  });
+});
+afterEach(async () => {
+  await rm(dir, { recursive: true, force: true });
+});
+
+const send = (method: string, path: string, json?: unknown) =>
+  app.request(path, {
+    method,
+    ...(json === undefined
+      ? {}
+      : { body: JSON.stringify(json), headers: { "content-type": "application/json" } }),
+  });
+const post = async (path: string, json?: unknown) => (await send("POST", path, json)).json() as Promise<any>;
+const state = async () => (await app.request("/api/state")).json() as Promise<any>;
+
+describe("clock", () => {
+  it("uses the family's timezone and the 6am reset", () => {
+    expect(dayIn("America/Los_Angeles", new Date("2026-12-15T18:00:00Z"))).toBe("2026-12-15");
+    expect(dayIn("America/Los_Angeles", new Date("2026-12-16T07:00:00Z"))).toBe("2026-12-15"); // 23:00
+    expect(dayIn("America/Los_Angeles", new Date("2026-12-16T13:00:00Z"))).toBe("2026-12-15"); // 05:00
+    expect(dayIn("America/Los_Angeles", new Date("2026-12-16T14:00:00Z"))).toBe("2026-12-16"); // 06:00
+  });
+});
+
+describe("API", () => {
+  it("answers the health check and starts with an empty day", async () => {
+    expect((await app.request("/api/health")).status).toBe(200);
+    expect(await state()).toMatchObject({
+      day: "2026-12-15",
+      members: [],
+      todos: [],
+      reminders: [],
+      routines: [],
+      birthdays: [],
+      books: [],
+      energy: 0,
+      energyMax: 100,
+      progress: { stars: 0, starDays: [] },
+    });
+  });
+
+  it("fills the bar with four todos and awards one star that stays", async () => {
+    const ids: string[] = [];
+    for (const text of ["a", "b", "c", "d"]) ids.push((await post("/api/todos", { text })).id);
+
+    let last: any;
+    for (const id of ids) last = await (await send("PATCH", `/api/todos/${id}`, { done: true })).json();
+    expect(last).toMatchObject({ energy: 100, progress: { stars: 1, starDays: ["2026-12-15"] } });
+
+    await send("PATCH", `/api/todos/${ids[0]}`, { done: false });
+    const after = await state();
+    expect(after.energy).toBe(75);
+    expect(after.progress.stars).toBe(1);
+
+    await send("PATCH", `/api/todos/${ids[0]}`, { done: true });
+    expect((await state()).progress.stars).toBe(1);
+  });
+
+  it("starts a fresh day after the morning reset, keeping stars", async () => {
+    const { id } = await post("/api/todos", { text: "today only" });
+    await send("PATCH", `/api/todos/${id}`, { done: true });
+    expect((await state()).energy).toBe(25);
+
+    clock = new Date("2026-12-16T15:00:00Z"); // 07:00 next day
+    const next = await state();
+    expect(next).toMatchObject({ day: "2026-12-16", todos: [], energy: 0 });
+    expect((await send("PATCH", `/api/todos/${id}`, { done: false })).status).toBe(404);
+  });
+
+  it("handles one-off and recurring reminders", async () => {
+    const later = await post("/api/reminders", { text: "Renew passport", dueOn: "2026-12-20", effort: "hard" });
+    const chore = await post("/api/reminders", { text: "Recycling", everyDays: 7 });
+    expect(chore.effort).toBe("easy");
+    expect((await state()).reminders.map((r: any) => r.text)).toEqual(["Recycling"]);
+    expect((await send("POST", `/api/reminders/${later.id}/complete`)).status).toBe(400);
+
+    expect(await post(`/api/reminders/${chore.id}/complete`)).toMatchObject({ energy: 10 });
+    expect((await state()).reminders).toEqual([]);
+    expect((await send("POST", `/api/reminders/${chore.id}/complete`)).status).toBe(400);
+
+    clock = new Date("2026-12-22T18:00:00Z");
+    expect((await state()).reminders.map((r: any) => r.text).sort()).toEqual(["Recycling", "Renew passport"]);
+    expect(await post(`/api/reminders/${later.id}/complete`)).toMatchObject({ energy: 30 });
+    expect((await (await app.request("/api/reminders")).json()) as any[]).toHaveLength(1);
+  });
+
+  it("toggles a routine for today", async () => {
+    const { id } = await post("/api/routines", { text: "Walk the dog" });
+    expect(await post(`/api/routines/${id}/toggle`)).toMatchObject({ routine: { doneToday: true }, energy: 20 });
+    expect(await post(`/api/routines/${id}/toggle`)).toMatchObject({ routine: { doneToday: false }, energy: 0 });
+  });
+
+  it("announces birthdays up to a week ahead", async () => {
+    await post("/api/birthdays", { name: "Grandma", month: 12, day: 20, year: 1950 });
+    await post("/api/birthdays", { name: "Far away", month: 6, day: 1 });
+    expect((await send("POST", "/api/birthdays", { name: "Nobody", month: 2, day: 30 })).status).toBe(400);
+    const { birthdays } = await state();
+    expect(birthdays).toHaveLength(1);
+    expect(birthdays[0]).toMatchObject({ date: "2026-12-20", daysAway: 5, turning: 76 });
+  });
+
+  it("tracks book chapters and finishing with a rating", async () => {
+    const { id } = await post("/api/books", { title: "Short book", chaptersTotal: 2 });
+    expect(await post(`/api/books/${id}/chapter`)).toMatchObject({ book: { chapterCurrent: 1 }, energy: 15 });
+    expect(await post(`/api/books/${id}/chapter`)).toMatchObject({ book: { chapterCurrent: 2 }, energy: 30 });
+    expect((await send("POST", `/api/books/${id}/chapter`)).status).toBe(400);
+    expect((await send("POST", `/api/books/${id}/finish`, { rating: 9 })).status).toBe(400);
+    expect(await post(`/api/books/${id}/finish`, { rating: 4 })).toMatchObject({
+      rating: 4,
+      finishedOn: "2026-12-15",
+    });
+  });
+
+  it("saves the family and rejects bad input with a clear message", async () => {
+    const family = [
+      { id: "ana", name: "Ana", kind: "adult" },
+      { id: "rex", name: "Rex", kind: "pet", avatar: "dog" },
+    ];
+    expect((await send("PUT", "/api/members", family)).status).toBe(200);
+    expect((await state()).members).toEqual(family);
+    expect((await send("PUT", "/api/members", [family[0], family[0]])).status).toBe(400);
+
+    const bad = await send("POST", "/api/todos", { text: "   " });
+    expect(bad.status).toBe(400);
+    expect(((await bad.json()) as any).error).toMatch(/text/);
+    expect((await send("POST", "/api/todos")).status).toBe(400);
+    expect((await send("POST", "/api/routines/nope/toggle")).status).toBe(404);
+    expect((await send("DELETE", "/api/todos/nope")).status).toBe(204);
+  });
 });

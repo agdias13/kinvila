@@ -1,6 +1,299 @@
-import { Hono } from "hono";
-import { ENERGY_MAX } from "@kinvila/core";
+import { randomUUID } from "node:crypto";
+import { Hono, type Context } from "hono";
+import { z } from "zod";
+import {
+  activityFor,
+  awardStar,
+  completeReminder,
+  ENERGY_MAX,
+  energyFor,
+  isDue,
+  isValidMonthDay,
+  upcomingBirthdays,
+  type Birthday,
+  type Book,
+  type DataStore,
+  type IsoDate,
+  type Reminder,
+  type Routine,
+  type Todo,
+} from "@kinvila/core";
+import { dayIn } from "./clock.ts";
 
-export const app = new Hono();
+export interface AppOptions {
+  store: DataStore;
+  /** IANA timezone of the family, e.g. "America/Los_Angeles". Defaults to the server's. */
+  timeZone?: string;
+  now?: () => Date;
+}
 
-app.get("/api/health", (c) => c.json({ ok: true, name: "kinvila", energyMax: ENERGY_MAX }));
+/** How far ahead the dashboard announces birthdays. */
+const BIRTHDAY_LOOKAHEAD_DAYS = 7;
+
+const text = z.string().trim().min(1).max(200);
+const memberId = z.string().min(1).max(64).optional();
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const schemas = {
+  members: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(64),
+        name: text,
+        kind: z.enum(["adult", "child", "pet"]),
+        avatar: z.string().max(100).optional(),
+      }),
+    )
+    .max(20),
+  newTodo: z.object({ text, memberId }),
+  todoPatch: z.object({ text: text.optional(), done: z.boolean().optional() }),
+  newReminder: z
+    .object({
+      text,
+      effort: z.enum(["easy", "medium", "hard"]).default("easy"),
+      memberId,
+      dueOn: isoDate.optional(),
+      everyDays: z.number().int().min(1).max(366).optional(),
+    })
+    .refine((r) => !(r.dueOn && r.everyDays), "Use either dueOn or everyDays, not both"),
+  newRoutine: z.object({ text, memberId }),
+  newBirthday: z
+    .object({
+      name: text,
+      month: z.number().int(),
+      day: z.number().int(),
+      year: z.number().int().min(1900).max(2100).optional(),
+    })
+    .refine((b) => isValidMonthDay(b.month, b.day), "That month and day do not exist"),
+  newBook: z.object({
+    title: text,
+    author: text.optional(),
+    chaptersTotal: z.number().int().min(1).max(2000).optional(),
+  }),
+  finishBook: z.object({ rating: z.number().int().min(1).max(5) }),
+};
+
+class HttpError extends Error {
+  constructor(
+    readonly status: 400 | 404,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function body<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
+  let raw: unknown;
+  try {
+    raw = await c.req.json();
+  } catch {
+    throw new HttpError(400, "The request body must be JSON");
+  }
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const where = issue?.path.length ? `${issue.path.join(".")}: ` : "";
+    throw new HttpError(400, `${where}${issue?.message ?? "Invalid request"}`);
+  }
+  return parsed.data;
+}
+
+function found<T>(item: T | undefined, what: string): T {
+  if (item === undefined) throw new HttpError(404, `${what} not found`);
+  return item;
+}
+
+export function createApp({ store, timeZone, now = () => new Date() }: AppOptions) {
+  const app = new Hono();
+  const today = (): IsoDate => dayIn(timeZone, now());
+
+  /** Recomputes today's energy and records the day's star the first time the bar fills. */
+  async function energyToday(day: IsoDate) {
+    const [todos, routines, log, progress] = await Promise.all([
+      store.getTodos(day),
+      store.getRoutines(),
+      store.getDayLog(day),
+      store.getProgress(),
+    ]);
+    const activity = activityFor(day, todos, routines, log);
+    const updated = awardStar(progress, day, activity);
+    if (updated !== progress) await store.saveProgress(updated);
+    return { energy: energyFor(activity), energyMax: ENERGY_MAX, progress: updated };
+  }
+
+  app.onError((error, c) => {
+    if (error instanceof HttpError) return c.json({ error: error.message }, error.status);
+    console.error(error);
+    return c.json({ error: "Something went wrong on the server" }, 500);
+  });
+
+  app.get("/api/health", (c) => c.json({ ok: true, name: "kinvila" }));
+
+  /** Everything the dashboard needs for today, in one request. */
+  app.get("/api/state", async (c) => {
+    const day = today();
+    const [members, todos, reminders, routines, birthdays, books, status] = await Promise.all([
+      store.getMembers(),
+      store.getTodos(day),
+      store.getReminders(),
+      store.getRoutines(),
+      store.getBirthdays(),
+      store.getBooks(),
+      energyToday(day),
+    ]);
+    return c.json({
+      day,
+      members,
+      todos,
+      reminders: reminders.filter((r) => isDue(r, day)),
+      routines: routines.map((r) => ({ ...r, doneToday: r.doneOn.includes(day) })),
+      birthdays: upcomingBirthdays(birthdays, day, BIRTHDAY_LOOKAHEAD_DAYS),
+      books,
+      ...status,
+    });
+  });
+
+  // ----- members -----
+  app.get("/api/members", async (c) => c.json(await store.getMembers()));
+  app.put("/api/members", async (c) => {
+    const members = await body(c, schemas.members);
+    if (new Set(members.map((m) => m.id)).size !== members.length) {
+      throw new HttpError(400, "Two members have the same id");
+    }
+    await store.saveMembers(members);
+    return c.json(members);
+  });
+
+  // ----- todos (always today's) -----
+  app.get("/api/todos", async (c) => c.json(await store.getTodos(today())));
+  app.post("/api/todos", async (c) => {
+    const input = await body(c, schemas.newTodo);
+    const todo: Todo = { id: randomUUID(), done: false, day: today(), ...input };
+    await store.saveTodo(todo);
+    return c.json(todo, 201);
+  });
+  app.patch("/api/todos/:id", async (c) => {
+    const patch = await body(c, schemas.todoPatch);
+    const day = today();
+    const current = found(
+      (await store.getTodos(day)).find((t) => t.id === c.req.param("id")),
+      "Todo",
+    );
+    const todo: Todo = {
+      ...current,
+      ...(patch.text !== undefined ? { text: patch.text } : {}),
+      ...(patch.done !== undefined ? { done: patch.done } : {}),
+    };
+    await store.saveTodo(todo);
+    return c.json({ todo, ...(await energyToday(day)) });
+  });
+  app.delete("/api/todos/:id", async (c) => {
+    await store.deleteTodo(c.req.param("id"));
+    return c.body(null, 204);
+  });
+
+  // ----- reminders -----
+  app.get("/api/reminders", async (c) => c.json(await store.getReminders()));
+  app.post("/api/reminders", async (c) => {
+    const reminder: Reminder = { id: randomUUID(), ...(await body(c, schemas.newReminder)) };
+    await store.saveReminder(reminder);
+    return c.json(reminder, 201);
+  });
+  app.post("/api/reminders/:id/complete", async (c) => {
+    const day = today();
+    const reminder = found(
+      (await store.getReminders()).find((r) => r.id === c.req.param("id")),
+      "Reminder",
+    );
+    if (!isDue(reminder, day)) throw new HttpError(400, "This reminder is not due yet");
+    const next = completeReminder(reminder, day);
+    if (next) await store.saveReminder(next);
+    else await store.deleteReminder(reminder.id);
+    const log = await store.getDayLog(day);
+    await store.saveDayLog({ ...log, remindersDone: [...log.remindersDone, reminder.effort] });
+    return c.json(await energyToday(day));
+  });
+  app.delete("/api/reminders/:id", async (c) => {
+    await store.deleteReminder(c.req.param("id"));
+    return c.body(null, 204);
+  });
+
+  // ----- routines -----
+  app.get("/api/routines", async (c) => c.json(await store.getRoutines()));
+  app.post("/api/routines", async (c) => {
+    const routine: Routine = { id: randomUUID(), doneOn: [], ...(await body(c, schemas.newRoutine)) };
+    await store.saveRoutine(routine);
+    return c.json(routine, 201);
+  });
+  /** Marks the routine done today, or undoes it if it already was. */
+  app.post("/api/routines/:id/toggle", async (c) => {
+    const day = today();
+    const current = found(
+      (await store.getRoutines()).find((r) => r.id === c.req.param("id")),
+      "Routine",
+    );
+    const doneOn = current.doneOn.includes(day)
+      ? current.doneOn.filter((d) => d !== day)
+      : [...current.doneOn, day];
+    const routine: Routine = { ...current, doneOn };
+    await store.saveRoutine(routine);
+    return c.json({ routine: { ...routine, doneToday: doneOn.includes(day) }, ...(await energyToday(day)) });
+  });
+  app.delete("/api/routines/:id", async (c) => {
+    await store.deleteRoutine(c.req.param("id"));
+    return c.body(null, 204);
+  });
+
+  // ----- birthdays -----
+  app.get("/api/birthdays", async (c) => c.json(await store.getBirthdays()));
+  app.post("/api/birthdays", async (c) => {
+    const birthday: Birthday = { id: randomUUID(), ...(await body(c, schemas.newBirthday)) };
+    await store.saveBirthday(birthday);
+    return c.json(birthday, 201);
+  });
+  app.delete("/api/birthdays/:id", async (c) => {
+    await store.deleteBirthday(c.req.param("id"));
+    return c.body(null, 204);
+  });
+
+  // ----- books -----
+  app.get("/api/books", async (c) => c.json(await store.getBooks()));
+  app.post("/api/books", async (c) => {
+    const book: Book = { id: randomUUID(), chapterCurrent: 0, ...(await body(c, schemas.newBook)) };
+    await store.saveBook(book);
+    return c.json(book, 201);
+  });
+  /** Logs one more chapter read today. */
+  app.post("/api/books/:id/chapter", async (c) => {
+    const day = today();
+    const current = found(
+      (await store.getBooks()).find((b) => b.id === c.req.param("id")),
+      "Book",
+    );
+    if (current.finishedOn) throw new HttpError(400, "This book is already finished");
+    if (current.chaptersTotal !== undefined && current.chapterCurrent >= current.chaptersTotal) {
+      throw new HttpError(400, "All chapters are already read; finish the book with a rating");
+    }
+    const book: Book = { ...current, chapterCurrent: current.chapterCurrent + 1 };
+    await store.saveBook(book);
+    const log = await store.getDayLog(day);
+    await store.saveDayLog({ ...log, chaptersRead: log.chaptersRead + 1 });
+    return c.json({ book, ...(await energyToday(day)) });
+  });
+  app.post("/api/books/:id/finish", async (c) => {
+    const { rating } = await body(c, schemas.finishBook);
+    const current = found(
+      (await store.getBooks()).find((b) => b.id === c.req.param("id")),
+      "Book",
+    );
+    const book: Book = { ...current, rating, finishedOn: current.finishedOn ?? today() };
+    await store.saveBook(book);
+    return c.json(book);
+  });
+  app.delete("/api/books/:id", async (c) => {
+    await store.deleteBook(c.req.param("id"));
+    return c.body(null, 204);
+  });
+
+  return app;
+}

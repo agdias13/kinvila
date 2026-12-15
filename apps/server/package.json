@@ -13,6 +13,7 @@
   "dependencies": {
     "@hono/node-server": "^2.1.13",
     "@kinvila/core": "*",
-    "hono": "^5.0.3"
+    "hono": "^5.0.3",
+    "zod": "^4.6.7"
   }
 }
