@@ -13,6 +13,8 @@ import {
   type Birthday,
   type Book,
   type DataStore,
+  type DayState,
+  type EnergyStatus,
   type IsoDate,
   type Reminder,
   type Routine,
@@ -108,7 +110,7 @@ export function createApp({ store, timeZone, now = () => new Date() }: AppOption
   const today = (): IsoDate => dayIn(timeZone, now());
 
   /** Recomputes today's energy and records the day's star the first time the bar fills. */
-  async function energyToday(day: IsoDate) {
+  async function energyToday(day: IsoDate): Promise<EnergyStatus> {
     const [todos, routines, log, progress] = await Promise.all([
       store.getTodos(day),
       store.getRoutines(),
@@ -141,7 +143,7 @@ export function createApp({ store, timeZone, now = () => new Date() }: AppOption
       store.getBooks(),
       energyToday(day),
     ]);
-    return c.json({
+    const state: DayState = {
       day,
       members,
       todos,
@@ -150,7 +152,8 @@ export function createApp({ store, timeZone, now = () => new Date() }: AppOption
       birthdays: upcomingBirthdays(birthdays, day, BIRTHDAY_LOOKAHEAD_DAYS),
       books,
       ...status,
-    });
+    };
+    return c.json(state);
   });
 
   // ----- members -----
