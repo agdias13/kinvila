@@ -4,13 +4,15 @@ import { api, type NewReminder } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
+import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
 import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
 
 const EFFORT_LABEL: Record<Effort, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 type Kind = "now" | "date" | "repeat";
 
-function AddReminder({ run }: { run: Dashboard["run"] }) {
+function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string | undefined }) {
   const [text, setText] = useState("");
+  const [owner, setOwner] = useState<string | undefined>(person);
   const [effort, setEffort] = useState<Effort>("easy");
   const [kind, setKind] = useState<Kind>("now");
   const [dueOn, setDueOn] = useState("");
@@ -27,6 +29,7 @@ function AddReminder({ run }: { run: Dashboard["run"] }) {
     const reminder: NewReminder = {
       text: text.trim(),
       effort,
+      ...(owner ? { memberId: owner } : {}),
       ...(kind === "date" ? { dueOn } : {}),
       ...(kind === "repeat" ? { everyDays: days } : {}),
     };
@@ -43,6 +46,7 @@ function AddReminder({ run }: { run: Dashboard["run"] }) {
         onChange={(e) => setText(e.target.value)}
         className={inputClass}
       />
+      {person === undefined ? <OwnerPicker label="Whose reminder" value={owner} onChange={setOwner} /> : null}
       <div className="flex flex-wrap gap-2">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
           Effort
@@ -90,12 +94,13 @@ function AddReminder({ run }: { run: Dashboard["run"] }) {
   );
 }
 
-export function RemindersPanel({ state, run }: { state: DayState; run: Dashboard["run"] }) {
+export function RemindersPanel({ state, run, person }: { state: DayState; run: Dashboard["run"]; person?: string | undefined }) {
+  const reminders = state.reminders.filter((r) => showsFor(r, person));
   return (
     <>
-      {state.reminders.length === 0 ? <Empty>No reminders due today.</Empty> : null}
+      {reminders.length === 0 ? <Empty>No reminders due today.</Empty> : null}
       <List>
-        {state.reminders.map((reminder) => (
+        {reminders.map((reminder) => (
           <Row key={reminder.id}>
             <RowText
               meta={`${EFFORT_LABEL[reminder.effort]} · +${EFFORT_ENERGY[reminder.effort]} energy${
@@ -104,6 +109,7 @@ export function RemindersPanel({ state, run }: { state: DayState; run: Dashboard
             >
               {reminder.text}
             </RowText>
+            <OwnerBadge memberId={reminder.memberId} />
             <PillButton onClick={() => run(() => api.completeReminder(reminder.id))}>Done</PillButton>
             <DeleteButton
               label={`Delete "${reminder.text}"`}
@@ -112,7 +118,7 @@ export function RemindersPanel({ state, run }: { state: DayState; run: Dashboard
           </Row>
         ))}
       </List>
-      <AddReminder run={run} />
+      <AddReminder run={run} person={person} />
     </>
   );
 }

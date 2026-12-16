@@ -1,5 +1,5 @@
 import type { SceneDef } from "@kinvila/core";
-import { PEOPLE, personSize, type CharacterSheet } from "../characters.ts";
+import type { CharacterSheet } from "../characters.ts";
 
 const art = (name: string) => `/scenes/farm/${name}.webp`;
 
@@ -183,14 +183,6 @@ export interface CastMember {
   speed: number;
   /** A walking sheet. Without one, the single picture slides and hops along. */
   sheet?: CharacterSheet;
+  /** Shown to assistive technology and on hover. */
+  name?: string;
 }
-
-/** Stand-in characters until the family picks their own. They face right in their pictures. */
-export const placeholderCast: CastMember[] = [
-  // Stands in for the family's own characters: the character test in Settings swaps this one.
-  { id: "tester", image: PEOPLE[0]!.sheet.image, ...personSize(PEOPLE[0]!), speed: 62, sheet: PEOPLE[0]!.sheet },
-  { id: "man", image: art("cast/man"), w: 99, h: 195, speed: 58 },
-  { id: "girl", image: art("cast/girl"), w: 92, h: 125, speed: 70 },
-  { id: "dog", image: art("cast/dog"), w: 71, h: 115, speed: 95 },
-  { id: "rabbit", image: art("cast/rabbit"), w: 49, h: 75, speed: 80 },
-];

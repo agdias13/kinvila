@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   dayPhase,
   DAY_PHASES,
@@ -13,9 +13,12 @@ import { Atmosphere } from "./components/Atmosphere.tsx";
 import { BirthdaysPanel } from "./components/BirthdaysPanel.tsx";
 import { BooksPanel } from "./components/BooksPanel.tsx";
 import { EventsCard, EventsPanel, UPCOMING_DAYS } from "./components/Events.tsx";
-import { BellIcon, BookIcon, CalendarIcon, CloseIcon, SettingsIcon, RepeatIcon, TodoIcon } from "./components/icons.tsx";
+import { FamilyPanel } from "./components/FamilyPanel.tsx";
+import { BellIcon, BookIcon, CalendarIcon, CloseIcon, PeopleIcon, SettingsIcon, RepeatIcon, TodoIcon } from "./components/icons.tsx";
 import { MailboxBalloon } from "./components/MailboxBalloon.tsx";
 import { Panel } from "./components/Panel.tsx";
+import { PeopleContext } from "./components/People.tsx";
+import { PersonPanel } from "./components/PersonPanel.tsx";
 import { RemindersPanel } from "./components/RemindersPanel.tsx";
 import { RoutinesPanel } from "./components/RoutinesPanel.tsx";
 import { SceneView } from "./components/SceneView.tsx";
@@ -23,12 +26,12 @@ import { SettingsPanel, type Preview } from "./components/SettingsPanel.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { TodosPanel } from "./components/TodosPanel.tsx";
 import { outlined, RoundButton } from "./components/ui.tsx";
-import { farm, farmArt, placeholderCast } from "./scenes/farm.ts";
-import { PEOPLE, personSize, readLook, saveLook, useTintedSheet, type TestLook } from "./characters.ts";
+import { farm, farmArt, type CastMember } from "./scenes/farm.ts";
+import { drawingOf, usePaintedSheets } from "./characters.ts";
 import { useDashboard } from "./useDashboard.ts";
 import { useLive, useNow } from "./useLive.ts";
 
-type PanelId = "todos" | "reminders" | "routines" | "books" | "birthdays" | "events" | "settings";
+type PanelId = "todos" | "reminders" | "routines" | "books" | "birthdays" | "events" | "family" | "person" | "settings";
 
 /** `phoneOnly` buttons stand in for something wide screens show right on the scene. */
 const DOCK: { id: PanelId; label: string; icon: ReactNode; phoneOnly?: boolean }[] = [
@@ -37,6 +40,7 @@ const DOCK: { id: PanelId; label: string; icon: ReactNode; phoneOnly?: boolean }
   { id: "reminders", label: "Reminders", icon: <BellIcon /> },
   { id: "routines", label: "Routines", icon: <RepeatIcon /> },
   { id: "books", label: "Books", icon: <BookIcon /> },
+  { id: "family", label: "Family", icon: <PeopleIcon /> },
   { id: "settings", label: "Settings", icon: <SettingsIcon /> },
 ];
 
@@ -47,6 +51,8 @@ const TITLES: Record<PanelId, string> = {
   books: "Books",
   birthdays: "Birthdays",
   events: "Events",
+  family: "Family",
+  person: "",
   settings: "Settings",
 };
 
@@ -89,14 +95,30 @@ export function App() {
   const weather = useLive(loadWeather, 15 * 60_000);
   const settings = useLive(loadSettings, 30 * 60_000);
   const [preview, setPreview] = useState(previewFromAddress);
-  // A test of changing a character's look: only the first character with a walking sheet follows it.
-  const [look, setLook] = useState<TestLook>(readLook);
-  const cast = useMemo(() => {
-    const person = PEOPLE.find((p) => p.id === look.person) ?? PEOPLE[0]!;
-    return placeholderCast.map((m) => (m.id === "tester" ? { ...m, image: person.sheet.image, sheet: person.sheet, ...personSize(person) } : m));
-  }, [look.person]);
-  const testMember = cast.find((m) => m.sheet);
-  const testSheet = useTintedSheet(testMember?.sheet, look);
+  // The family walks around the farm, each member in the colors they chose.
+  const members = state?.members;
+  const sheets = usePaintedSheets(
+    useMemo(() => (members ?? []).map((m) => ({ key: m.id, sheet: drawingOf(m).sheet, look: m.kind === "pet" ? undefined : m.look })), [members]),
+  );
+  const castKey = (members ?? []).map((m) => `${m.id}:${m.kind}:${m.character}:${m.name}`).join("|");
+  // Rebuilt only when who is in the family changes, so a reload of the day does not restart their walks.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const cast = useMemo<CastMember[]>(() => (members ?? []).map((m) => ({ id: m.id, name: m.name, ...drawingOf(m), image: drawingOf(m).sheet.image })), [castKey]);
+  const people = useMemo(() => ({ members: members ?? [], sheets }), [members, sheets]);
+  const [personId, setPersonId] = useState<string | null>(null);
+  const person = members?.find((m) => m.id === personId);
+  const openPerson = (id: string) => {
+    setPersonId(id);
+    setOpen("person");
+  };
+  // A family that has not been set up yet is greeted with the family panel, once.
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (state && state.members.length === 0 && !greeted.current) {
+      greeted.current = true;
+      setOpen("family");
+    }
+  }, [state]);
   const now = useNow();
 
   const live = weather.value?.weather ?? null;
@@ -111,7 +133,7 @@ export function App() {
   const maxFrogs = scene.frogSpots?.length ?? 0;
   const demoStage = preview.stage === null ? null : Math.min(preview.stage, stages.length);
   const shownStars =
-    demoStage === null ? (state?.progress.stars ?? 0) : demoStage === 0 ? 0 : stages[demoStage - 1]!.unlockStars!;
+    demoStage === null ? (state?.farmStars ?? 0) : demoStage === 0 ? 0 : stages[demoStage - 1]!.unlockStars!;
   const shownTasks =
     preview.frogs === null ? (state?.progress.tasksDone ?? 0) : Math.min(preview.frogs, maxFrogs) * TASKS_PER_FROG;
   const inDemo = demoStage !== null || preview.frogs !== null;
@@ -124,13 +146,15 @@ export function App() {
   };
 
   return (
+    <PeopleContext.Provider value={people}>
     <main className="relative h-full w-full overflow-hidden">
       <h1 className="sr-only">Kinvila</h1>
 
       <SceneView
         scene={scene}
         cast={cast}
-        castSheets={testMember ? { [testMember.id]: testSheet } : undefined}
+        castSheets={sheets}
+        onPickMember={openPerson}
         art={farmArt}
         stars={shownStars}
         tasksDone={shownTasks}
@@ -150,12 +174,12 @@ export function App() {
         <Atmosphere condition={condition} phase={phase} />
       </SceneView>
 
-      {state ? <StatusPill state={state} weather={live} night={livePhase === "night"} next={nextUnlock(scene, state.progress.stars)} /> : null}
+      {state ? <StatusPill state={state} weather={live} night={livePhase === "night"} next={nextUnlock(scene, state.farmStars)} onPickPerson={openPerson} /> : null}
       {hasCalendars && events.value ? <EventsCard data={events.value} corner={scene.eventsCorner} /> : null}
 
       <nav
         aria-label="Panels"
-        className="absolute right-0 bottom-5 left-0 flex justify-center gap-3 md:top-1/2 md:right-auto md:bottom-auto md:left-5 md:-translate-y-1/2 md:flex-col"
+        className="absolute right-0 bottom-5 left-0 flex justify-center gap-1.5 md:gap-3 md:top-1/2 md:right-auto md:bottom-auto md:left-5 md:-translate-y-1/2 md:flex-col"
       >
         {DOCK.map((item) => (
           <span key={item.id} className={item.phoneOnly ? "md:hidden" : undefined}>
@@ -171,7 +195,9 @@ export function App() {
       </nav>
 
       {state && open ? (
-        <Panel title={TITLES[open]} onClose={close}>
+        <Panel title={open === "person" ? (person?.name ?? "") : TITLES[open]} onClose={close}>
+          {open === "family" ? <FamilyPanel state={state} run={run} /> : null}
+          {open === "person" && person ? <PersonPanel key={person.id} member={person} state={state} run={run} /> : null}
           {open === "todos" ? <TodosPanel state={state} run={run} /> : null}
           {open === "reminders" ? <RemindersPanel state={state} run={run} /> : null}
           {open === "routines" ? <RoutinesPanel state={state} run={run} /> : null}
@@ -186,11 +212,6 @@ export function App() {
               onSaved={refreshLive}
               stages={stages}
               maxFrogs={maxFrogs}
-              look={look}
-              onLook={(next) => {
-                setLook(next);
-                saveLook(next);
-              }}
             />
           ) : null}
         </Panel>
@@ -222,5 +243,6 @@ export function App() {
         </div>
       ) : null}
     </main>
+    </PeopleContext.Provider>
   );
 }

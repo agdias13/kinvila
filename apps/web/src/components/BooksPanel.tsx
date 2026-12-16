@@ -4,6 +4,7 @@ import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
+import { OwnerBadge, OwnerPicker } from "./People.tsx";
 import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
 
 function progressText(book: Book): string {
@@ -33,6 +34,7 @@ function Rate({ book, run }: { book: Book; run: Dashboard["run"] }) {
 function AddBook({ run }: { run: Dashboard["run"] }) {
   const [title, setTitle] = useState("");
   const [chapters, setChapters] = useState("");
+  const [owner, setOwner] = useState<string | undefined>(undefined);
   const total = Number(chapters);
   const validTotal = chapters === "" || (Number.isInteger(total) && total >= 1);
   const ready = title.trim() !== "" && validTotal;
@@ -41,7 +43,7 @@ function AddBook({ run }: { run: Dashboard["run"] }) {
     e.preventDefault();
     if (!ready) return;
     const ok = await run(() =>
-      api.addBook({ title: title.trim(), ...(chapters === "" ? {} : { chaptersTotal: total }) }),
+      api.addBook({ title: title.trim(), ...(chapters === "" ? {} : { chaptersTotal: total }), ...(owner ? { memberId: owner } : {}) }),
     );
     if (ok) {
       setTitle("");
@@ -59,6 +61,7 @@ function AddBook({ run }: { run: Dashboard["run"] }) {
         onChange={(e) => setTitle(e.target.value)}
         className={inputClass}
       />
+      <OwnerPicker label="Whose book" value={owner} onChange={setOwner} />
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
           Chapters (optional)
@@ -93,6 +96,7 @@ export function BooksPanel({ state, run }: { state: DayState; run: Dashboard["ru
             <li key={book.id} className="flex flex-col gap-1 rounded-[14px] border-2 border-ink bg-sand px-3 py-2">
               <div className="flex items-center gap-2">
                 <RowText meta={progressText(book)}>{book.title}</RowText>
+                <OwnerBadge memberId={book.memberId} />
                 {allRead ? null : (
                   <PillButton onClick={() => run(() => api.readChapter(book.id))}>
                     <PlusIcon size={16} />

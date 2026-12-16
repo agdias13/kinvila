@@ -10,6 +10,7 @@ import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
+import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
 import { DeleteButton, Empty, inputClass, PillButton } from "./ui.tsx";
 
 type RoutineCard = DayState["routines"][number];
@@ -31,6 +32,7 @@ function PunchCard({ routine, run }: { routine: RoutineCard; run: Dashboard["run
     <li className="flex flex-col gap-2 rounded-[14px] border-2 border-dashed border-ink bg-sand px-3 py-2">
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 font-bold break-words">{routine.text}</span>
+        <OwnerBadge memberId={routine.memberId} />
         <DeleteButton label={`Delete "${routine.text}"`} onClick={() => run(() => api.deleteRoutine(routine.id))} />
       </div>
       <div
@@ -65,8 +67,9 @@ function PunchCard({ routine, run }: { routine: RoutineCard; run: Dashboard["run
   );
 }
 
-function AddRoutine({ run }: { run: Dashboard["run"] }) {
+function AddRoutine({ run, person }: { run: Dashboard["run"]; person?: string | undefined }) {
   const [text, setText] = useState("");
+  const [owner, setOwner] = useState<string | undefined>(person);
   const [holes, setHoles] = useState(String(DEFAULT_PUNCHES_TO_COMPLETE));
   const count = Number(holes);
   const ready = text.trim() !== "" && Number.isInteger(count) && count >= MIN_PUNCHES_TO_COMPLETE && count <= MAX_PUNCHES_TO_COMPLETE;
@@ -74,7 +77,7 @@ function AddRoutine({ run }: { run: Dashboard["run"] }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!ready) return;
-    if (await run(() => api.addRoutine(text.trim(), count))) setText("");
+    if (await run(() => api.addRoutine(text.trim(), count, owner))) setText("");
   };
 
   return (
@@ -87,6 +90,7 @@ function AddRoutine({ run }: { run: Dashboard["run"] }) {
         onChange={(e) => setText(e.target.value)}
         className={inputClass}
       />
+      {person === undefined ? <OwnerPicker label="Whose routine" value={owner} onChange={setOwner} /> : null}
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
           Holes on the card ({MIN_PUNCHES_TO_COMPLETE} to {MAX_PUNCHES_TO_COMPLETE})
@@ -108,18 +112,19 @@ function AddRoutine({ run }: { run: Dashboard["run"] }) {
   );
 }
 
-export function RoutinesPanel({ state, run }: { state: DayState; run: Dashboard["run"] }) {
+export function RoutinesPanel({ state, run, person }: { state: DayState; run: Dashboard["run"]; person?: string | undefined }) {
+  const routines = state.routines.filter((r) => showsFor(r, person));
   return (
     <>
-      {state.routines.length === 0 ? (
+      {routines.length === 0 ? (
         <Empty>No routines yet. Each one gets a punch card: one punch a day, and a full card earns a star.</Empty>
       ) : null}
       <List>
-        {state.routines.map((routine) => (
+        {routines.map((routine) => (
           <PunchCard key={routine.id} routine={routine} run={run} />
         ))}
       </List>
-      <AddRoutine run={run} />
+      <AddRoutine run={run} person={person} />
     </>
   );
 }

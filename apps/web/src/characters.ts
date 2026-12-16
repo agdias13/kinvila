@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { Member } from "@kinvila/core";
 
 /** A walking character drawn as a grid: one row per direction (toward us, away, to the right), one column per step. */
 export interface CharacterSheet {
@@ -8,9 +9,9 @@ export interface CharacterSheet {
    * is skin, and blue how light that spot is compared with the base color, so
    * shading and soft edges survive a change of color.
    */
-  mask: string;
-  /** The hair and skin colors the sheet was drawn with. */
-  drawn: Look;
+  mask?: string;
+  /** The hair and skin colors the sheet was drawn with. Sheets without them, such as pets, cannot be repainted. */
+  drawn?: Look;
 }
 
 export interface Look {
@@ -53,38 +54,37 @@ export function personSize(person: Person): { w: number; h: number } {
   return person.child ? { w: 127, h: 150 } : { w: 158, h: 187 };
 }
 
-/** What the character test shows: a person and the colors chosen for them. */
-export interface TestLook extends Look {
-  person: string;
+/** A pet the family can add. Pets only walk around; they have no tasks, energy or stars. */
+export interface Pet {
+  id: string;
+  name: string;
+  sheet: CharacterSheet;
+  w: number;
+  h: number;
 }
+
+export const PETS: Pet[] = [
+  { id: "cat", name: "Cat", sheet: { image: "/scenes/farm/pets/cat.webp" }, w: 93, h: 110 },
+  { id: "dog", name: "Dog", sheet: { image: "/scenes/farm/pets/dog.webp" }, w: 97, h: 114 },
+  { id: "rabbit", name: "Rabbit", sheet: { image: "/scenes/farm/pets/rabbit.webp" }, w: 80, h: 95 },
+];
 
 export const SKIN_TONES = ["#ffd6aa", "#ecb27e", "#c68656", "#8d5530", "#603a24"];
 export const HAIR_COLORS = ["#282224", "#6e3e22", "#c48c3c", "#eccc78", "#b04628", "#aaaaaf"];
-export const DEFAULT_LOOK: TestLook = { person: PEOPLE[0]!.id, skin: SKIN_TONES[0]!, hair: HAIR_COLORS[1]! };
+export const DEFAULT_LOOK: Look = { skin: SKIN_TONES[0]!, hair: HAIR_COLORS[1]! };
+
+/** How a family member is drawn: their sheet, size and pace. Unknown characters fall back to the first one. */
+export function drawingOf(member: Pick<Member, "kind" | "character">): { sheet: CharacterSheet; w: number; h: number; speed: number } {
+  if (member.kind === "pet") {
+    const pet = PETS.find((p) => p.id === member.character) ?? PETS[0]!;
+    return { sheet: pet.sheet, w: pet.w, h: pet.h, speed: 85 };
+  }
+  const person = PEOPLE.find((p) => p.id === member.character) ?? PEOPLE[0]!;
+  return { sheet: person.sheet, ...personSize(person), speed: person.child ? 70 : 60 };
+}
 
 /** The mask stores lightness divided by this, so spots lighter than the base color still fit. */
 const MASK_RANGE = 1.6;
-const LOOK_KEY = "kinvila.testLook";
-
-export function readLook(): TestLook {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(LOOK_KEY) ?? "null") as Partial<TestLook> | null;
-    if (saved && SKIN_TONES.includes(saved.skin ?? "") && HAIR_COLORS.includes(saved.hair ?? "")) {
-      return { person: PEOPLE.some((p) => p.id === saved.person) ? saved.person! : PEOPLE[0]!.id, skin: saved.skin!, hair: saved.hair! };
-    }
-  } catch {
-    // No storage: the default look is fine.
-  }
-  return DEFAULT_LOOK;
-}
-
-export function saveLook(look: TestLook): void {
-  try {
-    window.localStorage.setItem(LOOK_KEY, JSON.stringify(look));
-  } catch {
-    // The look just will not be remembered.
-  }
-}
 
 function load(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -102,6 +102,7 @@ function channels(hex: string): [number, number, number] {
 
 /** Repaints a sheet's hair and skin and returns the result as a picture address. */
 async function tint(sheet: CharacterSheet, look: Look): Promise<string> {
+  if (!sheet.mask || !sheet.drawn) return sheet.image;
   const [image, mask] = await Promise.all([load(sheet.image), load(sheet.mask)]);
   const canvas = document.createElement("canvas");
   canvas.width = image.naturalWidth;
@@ -132,23 +133,37 @@ async function tint(sheet: CharacterSheet, look: Look): Promise<string> {
   return canvas.toDataURL("image/png");
 }
 
-/** The sheet repainted for a look. Shows the sheet as drawn until the repaint is ready. */
-export function useTintedSheet(sheet: CharacterSheet | undefined, look: Look): string | undefined {
-  const [painted, setPainted] = useState<string | undefined>(sheet?.image);
+const painted = new Map<string, Promise<string>>();
+
+/** A sheet repainted for a look, painted once and kept for the rest of the visit. */
+export function paintedSheet(sheet: CharacterSheet, look: Look | undefined): Promise<string> {
+  if (!look || !sheet.mask) return Promise.resolve(sheet.image);
+  const key = `${sheet.image}|${look.hair}|${look.skin}`;
+  let result = painted.get(key);
+  if (!result) {
+    result = tint(sheet, look).catch(() => sheet.image);
+    painted.set(key, result);
+  }
+  return result;
+}
+
+/**
+ * Sheets repainted for several looks at once, by the key each was asked under.
+ * A sheet shows as drawn until its repaint is ready.
+ */
+export function usePaintedSheets(wanted: { key: string; sheet: CharacterSheet; look?: Look | undefined }[]): Record<string, string> {
+  const [sheets, setSheets] = useState<Record<string, string>>({});
+  const signature = wanted.map((w) => `${w.key}|${w.sheet.image}|${w.look?.hair}|${w.look?.skin}`).join(";");
   useEffect(() => {
-    if (!sheet) return;
     let current = true;
-    tint(sheet, look).then(
-      (url) => {
-        if (current) setPainted(url);
-      },
-      () => {
-        if (current) setPainted(sheet.image);
-      },
-    );
+    void Promise.all(wanted.map(async (w) => [w.key, await paintedSheet(w.sheet, w.look)] as const)).then((entries) => {
+      if (current) setSheets(Object.fromEntries(entries));
+    });
     return () => {
       current = false;
     };
-  }, [sheet, look.hair, look.skin]);
-  return painted;
+    // `signature` says everything about `wanted` that matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature]);
+  return sheets;
 }

@@ -8,5 +8,6 @@ Copyright (C) The Ritas Project, all rights reserved, and may be used only to ru
 Kinvila itself.
 
 The farm scene in `apps/web/public/scenes/farm/` was made with AI image
-generation. The characters in `cast/` are stand-ins until the family setup
-page brings the final ones.
+generation, including the people in `people/` and the pets in `pets/`. Each
+person comes with a mask that says where the hair and the skin are, so the
+dashboard can repaint them in the colors a family chooses.

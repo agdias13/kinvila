@@ -7,8 +7,8 @@ stars, and grow a little village over time.
 > **Status: early development.** The self-hosted server works, and the
 > dashboard shows a farm you can look around: drag to move, zoom in and out,
 > watch the family stroll about, and see the farm grow as stars are earned.
-> The family setup page is still to come; for now stand-in characters walk
-> the farm.
+> Each family sets up its own people and pets, and every person has an
+> energy bar and stars of their own.
 
 ## What is planned for the open-source core
 
@@ -87,8 +87,18 @@ frogs sit, the exits, and how many stars unlock each object.
 
 - **Looking around:** drag to move; pinch, scroll or use the buttons to zoom.
   The last zoom is remembered on each device. Arrow keys and `+`/`-` work too.
-- **Growing the farm:** objects appear when the family's total stars reach
-  their threshold, and never disappear: vegetable garden (3), chicken coop
+- **The family:** the Family panel adds people and pets. A person picks a
+  character, a skin tone and a hair color; pets only keep the family company.
+  Todos, reminders, routines and books can belong to one person or to
+  everyone. Tapping a character, or a face at the top, shows that person's day.
+- **Energy and stars:** each person who takes part has an energy bar. What is
+  theirs fills their bar, and what belongs to everyone fills every bar. A
+  full bar earns that person a star for the day; a full routine card earns
+  one for its owner.
+- **Growing the farm:** objects appear when every person with stars has
+  reached the threshold, so the farm grows at the pace of whoever has the
+  fewest, and never loses anything. Someone who joins later starts where the
+  farm already is. Thresholds: vegetable garden (3), chicken coop
   (7), orchard (12), greenhouse (20), campfire (30), pier (45), beehives (60).
 - **The pond:** every three finished todos or reminders bring a new frog. The
   tenth wears a crown and the twenty-fifth plays the banjo. Carp arrive with

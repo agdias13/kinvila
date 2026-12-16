@@ -1,0 +1,93 @@
+import { createContext, useContext, type CSSProperties } from "react";
+import type { Member } from "@kinvila/core";
+import { drawingOf, type CharacterSheet } from "../characters.ts";
+
+/** The family and each member's repainted sheet, for anything that draws a face. */
+export const PeopleContext = createContext<{ members: Member[]; sheets: Record<string, string> }>({ members: [], sheets: {} });
+
+export function usePeople() {
+  const { members, sheets } = useContext(PeopleContext);
+  /** The people who can own a todo, a reminder or a routine: everyone but the pets. */
+  const people = members.filter((m) => m.kind !== "pet");
+  return { members, people, sheets };
+}
+
+/** A sheet's cell is 176 by 208; the head sits in the top of the first one. */
+const CELL = { w: 176, h: 208 };
+
+/** The head of a character, cut from the first picture of its sheet. */
+export function SheetFace({ image, size, pet = false }: { image: string; size: number; pet?: boolean }) {
+  // Show a square of the cell around the head; pets are all head and body, so show more of them.
+  const shown = pet ? 176 : 124;
+  const scale = size / shown;
+  const style: CSSProperties = {
+    width: size,
+    height: size,
+    backgroundImage: `url(${image})`,
+    backgroundSize: `${CELL.w * 3 * scale}px ${CELL.h * 3 * scale}px`,
+    backgroundPosition: `${-((CELL.w - shown) / 2) * scale}px ${pet ? -22 * scale : -2 * scale}px`,
+    backgroundRepeat: "no-repeat",
+  };
+  return <span aria-hidden="true" className="block shrink-0 rounded-full border-2 border-ink bg-sand" style={style} />;
+}
+
+export function Face({ member, size = 32 }: { member: Member; size?: number }) {
+  const { sheets } = usePeople();
+  const sheet: CharacterSheet = drawingOf(member).sheet;
+  return <SheetFace image={sheets[member.id] ?? sheet.image} size={size} pet={member.kind === "pet"} />;
+}
+
+/** A small face next to something that belongs to one person. Shared things show nothing. */
+export function OwnerBadge({ memberId }: { memberId?: string | undefined }) {
+  const { members } = usePeople();
+  const member = members.find((m) => m.id === memberId);
+  if (!member) return null;
+  return (
+    <span title={member.name} className="shrink-0">
+      <Face member={member} size={30} />
+      <span className="sr-only">{member.name}'s</span>
+    </span>
+  );
+}
+
+/**
+ * A row of faces to choose one person or everyone. Used to say whose a new
+ * item is, and to look at one person's items. Draws nothing for a family
+ * without people.
+ */
+export function OwnerPicker({
+  label,
+  value,
+  onChange,
+  everyone = "Everyone",
+}: {
+  label: string;
+  value: string | undefined;
+  onChange: (memberId: string | undefined) => void;
+  everyone?: string;
+}) {
+  const { people } = usePeople();
+  if (people.length === 0) return null;
+  const choice = (selected: boolean) =>
+    `flex min-h-11 cursor-pointer items-center gap-1 rounded-full border-2 border-ink py-1 pr-3 pl-1 text-sm font-extrabold ${
+      selected ? "bg-gold" : "bg-cream hover:bg-sand"
+    }`;
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-2">
+      <button type="button" role="radio" aria-checked={value === undefined} onClick={() => onChange(undefined)} className={`${choice(value === undefined)} pl-3`}>
+        {everyone}
+      </button>
+      {people.map((member) => (
+        <button key={member.id} type="button" role="radio" aria-checked={value === member.id} onClick={() => onChange(member.id)} className={choice(value === member.id)}>
+          <Face member={member} size={30} />
+          {member.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Whether an item shows when looking at one person: theirs, or one shared by everyone. */
+export function showsFor(item: { memberId?: string | undefined }, person: string | undefined): boolean {
+  return person === undefined || item.memberId === undefined || item.memberId === person;
+}

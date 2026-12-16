@@ -30,6 +30,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export interface NewReminder {
   text: string;
   effort: Effort;
+  memberId?: string;
   dueOn?: string;
   everyDays?: number;
 }
@@ -50,7 +51,7 @@ export const api = {
   places: (query: string) => request<Location[]>("GET", `/api/places?q=${encodeURIComponent(query)}`),
   saveMembers: (members: Member[]) => request("PUT", "/api/members", members),
 
-  addTodo: (text: string) => request("POST", "/api/todos", { text }),
+  addTodo: (text: string, memberId?: string) => request("POST", "/api/todos", { text, memberId }),
   setTodoDone: (id: string, done: boolean) => request("PATCH", `/api/todos/${id}`, { done }),
   deleteTodo: (id: string) => request("DELETE", `/api/todos/${id}`),
 
@@ -58,8 +59,8 @@ export const api = {
   completeReminder: (id: string) => request("POST", `/api/reminders/${id}/complete`),
   deleteReminder: (id: string) => request("DELETE", `/api/reminders/${id}`),
 
-  addRoutine: (text: string, punchesToComplete: number) =>
-    request("POST", "/api/routines", { text, punchesToComplete }),
+  addRoutine: (text: string, punchesToComplete: number, memberId?: string) =>
+    request("POST", "/api/routines", { text, punchesToComplete, memberId }),
   punchRoutine: (id: string) => request("POST", `/api/routines/${id}/punch`),
   unpunchRoutine: (id: string) => request("POST", `/api/routines/${id}/unpunch`),
   deleteRoutine: (id: string) => request("DELETE", `/api/routines/${id}`),
@@ -70,7 +71,7 @@ export const api = {
     request<{ id: string; name: string; month: number; day: number; year?: number }[]>("GET", "/api/birthdays"),
   deleteBirthday: (id: string) => request("DELETE", `/api/birthdays/${id}`),
 
-  addBook: (book: { title: string; author?: string; chaptersTotal?: number }) =>
+  addBook: (book: { title: string; author?: string; chaptersTotal?: number; memberId?: string }) =>
     request("POST", "/api/books", book),
   readChapter: (id: string) => request("POST", `/api/books/${id}/chapter`),
   finishBook: (id: string, rating: number) => request("POST", `/api/books/${id}/finish`, { rating }),

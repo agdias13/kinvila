@@ -205,6 +205,8 @@ export interface SceneViewProps {
   demo?: boolean;
   /** Something drawn at the mailbox, such as the birthday balloon. */
   mailbox?: ReactNode;
+  /** Called when the family taps one of the characters. */
+  onPickMember?: (id: string) => void;
   /** Called when the family taps an exit that leads nowhere yet. */
   onLockedExit: () => void;
   /** Called with objects that appeared since the last visit. */
@@ -218,11 +220,12 @@ export interface SceneViewProps {
  * scroll or use the buttons to zoom. The last zoom is remembered on this
  * device.
  */
-export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, ready, demo = false, mailbox, onLockedExit, onUnlocked, children }: SceneViewProps) {
+export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, ready, demo = false, mailbox, onPickMember, onLockedExit, onUnlocked, children }: SceneViewProps) {
   const viewport = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const camera = useRef<Camera>({ x: scene.width * 0.47, y: scene.height * 0.52, zoom: readZoom() });
   const castElements = useRef(new Map<string, HTMLDivElement>());
+  const dragged = useRef(false);
 
   const visible = useMemo(() => visibleObjects(scene, stars), [scene, stars]);
   const frogs = useMemo(
@@ -319,6 +322,7 @@ export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, read
 
     const pointers = new Map<number, { x: number; y: number }>();
     let pinch = 0;
+    let travelled = 0;
 
     const scaleNow = () => Math.max(view.clientWidth / scene.width, view.clientHeight / scene.height) * camera.current.zoom;
     const spread = () => {
@@ -330,6 +334,8 @@ export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, read
       if (e.button !== 0 || (e.target as Element).closest("button")) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       pinch = spread();
+      travelled = 0;
+      dragged.current = false;
       view.style.cursor = "grabbing";
     };
     const onMove = (e: PointerEvent) => {
@@ -346,6 +352,9 @@ export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, read
         pinch = now;
         return;
       }
+      // A press that moves is a look around, not a tap on whatever is under it.
+      travelled += Math.abs(e.clientX - previous.x) + Math.abs(e.clientY - previous.y);
+      if (travelled > 8) dragged.current = true;
       const scale = scaleNow();
       camera.current.x -= (e.clientX - previous.x) / scale;
       camera.current.y -= (e.clientY - previous.y) / scale;
@@ -467,7 +476,11 @@ export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, read
             }}
             data-cast={member.id}
             aria-hidden="true"
-            className="absolute top-0 left-0"
+            title={member.name}
+            onClick={() => {
+              if (!dragged.current) onPickMember?.(member.id);
+            }}
+            className={`absolute top-0 left-0 ${onPickMember ? "cursor-pointer" : ""}`}
             style={{ width: member.w, height: member.h }}
           >
             {member.sheet ? (
