@@ -10,7 +10,7 @@ import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
+import { OwnerBadge, OwnerPicker, showsFor, useSingleOwner } from "./People.tsx";
 import { DeleteButton, Empty, inputClass, PillButton } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
@@ -70,7 +70,8 @@ function PunchCard({ routine, run }: { routine: RoutineCard; run: Dashboard["run
 function AddRoutine({ run, person }: { run: Dashboard["run"]; person?: string | undefined }) {
   const t = useT();
   const [text, setText] = useState("");
-  const [owner, setOwner] = useState<string | undefined>(person);
+  // A routine is one person's own habit, so it always has an owner.
+  const [owner, setOwner] = useSingleOwner(person);
   const [holes, setHoles] = useState(String(DEFAULT_PUNCHES_TO_COMPLETE));
   const count = Number(holes);
   const ready = text.trim() !== "" && Number.isInteger(count) && count >= MIN_PUNCHES_TO_COMPLETE && count <= MAX_PUNCHES_TO_COMPLETE;
@@ -91,7 +92,7 @@ function AddRoutine({ run, person }: { run: Dashboard["run"]; person?: string | 
         onChange={(e) => setText(e.target.value)}
         className={inputClass}
       />
-      {person === undefined ? <OwnerPicker label={t.routines.whose} value={owner} onChange={setOwner} /> : null}
+      {person === undefined ? <OwnerPicker label={t.routines.whose} value={owner} onChange={setOwner} everyone={false} /> : null}
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
           {t.routines.holes(MIN_PUNCHES_TO_COMPLETE, MAX_PUNCHES_TO_COMPLETE)}

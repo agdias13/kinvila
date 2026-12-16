@@ -1,4 +1,4 @@
-import { createContext, useContext, type CSSProperties } from "react";
+import { createContext, useContext, useState, type CSSProperties } from "react";
 import type { Member } from "@kinvila/core";
 import { drawingOf, type CharacterSheet } from "../characters.ts";
 import { useT } from "../i18n/index.ts";
@@ -67,18 +67,20 @@ export function OwnerBadge({ memberId }: { memberId?: string | undefined }) {
 }
 
 /**
- * A row of faces to choose one person or everyone. Used to say whose a new
- * item is, and to look at one person's items. Draws nothing for a family
- * without people.
+ * A row of faces to say whose a new item is: one person's or, unless
+ * `everyone` is off, everyone's. Draws nothing for a family without people.
  */
 export function OwnerPicker({
   label,
   value,
   onChange,
+  everyone = true,
 }: {
   label: string;
   value: string | undefined;
   onChange: (memberId: string | undefined) => void;
+  /** Whether "everyone" is a choice. Off for things that are one person's by nature, such as a book. */
+  everyone?: boolean;
 }) {
   const t = useT();
   const { people } = usePeople();
@@ -89,9 +91,11 @@ export function OwnerPicker({
     }`;
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-2">
-      <button type="button" role="radio" aria-checked={value === undefined} onClick={() => onChange(undefined)} className={`${choice(value === undefined)} pl-3`}>
-        {t.common.everyone}
-      </button>
+      {everyone ? (
+        <button type="button" role="radio" aria-checked={value === undefined} onClick={() => onChange(undefined)} className={`${choice(value === undefined)} pl-3`}>
+          {t.common.everyone}
+        </button>
+      ) : null}
       {people.map((member) => (
         <button key={member.id} type="button" role="radio" aria-checked={value === member.id} onClick={() => onChange(member.id)} className={choice(value === member.id)}>
           <Face member={member} size={30} />
@@ -105,4 +109,16 @@ export function OwnerPicker({
 /** Whether an item shows when looking at one person: theirs, or one shared by everyone. */
 export function showsFor(item: { memberId?: string | undefined }, person: string | undefined): boolean {
   return person === undefined || item.memberId === undefined || item.memberId === person;
+}
+
+/**
+ * The owner of a new item that always belongs to one person: starts with the
+ * given person, or else the first in the family. Stays empty for a family
+ * without people, where everything is shared.
+ */
+export function useSingleOwner(person?: string | undefined): [string | undefined, (memberId: string | undefined) => void] {
+  const { people } = usePeople();
+  const [picked, setPicked] = useState<string | undefined>(person);
+  const owner = people.some((m) => m.id === picked) ? picked : people[0]?.id;
+  return [owner, setPicked];
 }

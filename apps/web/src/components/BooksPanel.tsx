@@ -4,7 +4,7 @@ import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { OwnerBadge, OwnerPicker } from "./People.tsx";
+import { OwnerBadge, OwnerPicker, useSingleOwner } from "./People.tsx";
 import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
 import { useT, type Strings } from "../i18n/index.ts";
 
@@ -37,7 +37,8 @@ function AddBook({ run }: { run: Dashboard["run"] }) {
   const t = useT();
   const [title, setTitle] = useState("");
   const [chapters, setChapters] = useState("");
-  const [owner, setOwner] = useState<string | undefined>(undefined);
+  // A book is read by one person, so it always has an owner.
+  const [owner, setOwner] = useSingleOwner();
   const total = Number(chapters);
   const validTotal = chapters === "" || (Number.isInteger(total) && total >= 1);
   const ready = title.trim() !== "" && validTotal;
@@ -64,7 +65,7 @@ function AddBook({ run }: { run: Dashboard["run"] }) {
         onChange={(e) => setTitle(e.target.value)}
         className={inputClass}
       />
-      <OwnerPicker label={t.books.whose} value={owner} onChange={setOwner} />
+      <OwnerPicker label={t.books.whose} value={owner} onChange={setOwner} everyone={false} />
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
           {t.books.chapters}
