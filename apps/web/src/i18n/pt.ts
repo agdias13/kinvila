@@ -87,7 +87,7 @@ export const pt: Strings = {
     energy: "Energia",
     energyOf: (energy, max) => `Energia ${energy} de ${max}`,
     farmStars: (n) => `${plural(n, "estrela", "estrelas")} na fazenda`,
-    farmLimit: "No plano grátis a fazenda para de crescer aqui. O resto vem com a assinatura do Kinvila.",
+    farmLimit: "No plano grátis a fazenda cresce até aqui. O resto vem com a assinatura do Kinvila.",
     goalFamily: (missing, object) => `${plural(missing, "falta", "faltam")} para: ${object.toLowerCase()}`,
     goalOne: (missing, name, object) =>
       `${missing === 1 ? "Falta 1 estrela" : `Faltam ${missing} estrelas`} de ${name} para: ${object.toLowerCase()}`,

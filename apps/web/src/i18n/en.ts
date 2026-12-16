@@ -91,7 +91,7 @@ export const en = {
     energy: "Energy",
     energyOf: (energy: number, max: number) => `Energy ${energy} of ${max}`,
     farmStars: (n: number) => `${plural(n, "star", "stars")} on the farm`,
-    farmLimit: "On the free plan the farm stops growing here. The rest comes with a Kinvila subscription.",
+    farmLimit: "On the free plan the farm grows up to here. The rest comes with a Kinvila subscription.",
     goalFamily: (missing: number, object: string) => `${missing} more for the ${object.toLowerCase()}`,
     goalOne: (missing: number, name: string, object: string) => `${plural(missing, "more star", "more stars")} from ${name} for the ${object.toLowerCase()}`,
     goalMany: (object: string, behind: { name: string; missing: number }[]) =>
