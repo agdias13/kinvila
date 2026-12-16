@@ -17,6 +17,7 @@
     "dev:lan": "npm run dev --workspace @kinvila/web -- --host",
     "dev:server": "npm run dev --workspace @kinvila/server",
     "build": "npm run build --workspaces --if-present",
+    "start": "npm run start --workspace @kinvila/server",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present"
   },
