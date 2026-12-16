@@ -220,7 +220,7 @@ describe("API", () => {
   it("saves the family and rejects bad input with a clear message", async () => {
     const family = [
       { id: "ana", name: "Ana", kind: "adult" },
-      { id: "rex", name: "Rex", kind: "pet", avatar: "dog" },
+      { id: "rex", name: "Rex", kind: "pet", character: "dog" },
     ];
     expect((await send("PUT", "/api/members", family)).status).toBe(200);
     expect((await state()).members).toEqual(family);
@@ -233,4 +233,59 @@ describe("API", () => {
     expect((await send("POST", "/api/routines/nope/punch")).status).toBe(404);
     expect((await send("DELETE", "/api/todos/nope")).status).toBe(204);
   });
+
+describe("energy and stars per person", () => {
+  const family = [
+    { id: "ana", name: "Ana", kind: "adult", character: "woman-bob", look: { skin: "#c68656", hair: "#282224" }, earnsStars: true },
+    { id: "leo", name: "Leo", kind: "child", character: "boy-curly", earnsStars: true },
+    { id: "rex", name: "Rex", kind: "pet", character: "dog" },
+  ];
+  const person = (s: any, id: string) => s.people.find((p: any) => p.memberId === id);
+
+  it("gives each person a bar, counts shared things for everyone, and grows the farm with the slowest", async () => {
+    // One star earned as a family before anyone had their own.
+    for (let i = 0; i < 4; i++) await send("PATCH", `/api/todos/${(await post("/api/todos", { text: `t${i}` })).id}`, { done: true });
+    expect((await state()).progress.stars).toBe(1);
+
+    expect((await send("PUT", "/api/members", family)).status).toBe(200);
+    let s = await state();
+    expect(s.people.map((p: any) => p.memberId)).toEqual(["ana", "leo"]);
+    // Everyone starts where the farm already was (1), and today's shared todos fill both bars for a second star.
+    expect(s.farmStars).toBe(2);
+    expect(person(s, "ana")).toMatchObject({ energy: 100, stars: 2 });
+
+    clock = new Date("2026-12-16T18:00:00Z");
+    const mine = await post("/api/todos", { text: "Ana's", memberId: "ana" });
+    await send("PATCH", `/api/todos/${mine.id}`, { done: true });
+    const shared = await post("/api/todos", { text: "Everyone's" });
+    await send("PATCH", `/api/todos/${shared.id}`, { done: true });
+    const chore = await post("/api/reminders", { text: "Trash", effort: "hard", memberId: "leo" });
+    await post(`/api/reminders/${chore.id}/complete`);
+    const book = await post("/api/books", { title: "Leo's book", memberId: "leo" });
+    await post(`/api/books/${book.id}/chapter`);
+    s = await state();
+    expect(person(s, "ana").energy).toBe(50);
+    expect(person(s, "leo").energy).toBe(25 + 30 + 15);
+
+    // Ana fills her bar; the farm still waits for Leo.
+    for (let i = 0; i < 2; i++) await send("PATCH", `/api/todos/${(await post("/api/todos", { text: `a${i}`, memberId: "ana" })).id}`, { done: true });
+    s = await state();
+    expect(person(s, "ana")).toMatchObject({ energy: 100, stars: 3 });
+    expect(person(s, "leo").stars).toBe(2);
+    expect(s.farmStars).toBe(2);
+  });
+
+  it("gives a routine card's star to its owner", async () => {
+    await send("PUT", "/api/members", family);
+    const routine = await post("/api/routines", { text: "Read", memberId: "leo", punchesToComplete: 5 });
+    for (let d = 15; d < 20; d++) {
+      clock = new Date(`2026-12-${d}T18:00:00Z`);
+      await post(`/api/routines/${routine.id}/punch`);
+    }
+    const s = await state();
+    expect(person(s, "leo").stars).toBe(1);
+    expect(person(s, "ana").stars).toBe(0);
+    expect(s.farmStars).toBe(0);
+  });
+});
 });

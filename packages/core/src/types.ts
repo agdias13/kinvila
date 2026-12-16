@@ -8,8 +8,16 @@ export interface Member {
   id: string;
   name: string;
   kind: "adult" | "child" | "pet";
-  /** Key of the character art chosen for this member. */
-  avatar?: string;
+  /** Which drawing the member uses, by its id in the scene's art. */
+  character?: string;
+  /** Skin and hair colors chosen for a person, as #rrggbb. Pets are drawn as they come. */
+  look?: { skin: string; hair: string };
+  /**
+   * Whether this person has an energy bar and stars of their own, which the
+   * farm waits for. Left off for pets and for people who do not take part,
+   * such as a baby.
+   */
+  earnsStars?: boolean;
 }
 
 export interface Todo {
@@ -67,6 +75,8 @@ export interface Book {
   author?: string;
   chaptersTotal?: number;
   chapterCurrent: number;
+  /** Whose book this is. Chapters of a shared book count for everyone. */
+  memberId?: string;
   finishedOn?: IsoDate;
   /** 1-5, given by the reader when the book is finished. */
   rating?: number;
@@ -86,13 +96,26 @@ export interface DayLog {
   day: IsoDate;
   chaptersRead: number;
   remindersDone: Effort[];
+  /** Whose each chapter and reminder was, in the same order as above; `null` is one shared by everyone. */
+  chapterOwners?: (string | null)[];
+  reminderOwners?: (string | null)[];
+}
+
+/** One person's stars. */
+export interface MemberProgress {
+  stars: number;
+  /** Days on which this person filled their energy bar. */
+  starDays: IsoDate[];
 }
 
 /** Long-lived progress: stars only ever grow. */
 export interface Progress {
+  /** The family's stars while nobody has stars of their own (before the family is set up). */
   stars: number;
   /** Days on which the day's star was earned. */
   starDays: IsoDate[];
   /** Todos and reminders finished since the family started; brings frogs to the pond. */
   tasksDone: number;
+  /** Stars of each person who earns their own, by member id. */
+  members?: Record<string, MemberProgress>;
 }

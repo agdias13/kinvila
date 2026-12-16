@@ -157,6 +157,7 @@ export class FileStore implements DataStore {
       stars: saved.stars ?? 0,
       starDays: saved.starDays ?? [],
       tasksDone: saved.tasksDone ?? 0,
+      ...(saved.members ? { members: saved.members } : {}),
     };
   };
   saveProgress = (progress: Progress) => this.progress.update(() => progress);

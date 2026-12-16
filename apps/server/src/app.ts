@@ -3,11 +3,14 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import {
   activityFor,
+  addStar,
+  awardMemberStar,
   awardStar,
   completeReminder,
   countTask,
   ENERGY_MAX,
   energyFor,
+  farmStars,
   isDue,
   isValidMonthDay,
   MAX_PUNCHES_TO_COMPLETE,
@@ -15,9 +18,11 @@ import {
   newRoutine,
   punch,
   punchedToday,
+  starEarners,
   streak,
   unpunch,
   upcomingBirthdays,
+  welcomeEarners,
   type Birthday,
   type Book,
   type DataStore,
@@ -54,6 +59,7 @@ const BIRTHDAY_LOOKAHEAD_DAYS = 7;
 const text = z.string().trim().min(1).max(200);
 const memberId = z.string().min(1).max(64).optional();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 
 const schemas = {
   members: z
@@ -62,7 +68,9 @@ const schemas = {
         id: z.string().min(1).max(64),
         name: text,
         kind: z.enum(["adult", "child", "pet"]),
-        avatar: z.string().max(100).optional(),
+        character: z.string().max(100).optional(),
+        look: z.object({ skin: color, hair: color }).optional(),
+        earnsStars: z.boolean().optional(),
       }),
     )
     .max(20),
@@ -90,6 +98,7 @@ const schemas = {
     title: text,
     author: text.optional(),
     chaptersTotal: z.number().int().min(1).max(2000).optional(),
+    memberId,
   }),
   finishBook: z.object({ rating: z.number().int().min(1).max(5) }),
   settings: z.object({
@@ -156,6 +165,11 @@ function found<T>(item: T | undefined, what: string): T {
   return item;
 }
 
+/** A day log's owner list, padded for entries written before owners were recorded. */
+function owners(list: (string | null)[] | undefined, length: number): (string | null)[] {
+  return Array.from({ length }, (_, i) => list?.[i] ?? null);
+}
+
 function withToday(routine: Routine, day: IsoDate) {
   return {
     ...routine,
@@ -170,18 +184,35 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
   const weather = new WeatherReader(fetcher, now);
   const today = (): IsoDate => dayIn(timeZone, now());
 
-  /** Recomputes today's energy and records the day's star the first time the bar fills. */
+  /**
+   * Recomputes today's energy and records a star the first time a bar fills:
+   * one bar per star earner, or the family's shared bar while there are none.
+   */
   async function energyToday(day: IsoDate): Promise<EnergyStatus> {
-    const [todos, routines, log, progress] = await Promise.all([
+    const [todos, routines, log, progress, members] = await Promise.all([
       store.getTodos(day),
       store.getRoutines(),
       store.getDayLog(day),
       store.getProgress(),
+      store.getMembers(),
     ]);
-    const activity = activityFor(day, todos, routines, log);
-    const updated = awardStar(progress, day, activity);
+    const earners = starEarners(members);
+    const shared = activityFor(day, todos, routines, log);
+    let updated = earners.length === 0 ? awardStar(progress, day, shared) : welcomeEarners(progress, members);
+    const energies = new Map<string, number>();
+    for (const member of earners) {
+      const activity = activityFor(day, todos, routines, log, member.id);
+      energies.set(member.id, energyFor(activity));
+      updated = awardMemberStar(updated, member.id, day, activity);
+    }
     if (updated !== progress) await store.saveProgress(updated);
-    return { energy: energyFor(activity), energyMax: ENERGY_MAX, progress: updated };
+    return {
+      energy: energyFor(shared),
+      energyMax: ENERGY_MAX,
+      progress: updated,
+      people: earners.map((m) => ({ memberId: m.id, energy: energies.get(m.id)!, stars: updated.members?.[m.id]?.stars ?? 0 })),
+      farmStars: farmStars(updated, members),
+    };
   }
 
   app.onError((error, c) => {
@@ -275,6 +306,10 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
       throw new HttpError(400, "Two members have the same id");
     }
     await store.saveMembers(members);
+    // Someone who starts earning stars begins where the farm already is.
+    const progress = await store.getProgress();
+    const welcomed = welcomeEarners(progress, members);
+    if (welcomed !== progress) await store.saveProgress(welcomed);
     return c.json(members);
   });
 
@@ -327,7 +362,11 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     if (next) await store.saveReminder(next);
     else await store.deleteReminder(reminder.id);
     const log = await store.getDayLog(day);
-    await store.saveDayLog({ ...log, remindersDone: [...log.remindersDone, reminder.effort] });
+    await store.saveDayLog({
+      ...log,
+      remindersDone: [...log.remindersDone, reminder.effort],
+      reminderOwners: [...owners(log.reminderOwners, log.remindersDone.length), reminder.memberId ?? null],
+    });
     await store.saveProgress(countTask(await store.getProgress(), 1));
     return c.json(await energyToday(day));
   });
@@ -354,8 +393,8 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     const { routine, completedCard } = punch(current, day);
     await store.saveRoutine(routine);
     if (completedCard) {
-      const progress = await store.getProgress();
-      await store.saveProgress({ ...progress, stars: progress.stars + 1 });
+      // The card's star goes to whoever the routine belongs to, or to everyone when it is shared.
+      await store.saveProgress(addStar(await store.getProgress(), await store.getMembers(), routine.memberId));
     }
     return c.json({ routine: withToday(routine, day), completedCard, ...(await energyToday(day)) });
   });
@@ -409,7 +448,11 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     const book: Book = { ...current, chapterCurrent: current.chapterCurrent + 1 };
     await store.saveBook(book);
     const log = await store.getDayLog(day);
-    await store.saveDayLog({ ...log, chaptersRead: log.chaptersRead + 1 });
+    await store.saveDayLog({
+      ...log,
+      chaptersRead: log.chaptersRead + 1,
+      chapterOwners: [...owners(log.chapterOwners, log.chaptersRead), book.memberId ?? null],
+    });
     return c.json({ book, ...(await energyToday(day)) });
   });
   app.post("/api/books/:id/finish", async (c) => {
