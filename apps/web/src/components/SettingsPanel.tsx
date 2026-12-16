@@ -244,45 +244,50 @@ export function SettingsPanel({
           </select>
         </label>
       </div>
-      <Heading>{t.settings.demo}</Heading>
-      <div className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
-        <p className="m-0 font-bold" role="status">
-          {t.settings.farm}:{" "}
-          {preview.stage === null
-            ? t.settings.farmLive
-            : preview.stage === 0
-              ? t.settings.farmEmpty
-              : t.settings.farmStage(preview.stage, stages.length, t.scene.objects[stages[preview.stage - 1]!.id] ?? stages[preview.stage - 1]!.name)}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <PillButton
-            disabled={preview.stage === stages.length}
-            onClick={() => onPreview({ ...preview, stage: preview.stage === null ? 0 : preview.stage + 1 })}
-          >
-            {preview.stage === null ? t.settings.startEmpty : t.settings.nextStage}
-          </PillButton>
-          {preview.stage !== null && preview.stage > 0 ? (
-            <PillButton onClick={() => onPreview({ ...preview, stage: preview.stage! - 1 })}>{t.common.back}</PillButton>
-          ) : null}
-        </div>
-        <p className="m-0 mt-1 font-bold" role="status">
-          {t.settings.frogs}: {preview.frogs === null ? t.settings.farmLive : preview.frogs}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <PillButton
-            disabled={preview.frogs !== null && preview.frogs >= maxFrogs}
-            onClick={() => onPreview({ ...preview, frogs: preview.frogs === null ? 1 : Math.min(maxFrogs, preview.frogs + 1) })}
-          >
-            {preview.frogs === null ? t.settings.startFrog : t.settings.addFrog}
-          </PillButton>
-          {preview.frogs !== null && preview.frogs > 0 ? (
-            <PillButton onClick={() => onPreview({ ...preview, frogs: preview.frogs! - 1 })}>{t.settings.removeFrog}</PillButton>
-          ) : null}
-        </div>
-        {preview.stage !== null || preview.frogs !== null ? (
-          <PillButton onClick={() => onPreview({ ...preview, stage: null, frogs: null })}>{t.settings.backToLive}</PillButton>
-        ) : null}
-      </div>
+      {/* Stepping through the farm's stages would spoil the surprise of earning them, so it is only there while developing. */}
+      {import.meta.env.DEV ? (
+        <>
+          <Heading>{t.settings.demo}</Heading>
+          <div className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
+            <p className="m-0 font-bold" role="status">
+              {t.settings.farm}:{" "}
+              {preview.stage === null
+                ? t.settings.farmLive
+                : preview.stage === 0
+                  ? t.settings.farmEmpty
+                  : t.settings.farmStage(preview.stage, stages.length, t.scene.objects[stages[preview.stage - 1]!.id] ?? stages[preview.stage - 1]!.name)}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <PillButton
+                disabled={preview.stage === stages.length}
+                onClick={() => onPreview({ ...preview, stage: preview.stage === null ? 0 : preview.stage + 1 })}
+              >
+                {preview.stage === null ? t.settings.startEmpty : t.settings.nextStage}
+              </PillButton>
+              {preview.stage !== null && preview.stage > 0 ? (
+                <PillButton onClick={() => onPreview({ ...preview, stage: preview.stage! - 1 })}>{t.common.back}</PillButton>
+              ) : null}
+            </div>
+            <p className="m-0 mt-1 font-bold" role="status">
+              {t.settings.frogs}: {preview.frogs === null ? t.settings.farmLive : preview.frogs}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <PillButton
+                disabled={preview.frogs !== null && preview.frogs >= maxFrogs}
+                onClick={() => onPreview({ ...preview, frogs: preview.frogs === null ? 1 : Math.min(maxFrogs, preview.frogs + 1) })}
+              >
+                {preview.frogs === null ? t.settings.startFrog : t.settings.addFrog}
+              </PillButton>
+              {preview.frogs !== null && preview.frogs > 0 ? (
+                <PillButton onClick={() => onPreview({ ...preview, frogs: preview.frogs! - 1 })}>{t.settings.removeFrog}</PillButton>
+              ) : null}
+            </div>
+            {preview.stage !== null || preview.frogs !== null ? (
+              <PillButton onClick={() => onPreview({ ...preview, stage: null, frogs: null })}>{t.settings.backToLive}</PillButton>
+            ) : null}
+          </div>
+        </>
+      ) : null}
       <p className="m-0 text-sm font-semibold text-ink-soft">
         {t.settings.previewNote}
       </p>

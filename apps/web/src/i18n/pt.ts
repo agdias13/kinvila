@@ -276,6 +276,6 @@ export const pt: Strings = {
     addFrog: "Adicionar um sapo",
     removeFrog: "Tirar um",
     backToLive: "Voltar ao vivo",
-    previewNote: "A pré-visualização e a demonstração só mudam o que você vê agora. Nada é salvo, e tudo volta ao vivo ao recarregar.",
+    previewNote: "A pré-visualização só muda o que você vê agora. Nada é salvo, e tudo volta ao vivo ao recarregar.",
   },
 };

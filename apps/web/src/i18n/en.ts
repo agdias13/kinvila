@@ -280,7 +280,7 @@ export const en = {
     addFrog: "Add a frog",
     removeFrog: "Remove one",
     backToLive: "Back to live",
-    previewNote: "Previews and the demo only change what you see now. Nothing is saved, and it all goes back to live when you reload.",
+    previewNote: "Previews only change what you see now. Nothing is saved, and it all goes back to live when you reload.",
   },
 };
 
