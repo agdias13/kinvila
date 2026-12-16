@@ -36,7 +36,7 @@ export const pt: Strings = {
   },
 
   notices: {
-    lockedExit: "Mais lugares estão a caminho. Este caminho abre quando a fazenda estiver completa.",
+    lockedExit: "Mais cenários estão disponíveis para assinantes em kinvila.theritasproject.com.",
     newOnFarm: (names) => `Novidade na fazenda: ${names.join(", ")}!`,
   },
 
@@ -67,7 +67,7 @@ export const pt: Strings = {
   scene: {
     names: { farm: "A fazenda" },
     label: (name) => `${name}. Arraste ou use as setas para olhar em volta, mais e menos para o zoom.`,
-    lockedExit: "Outro lugar, ainda fechado",
+    lockedExit: "Outro cenário, para assinantes",
     zoomIn: "Aproximar",
     zoomOut: "Afastar",
     objects: {

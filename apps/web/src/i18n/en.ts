@@ -39,7 +39,7 @@ export const en = {
   },
 
   notices: {
-    lockedExit: "More places are on the way. This path opens once the farm is complete.",
+    lockedExit: "More scenes are available to subscribers at kinvila.theritasproject.com.",
     newOnFarm: (names: string[]) => `New on the farm: ${names.join(", ")}!`,
   },
 
@@ -71,7 +71,7 @@ export const en = {
   scene: {
     names: { farm: "The farm" } as Record<string, string>,
     label: (name: string) => `${name}. Drag or use the arrow keys to look around, plus and minus to zoom.`,
-    lockedExit: "Another place, not open yet",
+    lockedExit: "Another scene, for subscribers",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     objects: {

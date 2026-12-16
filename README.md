@@ -141,7 +141,8 @@ frogs sit, the exits, and how many stars unlock each object.
   the pier and poke their heads out of the water now and then.
 - **Residents:** hens scratch about in the coop and bees fly around the hives.
   When something appears where a character is standing, they step aside.
-- **Exits** to other scenes are shown locked until more scenes exist.
+- **Exits** to other scenes are shown locked: more scenes come with a
+  subscription to the hosted Kinvila.
 
 ## Languages
 
