@@ -55,6 +55,12 @@ export interface AppOptions {
    * page cannot reach this server by pointing its own name at it.
    */
   allowedHosts?: string[];
+  /**
+   * Set when whoever runs this app has already checked who is calling, with a
+   * login. The host and same-site checks stand in for a login, so they are
+   * skipped then.
+   */
+  callerChecked?: boolean;
 }
 
 /** The largest request body the API reads. */
@@ -224,7 +230,7 @@ function hostAllowed(hostname: string, allowedHosts: string[]): boolean {
   return name === "localhost" || name.endsWith(".localhost") || isIP(name) !== 0 || allowedHosts.includes(name);
 }
 
-export function createApp({ store, timeZone, now = () => new Date(), fetch: fetcher = fetch, allowedHosts = [] }: AppOptions) {
+export function createApp({ store, timeZone, now = () => new Date(), fetch: fetcher = fetch, allowedHosts = [], callerChecked = false }: AppOptions) {
   const app = new Hono();
   const calendars = new CalendarReader(fetcher, now);
   const weather = new WeatherReader(fetcher, now);
@@ -275,6 +281,7 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
    * browser says which page sent them, sent from that same address.
    */
   app.use("/api/*", async (c, next) => {
+    if (callerChecked) return next();
     const url = new URL(c.req.url);
     if (!hostAllowed(url.hostname, knownHosts)) {
       throw new HttpError(403, "host_not_allowed", `This server does not answer to "${url.hostname}"; add it to KINVILA_ALLOWED_HOSTS`, { host: url.hostname });

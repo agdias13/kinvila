@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, type FormEvent } from "react";
+import { useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   DAY_PHASES,
   WEATHER_CONDITIONS,
@@ -134,6 +134,7 @@ export function SettingsPanel({
   onSaved,
   stages,
   maxFrogs,
+  extra,
 }: {
   run: Dashboard["run"];
   preview: Preview;
@@ -142,6 +143,8 @@ export function SettingsPanel({
   /** The scene's unlockable objects, in the order they are earned. */
   stages: SceneObject[];
   maxFrogs: number;
+  /** Drawn after everything else. */
+  extra?: ReactNode;
 }) {
   const { t, language, setLanguage } = useContext(StringsContext);
   const [settings, setSettings] = useState<PublicSettings | null>(null);
@@ -283,6 +286,7 @@ export function SettingsPanel({
       <p className="m-0 text-sm font-semibold text-ink-soft">
         {t.settings.previewNote}
       </p>
+      {extra}
     </>
   );
 }

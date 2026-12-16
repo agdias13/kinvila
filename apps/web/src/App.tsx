@@ -67,7 +67,8 @@ function previewFromAddress(): Preview {
   };
 }
 
-export function App() {
+/** `settingsExtra` is drawn at the end of the Settings panel, for whoever wraps the dashboard to add to it. */
+export function App({ settingsExtra }: { settingsExtra?: ReactNode } = {}) {
   const [language, setLanguage] = useState<Language>(startingLanguage);
   // The browser's language is only a starting point; a choice made in Settings is remembered.
   const chosen = useRef(false);
@@ -218,6 +219,7 @@ export function App() {
               onSaved={refreshLive}
               stages={stages}
               maxFrogs={maxFrogs}
+              extra={settingsExtra}
             />
           ) : null}
         </Panel>

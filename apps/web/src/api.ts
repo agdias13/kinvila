@@ -10,14 +10,25 @@ import type {
 } from "@kinvila/core";
 import { strings } from "./i18n/index.ts";
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** Where the API lives and what every request must carry. The defaults suit a server that also serves this page. */
+let connection: { base: string; headers: () => Promise<Record<string, string>> } = { base: "", headers: async () => ({}) };
+
+/**
+ * Points the dashboard at an API somewhere else, such as a hosted one behind
+ * a login: `base` goes before every path, and `headers` is asked for the
+ * login details before each request.
+ */
+export function configureApi(next: Partial<typeof connection>): void {
+  connection = { ...connection, ...next };
+}
+
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, {
+    response = await fetch(connection.base + path, {
       method,
-      ...(body === undefined
-        ? {}
-        : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
+      headers: { ...(await connection.headers()), ...(body === undefined ? {} : { "content-type": "application/json" }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch {
     throw new Error(strings().errors.unreachable);

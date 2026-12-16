@@ -349,3 +349,19 @@ describe("taps that arrive together", () => {
     expect((await state()).progress.tasksDone).toBe(5);
   });
 });
+
+describe("an app behind a login", () => {
+  it("leaves the host and same-site checks to whoever checked the caller", async () => {
+    const dir2 = await mkdtemp(join(tmpdir(), "kinvila-api-"));
+    const behindLogin = createApp({ store: await FileStore.open(dir2), callerChecked: true });
+    const request = (target: ReturnType<typeof createApp>) =>
+      target.request("https://example.supabase.co/api/todos", {
+        method: "POST",
+        body: JSON.stringify({ text: "From the hosted dashboard" }),
+        headers: { "content-type": "application/json", origin: "https://kinvila.example" },
+      });
+    expect((await request(behindLogin)).status).toBe(201);
+    expect((await request(app)).status).toBe(403);
+    await rm(dir2, { recursive: true, force: true });
+  });
+});
