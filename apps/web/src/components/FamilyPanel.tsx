@@ -5,7 +5,7 @@ import { DEFAULT_LOOK, HAIR_COLORS, PEOPLE, PETS, SKIN_TONES, usePaintedSheets, 
 import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { Face, SheetFace } from "./People.tsx";
+import { Face, SheetFace, SheetPicture } from "./People.tsx";
 import { DeleteButton, inputClass, PillButton, Row, RowText } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
@@ -52,6 +52,11 @@ function MemberForm({ draft, onChange, onSave, onCancel }: { draft: Draft; onCha
     e.preventDefault();
     if (draft.name.trim()) onSave();
   };
+  // The chosen character in full: from the front, large, and from the side and the back.
+  const chosen = draft.pet
+    ? (PETS.find((p) => p.id === draft.character) ?? PETS[0]!).sheet.image
+    : (previews[draft.character] ?? (PEOPLE.find((p) => p.id === draft.character) ?? PEOPLE[0]!).sheet.image);
+  const chosenName = (draft.pet ? t.family.pets[draft.character] : t.family.people[draft.character]) ?? "";
   const pick = (selected: boolean) =>
     `flex cursor-pointer flex-col items-center rounded-[14px] border-2 p-1 ${selected ? "border-ink bg-gold" : "border-transparent hover:bg-sand"}`;
 
@@ -66,6 +71,11 @@ function MemberForm({ draft, onChange, onSave, onCancel }: { draft: Draft; onCha
         onChange={(e) => onChange({ ...draft, name: e.target.value })}
         className={inputClass}
       />
+      <div role="img" aria-label={chosenName} className="flex items-end justify-center gap-2 rounded-[14px] border-2 border-ink bg-grass/40 px-2 pt-2 pb-1">
+        <SheetPicture image={chosen} row={2} height={96} />
+        <SheetPicture image={chosen} row={0} height={150} />
+        <SheetPicture image={chosen} row={1} height={96} />
+      </div>
       <div role="radiogroup" aria-label={t.family.character} className="grid grid-cols-4 gap-1">
         {draft.pet
           ? PETS.map((pet) => (

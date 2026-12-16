@@ -32,6 +32,20 @@ export function SheetFace({ image, size, pet = false }: { image: string; size: n
   return <span aria-hidden="true" className="block shrink-0 rounded-full border-2 border-ink bg-sand" style={style} />;
 }
 
+/** One whole picture from a sheet: `row` is the direction (toward us, away, sideways) and `column` the step. */
+export function SheetPicture({ image, row = 0, column = 0, height }: { image: string; row?: number; column?: number; height: number }) {
+  const scale = height / CELL.h;
+  const style: CSSProperties = {
+    width: CELL.w * scale,
+    height,
+    backgroundImage: `url(${image})`,
+    backgroundSize: `${CELL.w * 3 * scale}px ${CELL.h * 3 * scale}px`,
+    backgroundPosition: `${-column * CELL.w * scale}px ${-row * height}px`,
+    backgroundRepeat: "no-repeat",
+  };
+  return <span aria-hidden="true" className="block shrink-0" style={style} />;
+}
+
 export function Face({ member, size = 32 }: { member: Member; size?: number }) {
   const { sheets } = usePeople();
   const sheet: CharacterSheet = drawingOf(member).sheet;
