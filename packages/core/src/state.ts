@@ -17,6 +17,8 @@ export interface EnergyStatus {
   people: PersonStatus[];
   /** The stars the farm has grown to. */
   farmStars: number;
+  /** Set when whoever runs this Kinvila stops the farm from growing past this many stars. People keep earning theirs. */
+  farmLimit?: number;
 }
 
 /** Everything the dashboard shows for one day, as returned by `GET /api/state`. */

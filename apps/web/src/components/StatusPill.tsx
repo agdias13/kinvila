@@ -17,6 +17,7 @@ function formatDay(day: string, t: Strings): string {
 function goalText(state: DayState, next: SceneObject | undefined, t: Strings): string | null {
   if (next?.unlockStars === undefined) return null;
   const goal = next.unlockStars;
+  if (state.farmLimit !== undefined && goal > state.farmLimit) return t.status.farmLimit;
   const name = t.scene.objects[next.id] ?? next.name;
   if (state.people.length === 0) return t.status.goalFamily(goal - state.farmStars, name);
   const behind = state.people

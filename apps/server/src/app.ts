@@ -61,6 +61,8 @@ export interface AppOptions {
    * skipped then.
    */
   callerChecked?: boolean;
+  /** Stops the farm from growing past this many stars, for whoever runs Kinvila with plans. People keep earning their own stars. */
+  farmStarsLimit?: number;
 }
 
 /** The largest request body the API reads. */
@@ -230,7 +232,7 @@ function hostAllowed(hostname: string, allowedHosts: string[]): boolean {
   return name === "localhost" || name.endsWith(".localhost") || isIP(name) !== 0 || allowedHosts.includes(name);
 }
 
-export function createApp({ store, timeZone, now = () => new Date(), fetch: fetcher = fetch, allowedHosts = [], callerChecked = false }: AppOptions) {
+export function createApp({ store, timeZone, now = () => new Date(), fetch: fetcher = fetch, allowedHosts = [], callerChecked = false, farmStarsLimit }: AppOptions) {
   const app = new Hono();
   const calendars = new CalendarReader(fetcher, now);
   const weather = new WeatherReader(fetcher, now);
@@ -263,7 +265,8 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
       energyMax: ENERGY_MAX,
       progress: updated,
       people: earners.map((m) => ({ memberId: m.id, energy: energies.get(m.id)!, stars: updated.members?.[m.id]?.stars ?? 0 })),
-      farmStars: farmStars(updated, members),
+      farmStars: Math.min(farmStars(updated, members), farmStarsLimit ?? Infinity),
+      ...(farmStarsLimit === undefined ? {} : { farmLimit: farmStarsLimit }),
     };
   }
 

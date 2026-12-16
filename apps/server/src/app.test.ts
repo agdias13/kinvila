@@ -364,4 +364,17 @@ describe("an app behind a login", () => {
     expect((await request(app)).status).toBe(403);
     await rm(dir2, { recursive: true, force: true });
   });
+
+  it("can stop the farm from growing past a number of stars, while people keep earning theirs", async () => {
+    const dir2 = await mkdtemp(join(tmpdir(), "kinvila-api-"));
+    const store = await FileStore.open(dir2);
+    await store.saveProgress({ stars: 20, starDays: [], tasksDone: 0 });
+    const read = async (target: ReturnType<typeof createApp>) => (await target.request("http://localhost/api/state")).json();
+    expect(await read(createApp({ store, callerChecked: true, farmStarsLimit: 12 }))).toMatchObject({ farmStars: 12, farmLimit: 12, progress: { stars: 20 } });
+    expect(await read(createApp({ store, callerChecked: true, farmStarsLimit: 30 }))).toMatchObject({ farmStars: 20, farmLimit: 30 });
+    const free = (await read(createApp({ store, callerChecked: true }))) as { farmStars: number; farmLimit?: number };
+    expect(free.farmStars).toBe(20);
+    expect(free.farmLimit).toBeUndefined();
+    await rm(dir2, { recursive: true, force: true });
+  });
 });
