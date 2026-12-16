@@ -4,21 +4,23 @@ A cozy, gamified family dashboard. Everyday things your family gets done
 (todos, routines, reminders, a chapter of a book) fill an energy bar, earn
 stars, and grow a little village over time.
 
-> **Status: early development.** The self-hosted server works, and the
-> dashboard shows a farm you can look around: drag to move, zoom in and out,
-> watch the family stroll about, and see the farm grow as stars are earned.
-> Each family sets up its own people and pets, and every person has an
-> energy bar and stars of their own.
+You run it on your own computer, and your family's data is kept there.
 
-## What is planned for the open-source core
+## What it does
 
-- Todos, reminders (one-off and recurring) and routines
-- Calendar events from ICS feeds
-- Birthdays
-- Weather and a day/night cycle
-- Books and reading progress
-- Energy, stars and a village that grows with them
-- A configurable family: your own people and pets as characters
+- **A farm that grows with the family.** Look around it, zoom in and out, and
+  watch new things appear as stars are earned: a vegetable garden, a chicken
+  coop, an orchard and more.
+- **Your own family as characters.** Add people and pets, and pick each
+  person's character, skin tone and hair color.
+- **Energy and stars for each person.** Everyone who takes part has their own
+  bar; the farm grows when the whole family gets there.
+- **Todos, reminders and routines.** Reminders can be one-off or recurring;
+  routines are punch cards.
+- **Books, birthdays and calendar events.** Events come from iCalendar feeds.
+- **Weather and time of day.** The farm follows the real weather, sunrise and
+  sunset where you live.
+- **English and Brazilian Portuguese.**
 
 ## Project layout
 
@@ -28,40 +30,70 @@ stars, and grow a little village over time.
 | `apps/web` | The dashboard: React, Vite and Tailwind CSS. |
 | `apps/server` | The self-hosted server (Hono on Node) with local JSON storage. |
 
-## Getting started
+## Install and run
 
-Requires Node 22 or newer.
+You need [Node.js](https://nodejs.org/) 22 or newer.
 
 ```sh
+git clone https://github.com/agdias13/kinvila.git
+cd kinvila
 npm install
-npm run dev:server   # API on http://localhost:8787
-npm run dev          # dashboard on http://localhost:5173
+npm run build
+npm start
 ```
 
-To open the dashboard from another device on your home network (a tablet on
-the wall, a Raspberry Pi with a screen), start it with `npm run dev:lan`
-instead of `npm run dev` and browse to `http://<this computer's IP>:5173`.
-There is no login yet, so only do this on a network you trust.
+Then open <http://localhost:8787> in a browser on the same computer. The
+first time, Kinvila asks you to add your family.
 
-Other scripts:
+Your data is saved as plain files in `apps/server/data`. Back up that folder
+to keep it safe, and copy it to move Kinvila to another computer.
+
+To update later: `git pull`, `npm install`, `npm run build`, and start it
+again.
+
+### Settings
+
+Kinvila works without any setup. To change something, copy `.env.example` to
+`.env` and edit it:
+
+| Setting | What it does | Default |
+|---|---|---|
+| `PORT` | The port Kinvila answers on | `8787` |
+| `HOST` | Who can reach it: `127.0.0.1` is this computer only | `127.0.0.1` |
+| `KINVILA_DATA_DIR` | Where the family's data is kept | `./data` (inside `apps/server`) |
+| `KINVILA_TZ` | The family's timezone, such as `America/Sao_Paulo` | the computer's |
+
+### Opening it from other devices
+
+To use Kinvila from a phone, a tablet or another computer at home, set
+`HOST=0.0.0.0` in `.env`, start it again, and browse to
+`http://<this computer's IP address>:8787` from the other device.
+
+Kinvila has **no login yet**: anyone who can reach that address can see and
+change everything. Only do this on a home network you trust, and do not open
+it to the internet.
+
+### Keeping it running
+
+`npm start` runs until you close it. To have Kinvila start with the computer,
+use your system's own way of running a command at startup: Task Scheduler on
+Windows, a launch agent on macOS, or a systemd service on Linux. The command
+to run is `npm start`, from the `kinvila` folder.
+
+## Working on Kinvila
 
 ```sh
+npm run dev:server   # API on http://localhost:8787, restarts on changes
+npm run dev          # dashboard on http://localhost:5173, with live reload
+npm run dev:lan      # the same, reachable from other devices on your network
 npm test             # unit tests
 npm run typecheck    # TypeScript, all workspaces
-npm run build        # production build of the dashboard
 ```
 
 ## The server
 
-The server keeps one family's data as JSON files in `KINVILA_DATA_DIR`
-(default `./data`) and is configured with environment variables; see
-[`.env.example`](.env.example).
-
-It has **no login yet**. By default it only answers on the computer it runs
-on. Set `HOST=0.0.0.0` to reach it from other devices, and only do that on a
-network you trust.
-
-The dashboard day runs from 6am to 6am in the family's timezone, so
+The server keeps one family's data as JSON files and serves both the API and
+the built dashboard. The dashboard day runs from 6am to 6am in the family's timezone, so
 late-night tasks still count for "today".
 
 | Route | What it does |
@@ -113,7 +145,8 @@ The dashboard speaks English and Brazilian Portuguese. It starts in the
 browser's language and can be changed in Settings; the choice is remembered on
 each device. Every text lives in `apps/web/src/i18n/`: `en.ts` is the
 reference, and another language is a file with the same shape, listed in
-`index.ts`. The server names each error with a code, and the texts for those codes live in the same files.
+`index.ts`. The server names each error with a code, and the texts for those
+codes live in the same files.
 
 ## Calendars and weather
 
@@ -129,7 +162,7 @@ Both are set up in the dashboard's Settings panel.
 The scene changes with the weather (clear, partly cloudy, cloudy, fog,
 drizzle, rain, snow, thunderstorm) and the time of day (dawn, day, dusk,
 night). To see a look without waiting for it, use the preview in Settings or
-add it to the address: `http://localhost:5173/?weather=snow&time=night`.
+add it to the address: `http://localhost:8787/?weather=snow&time=night`.
 Settings also has a **Demo** that steps the farm through each stage and adds
 frogs one by one, without touching the family's real progress
 (`?stage=3&frogs=10` does the same from the address).
