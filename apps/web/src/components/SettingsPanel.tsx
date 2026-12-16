@@ -9,7 +9,7 @@ import {
   type WeatherCondition,
 } from "@kinvila/core";
 import { api, type SettingsInput } from "../api.ts";
-import { HAIR_COLORS, SKIN_TONES, type Look } from "../characters.ts";
+import { HAIR_COLORS, PEOPLE, SKIN_TONES, type TestLook } from "../characters.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
@@ -174,8 +174,8 @@ export function SettingsPanel({
   /** The scene's unlockable objects, in the order they are earned. */
   stages: SceneObject[];
   maxFrogs: number;
-  look: Look;
-  onLook: (look: Look) => void;
+  look: TestLook;
+  onLook: (look: TestLook) => void;
 }) {
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   useEffect(() => {
@@ -265,7 +265,17 @@ export function SettingsPanel({
       </div>
       <Heading>Character test</Heading>
       <div className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
-        <p className="m-0 text-sm font-bold text-ink-soft">Changes the woman walking around the farm, to try the new character style.</p>
+        <p className="m-0 text-sm font-bold text-ink-soft">Changes one of the characters walking around the farm, to try the new style.</p>
+        <label className="flex flex-col text-sm font-extrabold text-ink-soft">
+          Person
+          <select value={look.person} onChange={(e) => onLook({ ...look, person: e.target.value })} className={inputClass}>
+            {PEOPLE.map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <Swatches label="Skin" colors={SKIN_TONES} value={look.skin} onPick={(skin) => onLook({ ...look, skin })} />
         <Swatches label="Hair" colors={HAIR_COLORS} value={look.hair} onPick={(hair) => onLook({ ...look, hair })} />
       </div>

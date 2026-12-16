@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   dayPhase,
   DAY_PHASES,
@@ -24,7 +24,7 @@ import { StatusPill } from "./components/StatusPill.tsx";
 import { TodosPanel } from "./components/TodosPanel.tsx";
 import { outlined, RoundButton } from "./components/ui.tsx";
 import { farm, farmArt, placeholderCast } from "./scenes/farm.ts";
-import { readLook, saveLook, useTintedSheet, type Look } from "./characters.ts";
+import { PEOPLE, personSize, readLook, saveLook, useTintedSheet, type TestLook } from "./characters.ts";
 import { useDashboard } from "./useDashboard.ts";
 import { useLive, useNow } from "./useLive.ts";
 
@@ -90,8 +90,12 @@ export function App() {
   const settings = useLive(loadSettings, 30 * 60_000);
   const [preview, setPreview] = useState(previewFromAddress);
   // A test of changing a character's look: only the first character with a walking sheet follows it.
-  const [look, setLook] = useState<Look>(readLook);
-  const testMember = placeholderCast.find((m) => m.sheet);
+  const [look, setLook] = useState<TestLook>(readLook);
+  const cast = useMemo(() => {
+    const person = PEOPLE.find((p) => p.id === look.person) ?? PEOPLE[0]!;
+    return placeholderCast.map((m) => (m.id === "tester" ? { ...m, image: person.sheet.image, sheet: person.sheet, ...personSize(person) } : m));
+  }, [look.person]);
+  const testMember = cast.find((m) => m.sheet);
   const testSheet = useTintedSheet(testMember?.sheet, look);
   const now = useNow();
 
@@ -125,7 +129,7 @@ export function App() {
 
       <SceneView
         scene={scene}
-        cast={placeholderCast}
+        cast={cast}
         castSheets={testMember ? { [testMember.id]: testSheet } : undefined}
         art={farmArt}
         stars={shownStars}

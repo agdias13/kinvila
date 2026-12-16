@@ -18,25 +18,67 @@ export interface Look {
   hair: string;
 }
 
+/** A person the family can pick, before skin and hair colors are chosen. */
+export interface Person {
+  id: string;
+  name: string;
+  child: boolean;
+  sheet: CharacterSheet;
+}
+
+const sheet = (id: string, hair: string, skin: string): CharacterSheet => ({
+  image: `/scenes/farm/people/${id}.webp`,
+  mask: `/scenes/farm/people/${id}-mask.png`,
+  drawn: { hair, skin },
+});
+
+/** Every person drawn so far. The colors are the ones each sheet was painted with. */
+export const PEOPLE: Person[] = [
+  { id: "woman-wavy", name: "Woman, long wavy hair", child: false, sheet: sheet("woman-wavy", "#925632", "#fcc28a") },
+  { id: "woman-bob", name: "Woman, bob", child: false, sheet: sheet("woman-bob", "#8d5d45", "#ffcfab") },
+  { id: "woman-curly", name: "Woman, curly hair", child: false, sheet: sheet("woman-curly", "#875133", "#ffc99f") },
+  { id: "man-short", name: "Man, short hair", child: false, sheet: sheet("man-short", "#936345", "#ffc999") },
+  { id: "man-beard", name: "Man, beard", child: false, sheet: sheet("man-beard", "#935d39", "#ffc393") },
+  { id: "man-curly", name: "Man, curly hair", child: false, sheet: sheet("man-curly", "#875133", "#ffc999") },
+  { id: "girl-pigtails", name: "Girl, pigtails", child: true, sheet: sheet("girl-pigtails", "#9f633f", "#ffc9a5") },
+  { id: "girl-long", name: "Girl, long hair", child: true, sheet: sheet("girl-long", "#8d573f", "#ffcfa5") },
+  { id: "girl-puffs", name: "Girl, hair puffs", child: true, sheet: sheet("girl-puffs", "#995d3f", "#ffc99f") },
+  { id: "boy-short", name: "Boy, spiky hair", child: true, sheet: sheet("boy-short", "#995d3f", "#ffc99f") },
+  { id: "boy-curly", name: "Boy, curly hair", child: true, sheet: sheet("boy-curly", "#935d3f", "#ffc999") },
+  { id: "boy-bowl", name: "Boy, bowl cut", child: true, sheet: sheet("boy-bowl", "#8d5739", "#ffcfa5") },
+];
+
+/** Drawn size in map units: every sheet fills its cell, so children are simply drawn smaller. */
+export function personSize(person: Person): { w: number; h: number } {
+  return person.child ? { w: 127, h: 150 } : { w: 158, h: 187 };
+}
+
+/** What the character test shows: a person and the colors chosen for them. */
+export interface TestLook extends Look {
+  person: string;
+}
+
 export const SKIN_TONES = ["#ffd6aa", "#ecb27e", "#c68656", "#8d5530", "#603a24"];
 export const HAIR_COLORS = ["#282224", "#6e3e22", "#c48c3c", "#eccc78", "#b04628", "#aaaaaf"];
-export const DEFAULT_LOOK: Look = { skin: SKIN_TONES[0]!, hair: HAIR_COLORS[1]! };
+export const DEFAULT_LOOK: TestLook = { person: PEOPLE[0]!.id, skin: SKIN_TONES[0]!, hair: HAIR_COLORS[1]! };
 
 /** The mask stores lightness divided by this, so spots lighter than the base color still fit. */
 const MASK_RANGE = 1.6;
 const LOOK_KEY = "kinvila.testLook";
 
-export function readLook(): Look {
+export function readLook(): TestLook {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(LOOK_KEY) ?? "null") as Partial<Look> | null;
-    if (saved && SKIN_TONES.includes(saved.skin ?? "") && HAIR_COLORS.includes(saved.hair ?? "")) return saved as Look;
+    const saved = JSON.parse(window.localStorage.getItem(LOOK_KEY) ?? "null") as Partial<TestLook> | null;
+    if (saved && SKIN_TONES.includes(saved.skin ?? "") && HAIR_COLORS.includes(saved.hair ?? "")) {
+      return { person: PEOPLE.some((p) => p.id === saved.person) ? saved.person! : PEOPLE[0]!.id, skin: saved.skin!, hair: saved.hair! };
+    }
   } catch {
     // No storage: the default look is fine.
   }
   return DEFAULT_LOOK;
 }
 
-export function saveLook(look: Look): void {
+export function saveLook(look: TestLook): void {
   try {
     window.localStorage.setItem(LOOK_KEY, JSON.stringify(look));
   } catch {
