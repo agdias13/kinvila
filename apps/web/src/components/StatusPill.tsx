@@ -2,9 +2,10 @@ import type { DayState, SceneObject, Weather } from "@kinvila/core";
 import { StarIcon, WeatherIcon } from "./icons.tsx";
 import { Face } from "./People.tsx";
 import { outlined } from "./ui.tsx";
+import { useT, type Strings } from "../i18n/index.ts";
 
-function formatDay(day: string): string {
-  return new Intl.DateTimeFormat("en-US", {
+function formatDay(day: string, t: Strings): string {
+  return new Intl.DateTimeFormat(t.locale, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -13,18 +14,17 @@ function formatDay(day: string): string {
 }
 
 /** What still stands between the family and the next object on the farm. */
-function goalText(state: DayState, next: SceneObject | undefined): string | null {
+function goalText(state: DayState, next: SceneObject | undefined, t: Strings): string | null {
   if (next?.unlockStars === undefined) return null;
   const goal = next.unlockStars;
-  const name = next.name.toLowerCase();
-  if (state.people.length === 0) return `${goal - state.farmStars} more for the ${name}`;
+  const name = t.scene.objects[next.id] ?? next.name;
+  if (state.people.length === 0) return t.status.goalFamily(goal - state.farmStars, name);
   const behind = state.people
     .filter((p) => p.stars < goal)
-    .map((p) => ({ name: state.members.find((m) => m.id === p.memberId)?.name ?? "Someone", missing: goal - p.stars }));
+    .map((p) => ({ name: state.members.find((m) => m.id === p.memberId)?.name ?? t.status.someone, missing: goal - p.stars }));
   if (behind.length === 0) return null;
-  const stars = (n: number) => `${n} more ${n === 1 ? "star" : "stars"}`;
-  if (behind.length === 1) return `${stars(behind[0]!.missing)} from ${behind[0]!.name} for the ${name}`;
-  return `For the ${name}: ${behind.map((b) => `${b.name} ${b.missing} more`).join(", ")}`;
+  if (behind.length === 1) return t.status.goalOne(behind[0]!.missing, behind[0]!.name, name);
+  return t.status.goalMany(name, behind);
 }
 
 export function StatusPill({
@@ -41,23 +41,25 @@ export function StatusPill({
   next?: SceneObject | undefined;
   onPickPerson: (memberId: string) => void;
 }) {
+  const t = useT();
   const stars = state.farmStars;
-  const goal = goalText(state, next);
-  const starsHint = `${stars} ${stars === 1 ? "star" : "stars"} on the farm${goal ? `. ${goal}` : ""}`;
+  const goal = goalText(state, next, t);
+  const starsHint = `${t.status.farmStars(stars)}${goal ? `. ${goal}` : ""}`;
+  const condition = weather ? t.weather[weather.condition] : "";
   const percent = Math.round((state.energy / state.energyMax) * 100);
   const everyone = state.people.length > 0;
   return (
     <div className="absolute top-3 left-3 flex max-w-[calc(100vw-5.5rem)] flex-col items-start gap-2 md:top-5 md:left-5 md:flex-row">
       <div className={`flex items-center gap-3 rounded-full bg-cream px-4 py-2 ${outlined}`}>
-        <span className="text-sm font-extrabold whitespace-nowrap">{formatDay(state.day)}</span>
+        <span className="text-sm font-extrabold whitespace-nowrap">{formatDay(state.day, t)}</span>
         {everyone ? null : (
           <div
             role="progressbar"
-            aria-label="Energy"
+            aria-label={t.status.energy}
             aria-valuemin={0}
             aria-valuemax={state.energyMax}
             aria-valuenow={state.energy}
-            title={`Energy ${state.energy} of ${state.energyMax}`}
+            title={t.status.energyOf(state.energy, state.energyMax)}
             className="h-3 w-14 overflow-hidden rounded-full border-2 border-ink bg-sand-deep md:w-32"
           >
             <div className="h-full bg-leaf transition-[width] duration-500" style={{ width: `${percent}%` }} />
@@ -66,14 +68,12 @@ export function StatusPill({
         {weather ? (
           <span
             className="flex items-center gap-1 text-sm font-extrabold whitespace-nowrap"
-            title={`${weather.condition.replace("-", " ")}${
-              weather.high !== undefined && weather.low !== undefined
-                ? `, high ${Math.round(weather.high)}°, low ${Math.round(weather.low)}°`
-                : ""
+            title={`${condition}${
+              weather.high !== undefined && weather.low !== undefined ? `, ${t.status.highLow(Math.round(weather.high), Math.round(weather.low))}` : ""
             }`}
           >
             <WeatherIcon condition={weather.condition} night={night} />
-            <span aria-label={`${Math.round(weather.temperature)} degrees, ${weather.condition.replace("-", " ")}`}>
+            <span aria-label={t.status.degrees(Math.round(weather.temperature), condition)}>
               {Math.round(weather.temperature)}°
             </span>
           </span>
@@ -92,7 +92,7 @@ export function StatusPill({
             {state.people.map((person) => {
               const member = state.members.find((m) => m.id === person.memberId);
               if (!member) return null;
-              const label = `${member.name}: energy ${person.energy} of ${state.energyMax}, ${person.stars} ${person.stars === 1 ? "star" : "stars"}`;
+              const label = t.status.person(member.name, person.energy, state.energyMax, person.stars);
               return (
                 <li key={member.id}>
                   <button type="button" aria-label={label} title={label} onClick={() => onPickPerson(member.id)} className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full pr-1 hover:bg-sand">

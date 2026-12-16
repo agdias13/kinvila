@@ -5,16 +5,16 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { useT, type Strings } from "../i18n/index.ts";
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-export function whenText(o: BirthdayOccurrence): string {
-  if (o.daysAway === 0) return "today";
-  if (o.daysAway === 1) return "tomorrow";
-  return `in ${o.daysAway} days`;
+export function whenText(o: BirthdayOccurrence, t: Strings): string {
+  if (o.daysAway === 0) return t.birthdays.today;
+  if (o.daysAway === 1) return t.birthdays.tomorrow;
+  return t.birthdays.inDays(o.daysAway);
 }
 
 function AddBirthday({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => void }) {
+  const t = useT();
   const [name, setName] = useState("");
   const [month, setMonth] = useState(1);
   const [day, setDay] = useState("");
@@ -41,8 +41,8 @@ function AddBirthday({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => v
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
       <input
-        aria-label="Name"
-        placeholder="Whose birthday?"
+        aria-label={t.birthdays.name}
+        placeholder={t.birthdays.placeholder}
         value={name}
         maxLength={200}
         onChange={(e) => setName(e.target.value)}
@@ -50,9 +50,9 @@ function AddBirthday({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => v
       />
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-[2] flex-col text-sm font-extrabold text-ink-soft">
-          Month
+          {t.birthdays.month}
           <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className={inputClass}>
-            {MONTHS.map((label, i) => (
+            {t.birthdays.months.map((label, i) => (
               <option key={label} value={i + 1}>
                 {label}
               </option>
@@ -60,12 +60,12 @@ function AddBirthday({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => v
           </select>
         </label>
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
-          Day
+          {t.birthdays.day}
           <input type="number" min={1} max={31} value={day} onChange={(e) => setDay(e.target.value)} className={inputClass} />
         </label>
       </div>
       <label className="flex flex-col text-sm font-extrabold text-ink-soft">
-        Birth year (optional)
+        {t.birthdays.year}
         <input
           type="number"
           min={1900}
@@ -77,13 +77,14 @@ function AddBirthday({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => v
       </label>
       <PillButton type="submit" disabled={!ready}>
         <PlusIcon size={16} />
-        Add birthday
+        {t.birthdays.add}
       </PillButton>
     </form>
   );
 }
 
 export function BirthdaysPanel({ state, run }: { state: DayState; run: Dashboard["run"] }) {
+  const t = useT();
   const [all, setAll] = useState<Birthday[] | null>(null);
   const load = () => {
     api.listBirthdays().then(setAll, () => setAll([]));
@@ -93,19 +94,21 @@ export function BirthdaysPanel({ state, run }: { state: DayState; run: Dashboard
   const upcoming = upcomingBirthdays(all ?? [], state.day, 366);
   return (
     <>
-      {all !== null && upcoming.length === 0 ? <Empty>No birthdays saved yet.</Empty> : null}
+      {all !== null && upcoming.length === 0 ? <Empty>{t.birthdays.empty}</Empty> : null}
       <List>
         {upcoming.map((o) => (
           <Row key={o.birthday.id}>
             <RowText
-              meta={`${MONTHS[o.birthday.month - 1]} ${o.birthday.day} · ${whenText(o)}${
-                o.turning !== undefined ? ` · turning ${o.turning}` : ""
-              }`}
+              meta={[
+                t.birthdays.date(t.birthdays.months[o.birthday.month - 1]!, o.birthday.day),
+                whenText(o, t),
+                ...(o.turning !== undefined ? [t.birthdays.turning(o.turning)] : []),
+              ].join(" · ")}
             >
               {o.birthday.name}
             </RowText>
             <DeleteButton
-              label={`Delete ${o.birthday.name}'s birthday`}
+              label={t.birthdays.remove(o.birthday.name)}
               onClick={async () => {
                 await run(() => api.deleteBirthday(o.birthday.id));
                 load();

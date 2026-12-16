@@ -12,20 +12,20 @@ import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
 import { DeleteButton, Empty, inputClass, PillButton } from "./ui.tsx";
+import { useT } from "../i18n/index.ts";
 
 type RoutineCard = DayState["routines"][number];
 
 /** One routine as a punch card: a hole for each time it was done. */
 function PunchCard({ routine, run }: { routine: RoutineCard; run: Dashboard["run"] }) {
+  const t = useT();
   const holes = Array.from({ length: routine.punchesToComplete }, (_, i) => i < routine.punches);
   // Today's punch can be undone unless it just completed a card.
   const canUndo = routine.punchedToday && routine.punches > 0;
   const facts = [
-    `${routine.punches} of ${routine.punchesToComplete}`,
-    routine.streak > 1 ? `${routine.streak} days in a row` : null,
-    routine.cardsCompleted > 0
-      ? `${routine.cardsCompleted} ${routine.cardsCompleted === 1 ? "card" : "cards"} done`
-      : null,
+    t.routines.punched(routine.punches, routine.punchesToComplete),
+    routine.streak > 1 ? t.routines.streak(routine.streak) : null,
+    routine.cardsCompleted > 0 ? t.routines.cardsDone(routine.cardsCompleted) : null,
   ].filter(Boolean);
 
   return (
@@ -33,11 +33,11 @@ function PunchCard({ routine, run }: { routine: RoutineCard; run: Dashboard["run
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 font-bold break-words">{routine.text}</span>
         <OwnerBadge memberId={routine.memberId} />
-        <DeleteButton label={`Delete "${routine.text}"`} onClick={() => run(() => api.deleteRoutine(routine.id))} />
+        <DeleteButton label={t.common.remove(routine.text)} onClick={() => run(() => api.deleteRoutine(routine.id))} />
       </div>
       <div
         role="img"
-        aria-label={`${routine.punches} of ${routine.punchesToComplete} holes punched`}
+        aria-label={t.routines.holesPunched(routine.punches, routine.punchesToComplete)}
         className="flex flex-wrap items-center gap-1.5"
       >
         {holes.map((punched, i) => (
@@ -48,18 +48,18 @@ function PunchCard({ routine, run }: { routine: RoutineCard; run: Dashboard["run
             }`}
           />
         ))}
-        <span className="ml-1 text-gold [&_svg]:stroke-ink" title="A full card earns a star">
+        <span className="ml-1 text-gold [&_svg]:stroke-ink" title={t.routines.fullCard}>
           <StarIcon size={20} />
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 text-sm font-bold text-ink-soft">{facts.join(" · ")}</span>
-        {canUndo ? <PillButton onClick={() => run(() => api.unpunchRoutine(routine.id))}>Undo</PillButton> : null}
+        {canUndo ? <PillButton onClick={() => run(() => api.unpunchRoutine(routine.id))}>{t.common.undo}</PillButton> : null}
         {routine.punchedToday ? (
-          <span className="flex min-h-11 items-center px-2 text-sm font-extrabold text-ink-soft">Punched today</span>
+          <span className="flex min-h-11 items-center px-2 text-sm font-extrabold text-ink-soft">{t.routines.punchedToday}</span>
         ) : (
           <PillButton onClick={() => run(() => api.punchRoutine(routine.id))}>
-            Punch +{ENERGY_GAIN.routinePunch}
+            {t.routines.punch(ENERGY_GAIN.routinePunch)}
           </PillButton>
         )}
       </div>
@@ -68,6 +68,7 @@ function PunchCard({ routine, run }: { routine: RoutineCard; run: Dashboard["run
 }
 
 function AddRoutine({ run, person }: { run: Dashboard["run"]; person?: string | undefined }) {
+  const t = useT();
   const [text, setText] = useState("");
   const [owner, setOwner] = useState<string | undefined>(person);
   const [holes, setHoles] = useState(String(DEFAULT_PUNCHES_TO_COMPLETE));
@@ -83,17 +84,17 @@ function AddRoutine({ run, person }: { run: Dashboard["run"]; person?: string | 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
       <input
-        aria-label="New routine"
-        placeholder="Add a routine"
+        aria-label={t.routines.label}
+        placeholder={t.routines.placeholder}
         value={text}
         maxLength={200}
         onChange={(e) => setText(e.target.value)}
         className={inputClass}
       />
-      {person === undefined ? <OwnerPicker label="Whose routine" value={owner} onChange={setOwner} /> : null}
+      {person === undefined ? <OwnerPicker label={t.routines.whose} value={owner} onChange={setOwner} /> : null}
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
-          Holes on the card ({MIN_PUNCHES_TO_COMPLETE} to {MAX_PUNCHES_TO_COMPLETE})
+          {t.routines.holes(MIN_PUNCHES_TO_COMPLETE, MAX_PUNCHES_TO_COMPLETE)}
           <input
             type="number"
             min={MIN_PUNCHES_TO_COMPLETE}
@@ -105,7 +106,7 @@ function AddRoutine({ run, person }: { run: Dashboard["run"]; person?: string | 
         </label>
         <PillButton type="submit" disabled={!ready}>
           <PlusIcon size={16} />
-          Add
+          {t.common.add}
         </PillButton>
       </div>
     </form>
@@ -113,11 +114,12 @@ function AddRoutine({ run, person }: { run: Dashboard["run"]; person?: string | 
 }
 
 export function RoutinesPanel({ state, run, person }: { state: DayState; run: Dashboard["run"]; person?: string | undefined }) {
+  const t = useT();
   const routines = state.routines.filter((r) => showsFor(r, person));
   return (
     <>
       {routines.length === 0 ? (
-        <Empty>No routines yet. Each one gets a punch card: one punch a day, and a full card earns a star.</Empty>
+        <Empty>{t.routines.empty}</Empty>
       ) : null}
       <List>
         {routines.map((routine) => (

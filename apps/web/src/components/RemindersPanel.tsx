@@ -6,11 +6,13 @@ import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
 import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { useT } from "../i18n/index.ts";
 
-const EFFORT_LABEL: Record<Effort, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
+const EFFORTS: Effort[] = ["easy", "medium", "hard"];
 type Kind = "now" | "date" | "repeat";
 
 function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string | undefined }) {
+  const t = useT();
   const [text, setText] = useState("");
   const [owner, setOwner] = useState<string | undefined>(person);
   const [effort, setEffort] = useState<Effort>("easy");
@@ -39,43 +41,43 @@ function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string |
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
       <input
-        aria-label="New reminder"
-        placeholder="Add a reminder"
+        aria-label={t.reminders.label}
+        placeholder={t.reminders.placeholder}
         value={text}
         maxLength={200}
         onChange={(e) => setText(e.target.value)}
         className={inputClass}
       />
-      {person === undefined ? <OwnerPicker label="Whose reminder" value={owner} onChange={setOwner} /> : null}
+      {person === undefined ? <OwnerPicker label={t.reminders.whose} value={owner} onChange={setOwner} /> : null}
       <div className="flex flex-wrap gap-2">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
-          Effort
+          {t.reminders.effort}
           <select value={effort} onChange={(e) => setEffort(e.target.value as Effort)} className={inputClass}>
-            {(Object.keys(EFFORT_LABEL) as Effort[]).map((key) => (
+            {EFFORTS.map((key) => (
               <option key={key} value={key}>
-                {EFFORT_LABEL[key]} (+{EFFORT_ENERGY[key]})
+                {t.reminders.efforts[key]} (+{EFFORT_ENERGY[key]})
               </option>
             ))}
           </select>
         </label>
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
-          When
+          {t.reminders.when}
           <select value={kind} onChange={(e) => setKind(e.target.value as Kind)} className={inputClass}>
-            <option value="now">Today, once</option>
-            <option value="date">On a date</option>
-            <option value="repeat">Repeats</option>
+            <option value="now">{t.reminders.todayOnce}</option>
+            <option value="date">{t.reminders.onDate}</option>
+            <option value="repeat">{t.reminders.repeats}</option>
           </select>
         </label>
       </div>
       {kind === "date" ? (
         <label className="flex flex-col text-sm font-extrabold text-ink-soft">
-          Date
+          {t.reminders.date}
           <input type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} className={inputClass} />
         </label>
       ) : null}
       {kind === "repeat" ? (
         <label className="flex flex-col text-sm font-extrabold text-ink-soft">
-          Every how many days
+          {t.reminders.everyDays}
           <input
             type="number"
             min={1}
@@ -88,31 +90,34 @@ function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string |
       ) : null}
       <PillButton type="submit" disabled={!ready}>
         <PlusIcon size={16} />
-        Add reminder
+        {t.reminders.add}
       </PillButton>
     </form>
   );
 }
 
 export function RemindersPanel({ state, run, person }: { state: DayState; run: Dashboard["run"]; person?: string | undefined }) {
+  const t = useT();
   const reminders = state.reminders.filter((r) => showsFor(r, person));
   return (
     <>
-      {reminders.length === 0 ? <Empty>No reminders due today.</Empty> : null}
+      {reminders.length === 0 ? <Empty>{t.reminders.empty}</Empty> : null}
       <List>
         {reminders.map((reminder) => (
           <Row key={reminder.id}>
             <RowText
-              meta={`${EFFORT_LABEL[reminder.effort]} · +${EFFORT_ENERGY[reminder.effort]} energy${
-                reminder.everyDays ? ` · every ${reminder.everyDays} days` : ""
-              }`}
+              meta={[
+                t.reminders.efforts[reminder.effort],
+                t.reminders.energy(EFFORT_ENERGY[reminder.effort]),
+                ...(reminder.everyDays ? [t.reminders.every(reminder.everyDays)] : []),
+              ].join(" · ")}
             >
               {reminder.text}
             </RowText>
             <OwnerBadge memberId={reminder.memberId} />
-            <PillButton onClick={() => run(() => api.completeReminder(reminder.id))}>Done</PillButton>
+            <PillButton onClick={() => run(() => api.completeReminder(reminder.id))}>{t.common.done}</PillButton>
             <DeleteButton
-              label={`Delete "${reminder.text}"`}
+              label={t.common.remove(reminder.text)}
               onClick={() => run(() => api.deleteReminder(reminder.id))}
             />
           </Row>

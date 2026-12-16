@@ -7,8 +7,10 @@ import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { Face, SheetFace } from "./People.tsx";
 import { DeleteButton, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { useT } from "../i18n/index.ts";
 
 function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (color: string) => void }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-2" role="radiogroup" aria-label={label}>
       <span className="w-10 text-sm font-extrabold text-ink-soft">{label}</span>
@@ -18,7 +20,7 @@ function Swatches({ label, colors, value, onPick }: { label: string; colors: str
           type="button"
           role="radio"
           aria-checked={color === value}
-          aria-label={`${label} ${i + 1}`}
+          aria-label={t.family.swatch(label, i + 1)}
           onClick={() => onPick(color)}
           className={`size-9 cursor-pointer rounded-full border-[3px] border-ink ${color === value ? "outline-[3px] outline-offset-2 outline-ink" : ""}`}
           style={{ backgroundColor: color }}
@@ -43,6 +45,7 @@ const draftOf = (m: Member): Draft => ({
 
 /** The form for one family member: a name, a character to pick and, for people, their colors. */
 function MemberForm({ draft, onChange, onSave, onCancel }: { draft: Draft; onChange: (draft: Draft) => void; onSave: () => void; onCancel: () => void }) {
+  const t = useT();
   // Every person is previewed in the colors being chosen.
   const previews = usePaintedSheets(draft.pet ? [] : PEOPLE.map((p) => ({ key: p.id, sheet: p.sheet, look: draft.look })));
   const submit = (e: FormEvent) => {
@@ -55,47 +58,47 @@ function MemberForm({ draft, onChange, onSave, onCancel }: { draft: Draft; onCha
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-[14px] border-2 border-ink/40 p-3">
       <input
-        aria-label="Name"
-        placeholder={draft.pet ? "Pet's name" : "Name"}
+        aria-label={t.family.name}
+        placeholder={draft.pet ? t.family.petName : t.family.name}
         value={draft.name}
         maxLength={40}
         autoFocus
         onChange={(e) => onChange({ ...draft, name: e.target.value })}
         className={inputClass}
       />
-      <div role="radiogroup" aria-label="Character" className="grid grid-cols-4 gap-1">
+      <div role="radiogroup" aria-label={t.family.character} className="grid grid-cols-4 gap-1">
         {draft.pet
           ? PETS.map((pet) => (
-              <button key={pet.id} type="button" role="radio" aria-checked={draft.character === pet.id} aria-label={pet.name} title={pet.name} onClick={() => onChange({ ...draft, character: pet.id })} className={pick(draft.character === pet.id)}>
+              <button key={pet.id} type="button" role="radio" aria-checked={draft.character === pet.id} aria-label={t.family.pets[pet.id] ?? pet.name} title={t.family.pets[pet.id] ?? pet.name} onClick={() => onChange({ ...draft, character: pet.id })} className={pick(draft.character === pet.id)}>
                 <SheetFace image={pet.sheet.image} size={58} pet />
               </button>
             ))
           : PEOPLE.map((person) => (
-              <button key={person.id} type="button" role="radio" aria-checked={draft.character === person.id} aria-label={person.name} title={person.name} onClick={() => onChange({ ...draft, character: person.id })} className={pick(draft.character === person.id)}>
+              <button key={person.id} type="button" role="radio" aria-checked={draft.character === person.id} aria-label={t.family.people[person.id] ?? person.name} title={t.family.people[person.id] ?? person.name} onClick={() => onChange({ ...draft, character: person.id })} className={pick(draft.character === person.id)}>
                 <SheetFace image={previews[person.id] ?? person.sheet.image} size={58} />
               </button>
             ))}
       </div>
       {draft.pet ? (
-        <p className="m-0 text-sm font-bold text-ink-soft">Pets just keep the family company on the farm.</p>
+        <p className="m-0 text-sm font-bold text-ink-soft">{t.family.petNote}</p>
       ) : (
         <>
-          <Swatches label="Skin" colors={SKIN_TONES} value={draft.look.skin} onPick={(skin) => onChange({ ...draft, look: { ...draft.look, skin } })} />
-          <Swatches label="Hair" colors={HAIR_COLORS} value={draft.look.hair} onPick={(hair) => onChange({ ...draft, look: { ...draft.look, hair } })} />
+          <Swatches label={t.family.skin} colors={SKIN_TONES} value={draft.look.skin} onPick={(skin) => onChange({ ...draft, look: { ...draft.look, skin } })} />
+          <Swatches label={t.family.hair} colors={HAIR_COLORS} value={draft.look.hair} onPick={(hair) => onChange({ ...draft, look: { ...draft.look, hair } })} />
           <label className="flex cursor-pointer items-start gap-2 text-sm font-bold">
             <input type="checkbox" checked={draft.earnsStars} onChange={(e) => onChange({ ...draft, earnsStars: e.target.checked })} className="mt-0.5 size-5 accent-leaf" />
             <span>
-              Has an energy bar and stars
-              <span className="block font-semibold text-ink-soft">The farm grows when everyone with stars reaches the next goal. Leave off for someone too young to take part.</span>
+              {t.family.earnsStars}
+              <span className="block font-semibold text-ink-soft">{t.family.earnsStarsHint}</span>
             </span>
           </label>
         </>
       )}
       <div className="flex gap-2">
         <PillButton type="submit" disabled={!draft.name.trim()}>
-          Save
+          {t.common.save}
         </PillButton>
-        <PillButton onClick={onCancel}>Cancel</PillButton>
+        <PillButton onClick={onCancel}>{t.common.cancel}</PillButton>
       </div>
     </form>
   );
@@ -103,6 +106,7 @@ function MemberForm({ draft, onChange, onSave, onCancel }: { draft: Draft; onCha
 
 /** Who lives on the farm: the family adds its people and pets here, and can change them any time. */
 export function FamilyPanel({ state, run }: { state: DayState; run: Dashboard["run"] }) {
+  const t = useT();
   const [draft, setDraft] = useState<Draft | null>(null);
   const members = state.members;
 
@@ -120,7 +124,7 @@ export function FamilyPanel({ state, run }: { state: DayState; run: Dashboard["r
     <>
       {members.length === 0 && !draft ? (
         <p className="m-0 rounded-[14px] border-2 border-dashed border-ink/50 px-3 py-4 text-center font-bold text-ink-soft">
-          Welcome to the farm! Add the people who live here, and any pets. Each person picks a character, and gets their own energy bar and stars.
+          {t.family.welcome}
         </p>
       ) : null}
       <List>
@@ -128,9 +132,9 @@ export function FamilyPanel({ state, run }: { state: DayState; run: Dashboard["r
           draft?.id === member.id ? null : (
             <Row key={member.id}>
               <Face member={member} size={40} />
-              <RowText meta={member.kind === "pet" ? "Pet" : member.earnsStars ? "Earns stars" : "Does not earn stars"}>{member.name}</RowText>
-              <PillButton onClick={() => setDraft(draftOf(member))}>Edit</PillButton>
-              <DeleteButton label={`Remove ${member.name}`} onClick={() => run(() => api.saveMembers(members.filter((m) => m.id !== member.id)))} />
+              <RowText meta={member.kind === "pet" ? t.family.pet : member.earnsStars ? t.family.earns : t.family.doesNotEarn}>{member.name}</RowText>
+              <PillButton onClick={() => setDraft(draftOf(member))}>{t.common.edit}</PillButton>
+              <DeleteButton label={t.family.remove(member.name)} onClick={() => run(() => api.saveMembers(members.filter((m) => m.id !== member.id)))} />
             </Row>
           ),
         )}
@@ -141,11 +145,11 @@ export function FamilyPanel({ state, run }: { state: DayState; run: Dashboard["r
         <div className="flex flex-wrap gap-2">
           <PillButton onClick={() => setDraft(newPerson())}>
             <PlusIcon size={16} />
-            Add a person
+            {t.family.addPerson}
           </PillButton>
           <PillButton onClick={() => setDraft(newPet())}>
             <PlusIcon size={16} />
-            Add a pet
+            {t.family.addPet}
           </PillButton>
         </div>
       )}

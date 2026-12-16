@@ -2,22 +2,26 @@ import { useState } from "react";
 import type { DayEvent, EventsResponse } from "@kinvila/core";
 import { CalendarIcon } from "./icons.tsx";
 import { Empty, outlined } from "./ui.tsx";
+import { useT, type Strings } from "../i18n/index.ts";
 
 /** How many of today's events the card shows before the rest are folded away. */
 const CARD_LIMIT = 2;
 export const UPCOMING_DAYS = 10;
 
-const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
-const dayFormat = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+function timeLabel(event: DayEvent, t: Strings): string {
+  if (event.allDay || !event.start) return t.events.allDay;
+  return new Intl.DateTimeFormat(t.locale, { hour: "numeric", minute: "2-digit" }).format(new Date(event.start));
+}
 
-function timeLabel(event: DayEvent): string {
-  return event.allDay || !event.start ? "All day" : timeFormat.format(new Date(event.start));
+function dayLabel(day: string, t: Strings): string {
+  return new Intl.DateTimeFormat(t.locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 }
 
 function EventRow({ event }: { event: DayEvent }) {
+  const t = useT();
   return (
     <li className="flex items-baseline gap-2.5 rounded-[12px] border-2 border-ink bg-sand px-2.5 py-2">
-      <span className="w-[4.6rem] shrink-0 text-[13px] font-extrabold whitespace-nowrap text-ink-soft">{timeLabel(event)}</span>
+      <span className="w-[4.6rem] shrink-0 text-[13px] font-extrabold whitespace-nowrap text-ink-soft">{timeLabel(event, t)}</span>
       <span className="min-w-0 font-bold break-words">{event.title}</span>
     </li>
   );
@@ -29,14 +33,15 @@ function EventList({ events }: { events: DayEvent[] }) {
 
 /** Events grouped under a heading for each day. */
 function ByDay({ data }: { data: EventsResponse }) {
+  const t = useT();
   const days = [...new Set(data.events.map((e) => e.day))];
-  if (days.length === 0) return <Empty>Nothing in the next {UPCOMING_DAYS} days.</Empty>;
+  if (days.length === 0) return <Empty>{t.events.nothingNext(UPCOMING_DAYS)}</Empty>;
   return (
     <>
       {days.map((day) => (
         <section key={day} className="flex flex-col gap-2">
           <h3 className="m-0 text-sm font-extrabold tracking-wide text-ink-soft uppercase">
-            {day === data.today ? "Today" : dayFormat.format(new Date(`${day}T00:00:00Z`))}
+            {day === data.today ? t.events.today : dayLabel(day, t)}
           </h3>
           <EventList events={data.events.filter((e) => e.day === day)} />
         </section>
@@ -46,18 +51,20 @@ function ByDay({ data }: { data: EventsResponse }) {
 }
 
 function Failed({ names }: { names: string[] }) {
+  const t = useT();
   if (names.length === 0) return null;
   return (
     <p role="status" className="m-0 text-sm font-bold text-berry">
-      Couldn't load: {names.join(", ")}
+      {t.events.failed(names)}
     </p>
   );
 }
 
 /** The full list, used in the panel that phones open from the dock. */
 export function EventsPanel({ data, hasCalendars }: { data: EventsResponse | null; hasCalendars: boolean }) {
-  if (!hasCalendars) return <Empty>No calendar connected yet. Add one in Settings.</Empty>;
-  if (!data) return <Empty>Loading events…</Empty>;
+  const t = useT();
+  if (!hasCalendars) return <Empty>{t.events.noCalendar}</Empty>;
+  if (!data) return <Empty>{t.events.loading}</Empty>;
   return (
     <>
       <Failed names={data.failed} />
@@ -80,6 +87,7 @@ export function EventsCard({
   data: EventsResponse;
   corner: keyof typeof CORNER;
 }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const [upcoming, setUpcoming] = useState(false);
   const today = data.events.filter((e) => e.day === data.today);
@@ -88,20 +96,20 @@ export function EventsCard({
 
   return (
     <aside
-      aria-label="Events"
+      aria-label={t.panels.events}
       className={`absolute hidden max-h-[70vh] w-[290px] flex-col gap-2 rounded-[20px] bg-cream p-3.5 md:flex ${CORNER[corner]} ${outlined}`}
     >
       <header className="flex items-center justify-between gap-2">
         <h2 className="m-0 flex items-center gap-2 text-sm font-extrabold">
           <CalendarIcon size={16} />
-          {upcoming ? `Next ${UPCOMING_DAYS} days` : "Today"}
+          {upcoming ? t.events.nextDays(UPCOMING_DAYS) : t.events.today}
         </h2>
         <button
           type="button"
           onClick={() => setUpcoming(!upcoming)}
           className="-my-2 flex min-h-11 cursor-pointer items-center rounded-full px-2 text-[13px] font-extrabold text-ink-soft underline decoration-2 underline-offset-2 hover:text-ink"
         >
-          {upcoming ? "Today" : `Next ${UPCOMING_DAYS} days`}
+          {upcoming ? t.events.today : t.events.nextDays(UPCOMING_DAYS)}
         </button>
       </header>
       <Failed names={data.failed} />
@@ -109,7 +117,7 @@ export function EventsCard({
         {upcoming ? (
           <ByDay data={data} />
         ) : today.length === 0 ? (
-          <p className="m-0 py-1 text-sm font-bold text-ink-soft">No events today.</p>
+          <p className="m-0 py-1 text-sm font-bold text-ink-soft">{t.events.noneToday}</p>
         ) : (
           <>
             <EventList events={shown} />
@@ -119,7 +127,7 @@ export function EventsCard({
                 onClick={() => setExpanded(!expanded)}
                 className="min-h-11 cursor-pointer rounded-[12px] border-2 border-dashed border-ink bg-transparent text-sm font-extrabold hover:bg-sand"
               >
-                {expanded ? "Show less" : `+${hidden} more`}
+                {expanded ? t.events.showLess : t.events.more(hidden)}
               </button>
             ) : null}
           </>

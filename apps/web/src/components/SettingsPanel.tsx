@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useContext, useEffect, useState, type FormEvent } from "react";
 import {
   DAY_PHASES,
   WEATHER_CONDITIONS,
@@ -13,6 +13,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { LANGUAGES, StringsContext, useT, type Language } from "../i18n/index.ts";
 
 export interface Preview {
   condition: WeatherCondition | "live";
@@ -22,18 +23,6 @@ export interface Preview {
   /** How many frogs to show; `null` follows the real count. */
   frogs: number | null;
 }
-
-const CONDITION_LABEL: Record<WeatherCondition, string> = {
-  clear: "Clear",
-  "partly-cloudy": "Partly cloudy",
-  cloudy: "Cloudy",
-  fog: "Fog",
-  drizzle: "Drizzle",
-  rain: "Rain",
-  snow: "Snow",
-  thunderstorm: "Thunderstorm",
-};
-const PHASE_LABEL: Record<DayPhase, string> = { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" };
 
 function Heading({ children }: { children: string }) {
   return <h3 className="m-0 mt-1 text-sm font-extrabold tracking-wide text-ink-soft uppercase">{children}</h3>;
@@ -48,6 +37,7 @@ function toInput(settings: PublicSettings): SettingsInput {
 }
 
 function PlaceSearch({ onPick }: { onPick: (place: Location) => void }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Location[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -71,18 +61,18 @@ function PlaceSearch({ onPick }: { onPick: (place: Location) => void }) {
     <>
       <form onSubmit={search} className="flex gap-2">
         <input
-          aria-label="City"
-          placeholder="Search for your city"
+          aria-label={t.settings.city}
+          placeholder={t.settings.cityPlaceholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className={inputClass}
         />
         <PillButton type="submit" disabled={searching || query.trim().length < 2}>
-          {searching ? "Searching…" : "Search"}
+          {searching ? t.settings.searching : t.settings.search}
         </PillButton>
       </form>
-      {failed ? <p className="m-0 text-sm font-bold text-berry">The place search could not be reached.</p> : null}
-      {results?.length === 0 ? <p className="m-0 text-sm font-bold text-ink-soft">No place found with that name.</p> : null}
+      {failed ? <p className="m-0 text-sm font-bold text-berry">{t.settings.searchFailed}</p> : null}
+      {results?.length === 0 ? <p className="m-0 text-sm font-bold text-ink-soft">{t.settings.noPlace}</p> : null}
       {results && results.length > 0 ? (
         <List>
           {results.map((place) => (
@@ -107,6 +97,7 @@ function PlaceSearch({ onPick }: { onPick: (place: Location) => void }) {
 }
 
 function AddCalendar({ onAdd }: { onAdd: (name: string, url: string) => Promise<boolean> }) {
+  const t = useT();
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const ready = name.trim() !== "" && url.trim() !== "";
@@ -120,17 +111,17 @@ function AddCalendar({ onAdd }: { onAdd: (name: string, url: string) => Promise<
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
-      <input aria-label="Calendar name" placeholder="Calendar name" value={name} maxLength={200} onChange={(e) => setName(e.target.value)} className={inputClass} />
+      <input aria-label={t.settings.calendarName} placeholder={t.settings.calendarName} value={name} maxLength={200} onChange={(e) => setName(e.target.value)} className={inputClass} />
       <label className="flex flex-col text-sm font-extrabold text-ink-soft">
-        Secret iCal address
+        {t.settings.icalAddress}
         <input type="url" inputMode="url" autoComplete="off" value={url} maxLength={2000} onChange={(e) => setUrl(e.target.value)} className={inputClass} />
       </label>
       <p className="m-0 text-sm font-semibold text-ink-soft">
-        In Google Calendar: Settings, pick the calendar, then "Secret address in iCal format". It stays on your server.
+        {t.settings.icalHelp}
       </p>
       <PillButton type="submit" disabled={!ready}>
         <PlusIcon size={16} />
-        Add calendar
+        {t.settings.addCalendar}
       </PillButton>
     </form>
   );
@@ -152,12 +143,13 @@ export function SettingsPanel({
   stages: SceneObject[];
   maxFrogs: number;
 }) {
+  const { t, language, setLanguage } = useContext(StringsContext);
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   useEffect(() => {
     api.settings().then(setSettings, () => undefined);
   }, []);
 
-  if (!settings) return <Empty>Loading settings…</Empty>;
+  if (!settings) return <Empty>{t.settings.loading}</Empty>;
 
   const save = (change: (input: SettingsInput) => SettingsInput) =>
     run(async () => {
@@ -167,37 +159,48 @@ export function SettingsPanel({
 
   return (
     <>
-      <Heading>Weather</Heading>
+      <label className="flex flex-col text-sm font-extrabold text-ink-soft">
+        {t.settings.language}
+        <select value={language} onChange={(e) => setLanguage(e.target.value as Language)} className={inputClass}>
+          {(Object.keys(LANGUAGES) as Language[]).map((key) => (
+            <option key={key} value={key}>
+              {LANGUAGES[key].languageName}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <Heading>{t.settings.weather}</Heading>
       {settings.location ? (
         <List>
           <Row>
-            <RowText meta="Used for weather, sunrise and sunset">{settings.location.name}</RowText>
-            <DeleteButton label="Remove location" onClick={() => save((s) => ({ ...s, location: null }))} />
+            <RowText meta={t.settings.locationUse}>{settings.location.name}</RowText>
+            <DeleteButton label={t.settings.removeLocation} onClick={() => save((s) => ({ ...s, location: null }))} />
           </Row>
         </List>
       ) : (
         <PlaceSearch onPick={(place) => save((s) => ({ ...s, location: place }))} />
       )}
       <label className="flex flex-col text-sm font-extrabold text-ink-soft">
-        Temperature
+        {t.settings.temperature}
         <select
           value={settings.temperatureUnit}
           onChange={(e) => save((s) => ({ ...s, temperatureUnit: e.target.value as SettingsInput["temperatureUnit"] }))}
           className={inputClass}
         >
-          <option value="celsius">Celsius (°C)</option>
-          <option value="fahrenheit">Fahrenheit (°F)</option>
+          <option value="celsius">{t.settings.celsius}</option>
+          <option value="fahrenheit">{t.settings.fahrenheit}</option>
         </select>
       </label>
 
-      <Heading>Calendars</Heading>
-      {settings.calendars.length === 0 ? <Empty>No calendar connected yet.</Empty> : null}
+      <Heading>{t.settings.calendars}</Heading>
+      {settings.calendars.length === 0 ? <Empty>{t.settings.noCalendar}</Empty> : null}
       <List>
         {settings.calendars.map((calendar) => (
           <Row key={calendar.id}>
             <RowText meta={calendar.host}>{calendar.name}</RowText>
             <DeleteButton
-              label={`Remove ${calendar.name}`}
+              label={t.settings.removeCalendar(calendar.name)}
               onClick={() => save((s) => ({ ...s, calendars: s.calendars.filter((c) => c.id !== calendar.id) }))}
             />
           </Row>
@@ -205,80 +208,80 @@ export function SettingsPanel({
       </List>
       <AddCalendar onAdd={(name, url) => save((s) => ({ ...s, calendars: [...s.calendars, { name, url }] }))} />
 
-      <Heading>Preview the scene</Heading>
+      <Heading>{t.settings.preview}</Heading>
       <div className="flex gap-2">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
-          Weather
+          {t.settings.weather}
           <select
             value={preview.condition}
             onChange={(e) => onPreview({ ...preview, condition: e.target.value as Preview["condition"] })}
             className={inputClass}
           >
-            <option value="live">Live</option>
+            <option value="live">{t.settings.live}</option>
             {WEATHER_CONDITIONS.map((c) => (
               <option key={c} value={c}>
-                {CONDITION_LABEL[c]}
+                {t.weather[c]}
               </option>
             ))}
           </select>
         </label>
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
-          Time of day
+          {t.settings.timeOfDay}
           <select
             value={preview.phase}
             onChange={(e) => onPreview({ ...preview, phase: e.target.value as Preview["phase"] })}
             className={inputClass}
           >
-            <option value="live">Live</option>
+            <option value="live">{t.settings.live}</option>
             {DAY_PHASES.map((p) => (
               <option key={p} value={p}>
-                {PHASE_LABEL[p]}
+                {t.phases[p]}
               </option>
             ))}
           </select>
         </label>
       </div>
-      <Heading>Demo</Heading>
+      <Heading>{t.settings.demo}</Heading>
       <div className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
         <p className="m-0 font-bold" role="status">
-          Farm:{" "}
+          {t.settings.farm}:{" "}
           {preview.stage === null
-            ? "live"
+            ? t.settings.farmLive
             : preview.stage === 0
-              ? "empty farm"
-              : `stage ${preview.stage} of ${stages.length}, ${stages[preview.stage - 1]!.name.toLowerCase()}`}
+              ? t.settings.farmEmpty
+              : t.settings.farmStage(preview.stage, stages.length, t.scene.objects[stages[preview.stage - 1]!.id] ?? stages[preview.stage - 1]!.name)}
         </p>
         <div className="flex flex-wrap gap-2">
           <PillButton
             disabled={preview.stage === stages.length}
             onClick={() => onPreview({ ...preview, stage: preview.stage === null ? 0 : preview.stage + 1 })}
           >
-            {preview.stage === null ? "Start from empty" : "Next stage"}
+            {preview.stage === null ? t.settings.startEmpty : t.settings.nextStage}
           </PillButton>
           {preview.stage !== null && preview.stage > 0 ? (
-            <PillButton onClick={() => onPreview({ ...preview, stage: preview.stage! - 1 })}>Back</PillButton>
+            <PillButton onClick={() => onPreview({ ...preview, stage: preview.stage! - 1 })}>{t.common.back}</PillButton>
           ) : null}
         </div>
         <p className="m-0 mt-1 font-bold" role="status">
-          Frogs: {preview.frogs === null ? "live" : preview.frogs}
+          {t.settings.frogs}: {preview.frogs === null ? t.settings.farmLive : preview.frogs}
         </p>
         <div className="flex flex-wrap gap-2">
           <PillButton
             disabled={preview.frogs !== null && preview.frogs >= maxFrogs}
             onClick={() => onPreview({ ...preview, frogs: preview.frogs === null ? 1 : Math.min(maxFrogs, preview.frogs + 1) })}
           >
-            {preview.frogs === null ? "Start with 1 frog" : "Add a frog"}
+            {preview.frogs === null ? t.settings.startFrog : t.settings.addFrog}
           </PillButton>
           {preview.frogs !== null && preview.frogs > 0 ? (
-            <PillButton onClick={() => onPreview({ ...preview, frogs: preview.frogs! - 1 })}>Remove one</PillButton>
+            <PillButton onClick={() => onPreview({ ...preview, frogs: preview.frogs! - 1 })}>{t.settings.removeFrog}</PillButton>
           ) : null}
         </div>
         {preview.stage !== null || preview.frogs !== null ? (
-          <PillButton onClick={() => onPreview({ ...preview, stage: null, frogs: null })}>Back to live</PillButton>
+          <PillButton onClick={() => onPreview({ ...preview, stage: null, frogs: null })}>{t.settings.backToLive}</PillButton>
         ) : null}
       </div>
       <p className="m-0 text-sm font-semibold text-ink-soft">
-        Previews and the demo only change what you see now. Nothing is saved, and it all goes back to live when you reload.
+        {t.settings.previewNote}
       </p>
     </>
   );

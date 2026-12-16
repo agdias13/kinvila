@@ -6,21 +6,23 @@ import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker } from "./People.tsx";
 import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { useT, type Strings } from "../i18n/index.ts";
 
-function progressText(book: Book): string {
-  if (book.chaptersTotal) return `Chapter ${book.chapterCurrent} of ${book.chaptersTotal}`;
-  return book.chapterCurrent === 0 ? "Not started" : `${book.chapterCurrent} chapters read`;
+function progressText(book: Book, t: Strings): string {
+  if (book.chaptersTotal) return t.books.chapterOf(book.chapterCurrent, book.chaptersTotal);
+  return book.chapterCurrent === 0 ? t.books.notStarted : t.books.chaptersRead(book.chapterCurrent);
 }
 
 function Rate({ book, run }: { book: Book; run: Dashboard["run"] }) {
+  const t = useT();
   return (
-    <div className="flex items-center gap-1" role="group" aria-label={`Rate "${book.title}" to finish it`}>
+    <div className="flex items-center gap-1" role="group" aria-label={t.books.rateToFinish(book.title)}>
       {[1, 2, 3, 4, 5].map((rating) => (
         <button
           key={rating}
           type="button"
-          aria-label={`Finish with ${rating} ${rating === 1 ? "star" : "stars"}`}
-          title={`Finish with ${rating} ${rating === 1 ? "star" : "stars"}`}
+          aria-label={t.books.finishWith(rating)}
+          title={t.books.finishWith(rating)}
           onClick={() => run(() => api.finishBook(book.id, rating))}
           className="flex size-11 cursor-pointer items-center justify-center rounded-full text-sand-deep hover:text-gold [&_svg]:stroke-ink"
         >
@@ -32,6 +34,7 @@ function Rate({ book, run }: { book: Book; run: Dashboard["run"] }) {
 }
 
 function AddBook({ run }: { run: Dashboard["run"] }) {
+  const t = useT();
   const [title, setTitle] = useState("");
   const [chapters, setChapters] = useState("");
   const [owner, setOwner] = useState<string | undefined>(undefined);
@@ -54,17 +57,17 @@ function AddBook({ run }: { run: Dashboard["run"] }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
       <input
-        aria-label="Book title"
-        placeholder="Add a book"
+        aria-label={t.books.label}
+        placeholder={t.books.placeholder}
         value={title}
         maxLength={200}
         onChange={(e) => setTitle(e.target.value)}
         className={inputClass}
       />
-      <OwnerPicker label="Whose book" value={owner} onChange={setOwner} />
+      <OwnerPicker label={t.books.whose} value={owner} onChange={setOwner} />
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
-          Chapters (optional)
+          {t.books.chapters}
           <input
             type="number"
             min={1}
@@ -76,7 +79,7 @@ function AddBook({ run }: { run: Dashboard["run"] }) {
         </label>
         <PillButton type="submit" disabled={!ready}>
           <PlusIcon size={16} />
-          Add
+          {t.common.add}
         </PillButton>
       </div>
     </form>
@@ -84,30 +87,31 @@ function AddBook({ run }: { run: Dashboard["run"] }) {
 }
 
 export function BooksPanel({ state, run }: { state: DayState; run: Dashboard["run"] }) {
+  const t = useT();
   const reading = state.books.filter((b) => !b.finishedOn);
   const finished = state.books.filter((b) => b.finishedOn);
   return (
     <>
-      {reading.length === 0 ? <Empty>No book in progress.</Empty> : null}
+      {reading.length === 0 ? <Empty>{t.books.empty}</Empty> : null}
       <List>
         {reading.map((book) => {
           const allRead = book.chaptersTotal !== undefined && book.chapterCurrent >= book.chaptersTotal;
           return (
             <li key={book.id} className="flex flex-col gap-1 rounded-[14px] border-2 border-ink bg-sand px-3 py-2">
               <div className="flex items-center gap-2">
-                <RowText meta={progressText(book)}>{book.title}</RowText>
+                <RowText meta={progressText(book, t)}>{book.title}</RowText>
                 <OwnerBadge memberId={book.memberId} />
                 {allRead ? null : (
                   <PillButton onClick={() => run(() => api.readChapter(book.id))}>
                     <PlusIcon size={16} />
-                    Chapter
+                    {t.books.chapter}
                   </PillButton>
                 )}
-                <DeleteButton label={`Delete "${book.title}"`} onClick={() => run(() => api.deleteBook(book.id))} />
+                <DeleteButton label={t.common.remove(book.title)} onClick={() => run(() => api.deleteBook(book.id))} />
               </div>
               {allRead || book.chaptersTotal === undefined ? (
                 <div className="flex flex-wrap items-center gap-x-2">
-                  <span className="text-sm font-bold text-ink-soft">Finished? Rate it:</span>
+                  <span className="text-sm font-bold text-ink-soft">{t.books.finishedAsk}</span>
                   <Rate book={book} run={run} />
                 </div>
               ) : null}
@@ -117,21 +121,21 @@ export function BooksPanel({ state, run }: { state: DayState; run: Dashboard["ru
       </List>
       {finished.length > 0 ? (
         <>
-          <h3 className="m-0 text-sm font-extrabold tracking-wide text-ink-soft uppercase">Finished</h3>
+          <h3 className="m-0 text-sm font-extrabold tracking-wide text-ink-soft uppercase">{t.books.finished}</h3>
           <List>
             {finished.map((book) => (
               <Row key={book.id} done>
                 <RowText>{book.title}</RowText>
                 <span
                   className="flex shrink-0 text-gold [&_svg]:stroke-ink"
-                  aria-label={`${book.rating ?? 0} of 5 stars`}
+                  aria-label={t.books.rating(book.rating ?? 0)}
                   role="img"
                 >
                   {Array.from({ length: book.rating ?? 0 }, (_, i) => (
                     <StarIcon key={i} size={14} />
                   ))}
                 </span>
-                <DeleteButton label={`Delete "${book.title}"`} onClick={() => run(() => api.deleteBook(book.id))} />
+                <DeleteButton label={t.common.remove(book.title)} onClick={() => run(() => api.deleteBook(book.id))} />
               </Row>
             ))}
           </List>

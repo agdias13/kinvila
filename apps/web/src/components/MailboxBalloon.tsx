@@ -1,6 +1,7 @@
 import type { BirthdayOccurrence } from "@kinvila/core";
 import { whenText } from "./BirthdaysPanel.tsx";
 import { GiftIcon } from "./icons.tsx";
+import { useT } from "../i18n/index.ts";
 
 /** The birthday notice that floats above the mailbox. Opens the birthdays panel. The scene places it. */
 export function MailboxBalloon({
@@ -10,13 +11,14 @@ export function MailboxBalloon({
   birthdays: BirthdayOccurrence[];
   onOpen: () => void;
 }) {
+  const t = useT();
   const first = birthdays[0];
   const today = first?.daysAway === 0;
   const more = birthdays.length - 1;
   const label = first
     ? today
-      ? `${first.birthday.name}'s birthday today!`
-      : `${first.birthday.name} ${whenText(first)}`
+      ? t.birthdays.isToday(first.birthday.name)
+      : t.birthdays.coming(first.birthday.name, whenText(first, t))
     : null;
   const fill = today ? "bg-gold" : "bg-cream";
 
@@ -24,8 +26,8 @@ export function MailboxBalloon({
     <button
       type="button"
       onClick={onOpen}
-      aria-label={label ? `Birthdays: ${label}${more > 0 ? `, and ${more} more` : ""}` : "Birthdays"}
-      title="Birthdays"
+      aria-label={label ? t.birthdays.balloon(label, more) : t.panels.birthdays}
+      title={t.panels.birthdays}
       className="flex cursor-pointer flex-col items-center border-0 bg-transparent p-0 text-ink"
     >
       <span

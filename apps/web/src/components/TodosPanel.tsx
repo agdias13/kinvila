@@ -6,6 +6,7 @@ import { CheckIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
 import { AddLine, DeleteButton, Empty, Row, RowText } from "./ui.tsx";
+import { useT } from "../i18n/index.ts";
 
 export function Checkbox({ checked, label, onChange }: { checked: boolean; label: string; onChange: () => void }) {
   return (
@@ -26,11 +27,12 @@ export function Checkbox({ checked, label, onChange }: { checked: boolean; label
 
 /** `person` shows one person's todos (and the shared ones) and adds new ones for them. */
 export function TodosPanel({ state, run, person }: { state: DayState; run: Dashboard["run"]; person?: string | undefined }) {
+  const t = useT();
   const [owner, setOwner] = useState<string | undefined>(person);
   const todos = state.todos.filter((t) => showsFor(t, person));
   return (
     <>
-      {todos.length === 0 ? <Empty>Nothing on the list for today.</Empty> : null}
+      {todos.length === 0 ? <Empty>{t.todos.empty}</Empty> : null}
       <List>
         {todos.map((todo) => (
           <Row key={todo.id} done={todo.done}>
@@ -41,12 +43,12 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
             />
             <RowText done={todo.done}>{todo.text}</RowText>
             <OwnerBadge memberId={todo.memberId} />
-            <DeleteButton label={`Delete "${todo.text}"`} onClick={() => run(() => api.deleteTodo(todo.id))} />
+            <DeleteButton label={t.common.remove(todo.text)} onClick={() => run(() => api.deleteTodo(todo.id))} />
           </Row>
         ))}
       </List>
-      {person === undefined ? <OwnerPicker label="Whose todo" value={owner} onChange={setOwner} /> : null}
-      <AddLine label="New todo" placeholder="Add a todo for today" onAdd={(text) => run(() => api.addTodo(text, owner))} />
+      {person === undefined ? <OwnerPicker label={t.todos.whose} value={owner} onChange={setOwner} /> : null}
+      <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={(text) => run(() => api.addTodo(text, owner))} />
     </>
   );
 }

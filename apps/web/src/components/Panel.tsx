@@ -1,9 +1,11 @@
 import { useEffect, type ReactNode } from "react";
 import { CloseIcon } from "./icons.tsx";
 import { outlined } from "./ui.tsx";
+import { useT } from "../i18n/index.ts";
 
 /** The shell every panel opens in: beside the dock on wide screens, a bottom sheet on phones. */
 export function Panel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const t = useT();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -21,7 +23,7 @@ export function Panel({ title, onClose, children }: { title: string; onClose: ()
         <h2 className="m-0 text-xl font-extrabold">{title}</h2>
         <button
           type="button"
-          aria-label="Close panel"
+          aria-label={t.common.closePanel}
           onClick={onClose}
           className="flex size-11 cursor-pointer items-center justify-center rounded-full border-[3px] border-ink bg-cream hover:bg-sand"
         >

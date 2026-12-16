@@ -17,6 +17,7 @@ import {
 import type { CastMember, SceneArt } from "../scenes/farm.ts";
 import { Carp, ResidentsOf } from "./Residents.tsx";
 import { outlined } from "./ui.tsx";
+import { useT } from "../i18n/index.ts";
 
 /** Zoom is stored as "times the closest view that still fills the screen". */
 const ZOOM_MIN = 1;
@@ -221,6 +222,7 @@ export interface SceneViewProps {
  * device.
  */
 export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, ready, demo = false, mailbox, onPickMember, onLockedExit, onUnlocked, children }: SceneViewProps) {
+  const t = useT();
   const viewport = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const camera = useRef<Camera>({ x: scene.width * 0.47, y: scene.height * 0.52, zoom: readZoom() });
@@ -414,7 +416,7 @@ export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, read
       ref={viewport}
       tabIndex={0}
       role="application"
-      aria-label={`${scene.name}. Drag or use the arrow keys to look around, plus and minus to zoom.`}
+      aria-label={t.scene.label(t.scene.names[scene.id] ?? scene.name)}
       className="absolute inset-0 cursor-grab touch-none overflow-hidden outline-offset-[-3px] select-none"
     >
       <div ref={world} className="absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: scene.width, height: scene.height }}>
@@ -499,8 +501,8 @@ export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, read
             key={exit.id}
             type="button"
             onClick={onLockedExit}
-            aria-label="Another place, not open yet"
-            title="Another place, not open yet"
+            aria-label={t.scene.lockedExit}
+            title={t.scene.lockedExit}
             className={`absolute flex size-12 cursor-pointer items-center justify-center rounded-full bg-cream text-ink ${outlined}`}
             style={{ left: exit.x, top: exit.y, zIndex: 5000, transform: "translate(-50%, -50%) scale(var(--unscale, 1))" }}
           >
@@ -523,12 +525,12 @@ export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, read
       <div className="absolute top-3 right-3 flex flex-col gap-2 md:top-5 md:right-5">
         {(
           [
-            ["Zoom in", 1.25, "M12 5v14M5 12h14"],
-            ["Zoom out", 1 / 1.25, "M5 12h14"],
+            [t.scene.zoomIn, 1.25, "M12 5v14M5 12h14"],
+            [t.scene.zoomOut, 1 / 1.25, "M5 12h14"],
           ] as const
         ).map(([label, factor, path]) => (
           <button
-            key={label}
+            key={path}
             type="button"
             aria-label={label}
             title={label}

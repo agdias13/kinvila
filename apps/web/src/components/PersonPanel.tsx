@@ -5,6 +5,7 @@ import { Face } from "./People.tsx";
 import { RemindersPanel } from "./RemindersPanel.tsx";
 import { RoutinesPanel } from "./RoutinesPanel.tsx";
 import { TodosPanel } from "./TodosPanel.tsx";
+import { useT } from "../i18n/index.ts";
 
 function Heading({ children }: { children: string }) {
   return <h3 className="m-0 mt-1 text-sm font-extrabold tracking-wide text-ink-soft uppercase">{children}</h3>;
@@ -12,6 +13,7 @@ function Heading({ children }: { children: string }) {
 
 /** One person's day: their energy and stars, and everything that is theirs or shared by everyone. */
 export function PersonPanel({ member, state, run }: { member: Member; state: DayState; run: Dashboard["run"] }) {
+  const t = useT();
   const status = state.people.find((p) => p.memberId === member.id);
   return (
     <>
@@ -21,7 +23,7 @@ export function PersonPanel({ member, state, run }: { member: Member; state: Day
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div
               role="progressbar"
-              aria-label={`${member.name}'s energy`}
+              aria-label={t.person.energyOf(member.name)}
               aria-valuemin={0}
               aria-valuemax={state.energyMax}
               aria-valuenow={status.energy}
@@ -30,26 +32,26 @@ export function PersonPanel({ member, state, run }: { member: Member; state: Day
               <div className="h-full bg-leaf transition-[width] duration-500" style={{ width: `${(status.energy / state.energyMax) * 100}%` }} />
             </div>
             <span className="flex items-center gap-1 text-sm font-extrabold">
-              Energy {status.energy} of {state.energyMax}
+              {t.status.energyOf(status.energy, state.energyMax)}
               <span className="ml-auto flex items-center gap-1">
                 <span className="text-gold [&_svg]:stroke-ink">
                   <StarIcon />
                 </span>
-                {status.stars} {status.stars === 1 ? "star" : "stars"}
+                {t.common.stars(status.stars)}
               </span>
             </span>
           </div>
         ) : (
-          <span className="font-bold text-ink-soft">{member.kind === "pet" ? "Keeps the family company." : "Does not earn stars."}</span>
+          <span className="font-bold text-ink-soft">{member.kind === "pet" ? t.person.pet : t.person.doesNotEarn}</span>
         )}
       </div>
       {member.kind === "pet" ? null : (
         <>
-          <Heading>Todos</Heading>
+          <Heading>{t.panels.todos}</Heading>
           <TodosPanel state={state} run={run} person={member.id} />
-          <Heading>Reminders</Heading>
+          <Heading>{t.panels.reminders}</Heading>
           <RemindersPanel state={state} run={run} person={member.id} />
-          <Heading>Routines</Heading>
+          <Heading>{t.panels.routines}</Heading>
           <RoutinesPanel state={state} run={run} person={member.id} />
         </>
       )}

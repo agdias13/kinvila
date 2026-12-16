@@ -107,6 +107,14 @@ frogs sit, the exits, and how many stars unlock each object.
   When something appears where a character is standing, they step aside.
 - **Exits** to other scenes are shown locked until more scenes exist.
 
+## Languages
+
+The dashboard speaks English and Brazilian Portuguese. It starts in the
+browser's language and can be changed in Settings; the choice is remembered on
+each device. Every text lives in `apps/web/src/i18n/`: `en.ts` is the
+reference, and another language is a file with the same shape, listed in
+`index.ts`. Messages that come from the server are still in English.
+
 ## Calendars and weather
 
 Both are set up in the dashboard's Settings panel.

@@ -8,6 +8,7 @@ import type {
   TemperatureUnit,
   Weather,
 } from "@kinvila/core";
+import { strings } from "./i18n/index.ts";
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -19,11 +20,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
         : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
     });
   } catch {
-    throw new Error("Can't reach the Kinvila server. Is it running?");
+    throw new Error(strings().errors.unreachable);
   }
   if (response.status === 204) return undefined as T;
   const data = (await response.json().catch(() => null)) as { error?: string } | null;
-  if (!response.ok) throw new Error(data?.error ?? `The server answered with an error (${response.status})`);
+  if (!response.ok) throw new Error(data?.error ?? strings().errors.server(response.status));
   return data as T;
 }
 

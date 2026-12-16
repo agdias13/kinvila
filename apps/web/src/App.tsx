@@ -28,33 +28,23 @@ import { TodosPanel } from "./components/TodosPanel.tsx";
 import { outlined, RoundButton } from "./components/ui.tsx";
 import { farm, farmArt, type CastMember } from "./scenes/farm.ts";
 import { drawingOf, usePaintedSheets } from "./characters.ts";
+import { applyLanguage, startingLanguage, StringsContext, type Language } from "./i18n/index.ts";
 import { useDashboard } from "./useDashboard.ts";
 import { useLive, useNow } from "./useLive.ts";
 
 type PanelId = "todos" | "reminders" | "routines" | "books" | "birthdays" | "events" | "family" | "person" | "settings";
 
 /** `phoneOnly` buttons stand in for something wide screens show right on the scene. */
-const DOCK: { id: PanelId; label: string; icon: ReactNode; phoneOnly?: boolean }[] = [
-  { id: "events", label: "Events", icon: <CalendarIcon />, phoneOnly: true },
-  { id: "todos", label: "Todos", icon: <TodoIcon /> },
-  { id: "reminders", label: "Reminders", icon: <BellIcon /> },
-  { id: "routines", label: "Routines", icon: <RepeatIcon /> },
-  { id: "books", label: "Books", icon: <BookIcon /> },
-  { id: "family", label: "Family", icon: <PeopleIcon /> },
-  { id: "settings", label: "Settings", icon: <SettingsIcon /> },
+type DockId = Exclude<PanelId, "person" | "birthdays">;
+const DOCK: { id: DockId; icon: ReactNode; phoneOnly?: boolean }[] = [
+  { id: "events", icon: <CalendarIcon />, phoneOnly: true },
+  { id: "todos", icon: <TodoIcon /> },
+  { id: "reminders", icon: <BellIcon /> },
+  { id: "routines", icon: <RepeatIcon /> },
+  { id: "books", icon: <BookIcon /> },
+  { id: "family", icon: <PeopleIcon /> },
+  { id: "settings", icon: <SettingsIcon /> },
 ];
-
-const TITLES: Record<PanelId, string> = {
-  todos: "Todos",
-  reminders: "Reminders",
-  routines: "Routines",
-  books: "Books",
-  birthdays: "Birthdays",
-  events: "Events",
-  family: "Family",
-  person: "",
-  settings: "Settings",
-};
 
 const loadEvents = () => api.events(UPCOMING_DAYS);
 const loadWeather = () => api.weather();
@@ -78,6 +68,21 @@ function previewFromAddress(): Preview {
 }
 
 export function App() {
+  const [language, setLanguage] = useState<Language>(startingLanguage);
+  // The browser's language is only a starting point; a choice made in Settings is remembered.
+  const chosen = useRef(false);
+  const t = applyLanguage(language, chosen.current);
+  const speech = useMemo(
+    () => ({
+      t,
+      language,
+      setLanguage: (next: Language) => {
+        chosen.current = true;
+        setLanguage(next);
+      },
+    }),
+    [t, language],
+  );
   const { state, error, run, dismissError } = useDashboard();
   const [open, setOpen] = useState<PanelId | null>(null);
   const close = useCallback(() => setOpen(null), []);
@@ -146,6 +151,7 @@ export function App() {
   };
 
   return (
+    <StringsContext.Provider value={speech}>
     <PeopleContext.Provider value={people}>
     <main className="relative h-full w-full overflow-hidden">
       <h1 className="sr-only">Kinvila</h1>
@@ -168,8 +174,8 @@ export function App() {
             />
           ) : null
         }
-        onLockedExit={() => setNotice("More places are on the way. This path opens once the farm is complete.")}
-        onUnlocked={(objects) => setNotice(`New on the farm: ${objects.map((o) => o.name).join(", ")}!`)}
+        onLockedExit={() => setNotice(t.notices.lockedExit)}
+        onUnlocked={(objects) => setNotice(t.notices.newOnFarm(objects.map((o) => t.scene.objects[o.id] ?? o.name)))}
       >
         <Atmosphere condition={condition} phase={phase} />
       </SceneView>
@@ -178,13 +184,13 @@ export function App() {
       {hasCalendars && events.value ? <EventsCard data={events.value} corner={scene.eventsCorner} /> : null}
 
       <nav
-        aria-label="Panels"
+        aria-label={t.panels.nav}
         className="absolute right-0 bottom-5 left-0 flex justify-center gap-1.5 md:gap-3 md:top-1/2 md:right-auto md:bottom-auto md:left-5 md:-translate-y-1/2 md:flex-col"
       >
         {DOCK.map((item) => (
           <span key={item.id} className={item.phoneOnly ? "md:hidden" : undefined}>
             <RoundButton
-              label={item.label}
+              label={t.panels[item.id]}
               active={open === item.id}
               onClick={() => setOpen(open === item.id ? null : item.id)}
             >
@@ -195,7 +201,7 @@ export function App() {
       </nav>
 
       {state && open ? (
-        <Panel title={open === "person" ? (person?.name ?? "") : TITLES[open]} onClose={close}>
+        <Panel title={open === "person" ? (person?.name ?? "") : t.panels[open]} onClose={close}>
           {open === "family" ? <FamilyPanel state={state} run={run} /> : null}
           {open === "person" && person ? <PersonPanel key={person.id} member={person} state={state} run={run} /> : null}
           {open === "todos" ? <TodosPanel state={state} run={run} /> : null}
@@ -234,7 +240,7 @@ export function App() {
           <span className="flex-1">{error}</span>
           <button
             type="button"
-            aria-label="Dismiss"
+            aria-label={t.common.dismiss}
             onClick={dismissError}
             className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-sand"
           >
@@ -244,5 +250,6 @@ export function App() {
       ) : null}
     </main>
     </PeopleContext.Provider>
+    </StringsContext.Provider>
   );
 }

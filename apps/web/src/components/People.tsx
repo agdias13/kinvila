@@ -1,6 +1,7 @@
 import { createContext, useContext, type CSSProperties } from "react";
 import type { Member } from "@kinvila/core";
 import { drawingOf, type CharacterSheet } from "../characters.ts";
+import { useT } from "../i18n/index.ts";
 
 /** The family and each member's repainted sheet, for anything that draws a face. */
 export const PeopleContext = createContext<{ members: Member[]; sheets: Record<string, string> }>({ members: [], sheets: {} });
@@ -39,13 +40,14 @@ export function Face({ member, size = 32 }: { member: Member; size?: number }) {
 
 /** A small face next to something that belongs to one person. Shared things show nothing. */
 export function OwnerBadge({ memberId }: { memberId?: string | undefined }) {
+  const t = useT();
   const { members } = usePeople();
   const member = members.find((m) => m.id === memberId);
   if (!member) return null;
   return (
     <span title={member.name} className="shrink-0">
       <Face member={member} size={30} />
-      <span className="sr-only">{member.name}'s</span>
+      <span className="sr-only">{t.common.belongsTo(member.name)}</span>
     </span>
   );
 }
@@ -59,13 +61,12 @@ export function OwnerPicker({
   label,
   value,
   onChange,
-  everyone = "Everyone",
 }: {
   label: string;
   value: string | undefined;
   onChange: (memberId: string | undefined) => void;
-  everyone?: string;
 }) {
+  const t = useT();
   const { people } = usePeople();
   if (people.length === 0) return null;
   const choice = (selected: boolean) =>
@@ -75,7 +76,7 @@ export function OwnerPicker({
   return (
     <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-2">
       <button type="button" role="radio" aria-checked={value === undefined} onClick={() => onChange(undefined)} className={`${choice(value === undefined)} pl-3`}>
-        {everyone}
+        {t.common.everyone}
       </button>
       {people.map((member) => (
         <button key={member.id} type="button" role="radio" aria-checked={value === member.id} onClick={() => onChange(member.id)} className={choice(value === member.id)}>

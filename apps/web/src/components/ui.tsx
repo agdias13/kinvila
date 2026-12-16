@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { PlusIcon, TrashIcon } from "./icons.tsx";
+import { useT } from "../i18n/index.ts";
 
 export const outlined = "border-[3px] border-ink shadow-[0_3px_0_var(--color-ink)]";
 
@@ -104,6 +105,7 @@ export function AddLine({
   placeholder: string;
   onAdd: (text: string) => Promise<boolean>;
 }) {
+  const t = useT();
   const [text, setText] = useState("");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -123,7 +125,7 @@ export function AddLine({
       />
       <PillButton type="submit" disabled={!text.trim()}>
         <PlusIcon size={16} />
-        Add
+        {t.common.add}
       </PillButton>
     </form>
   );
