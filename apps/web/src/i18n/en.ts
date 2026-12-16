@@ -46,6 +46,23 @@ export const en = {
   errors: {
     unreachable: "Can't reach the Kinvila server. Is it running?",
     server: (status: number) => `The server answered with an error (${status})`,
+    /** One text for each error code the server can send. `p` holds its details, such as a name. */
+    codes: {
+      invalid_json: () => "The request was not understood.",
+      invalid_input: (p) => (p.field ? `Something is wrong with "${p.field}".` : "Something in the request is not valid."),
+      not_found: () => "That item no longer exists. It may have been removed on another device.",
+      duplicate_member: () => "Two family members ended up with the same id.",
+      calendar_needs_address: (p) => `"${p.name}" needs a calendar address.`,
+      calendar_invalid_address: (p) => `"${p.name}" does not have a valid web address.`,
+      weather_unreachable: () => "The weather service could not be reached.",
+      places_unreachable: () => "The place search could not be reached.",
+      reminder_not_due: () => "This reminder is not due yet.",
+      routine_already_punched: () => "This routine is already punched today.",
+      routine_nothing_to_undo: () => "There is no punch from today to undo.",
+      book_finished: () => "This book is already finished.",
+      book_all_read: () => "All chapters are already read. Finish the book with a rating.",
+      server_error: () => "Something went wrong on the server.",
+    } as Record<string, (p: Record<string, string>) => string>,
   },
 
   scene: {

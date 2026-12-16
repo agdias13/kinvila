@@ -135,10 +135,33 @@ function publicSettings(settings: Settings): PublicSettings {
   };
 }
 
+/**
+ * What can go wrong with a request. The dashboard shows its own text for each
+ * code, in the family's language; the message is for people reading the API.
+ */
+export type ErrorCode =
+  | "invalid_json"
+  | "invalid_input"
+  | "not_found"
+  | "duplicate_member"
+  | "calendar_needs_address"
+  | "calendar_invalid_address"
+  | "weather_unreachable"
+  | "places_unreachable"
+  | "reminder_not_due"
+  | "routine_already_punched"
+  | "routine_nothing_to_undo"
+  | "book_finished"
+  | "book_all_read"
+  | "server_error";
+
 class HttpError extends Error {
   constructor(
     readonly status: 400 | 404 | 502,
+    readonly code: ErrorCode,
     message: string,
+    /** Details the dashboard can put in its own text, such as a name. */
+    readonly params: Record<string, string> = {},
   ) {
     super(message);
   }
@@ -149,19 +172,19 @@ async function body<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
   try {
     raw = await c.req.json();
   } catch {
-    throw new HttpError(400, "The request body must be JSON");
+    throw new HttpError(400, "invalid_json", "The request body must be JSON");
   }
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const where = issue?.path.length ? `${issue.path.join(".")}: ` : "";
-    throw new HttpError(400, `${where}${issue?.message ?? "Invalid request"}`);
+    throw new HttpError(400, "invalid_input", `${where}${issue?.message ?? "Invalid request"}`, { field: issue?.path.join(".") ?? "" });
   }
   return parsed.data;
 }
 
 function found<T>(item: T | undefined, what: string): T {
-  if (item === undefined) throw new HttpError(404, `${what} not found`);
+  if (item === undefined) throw new HttpError(404, "not_found", `${what} not found`, { what: what.toLowerCase() });
   return item;
 }
 
@@ -216,9 +239,9 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
   }
 
   app.onError((error, c) => {
-    if (error instanceof HttpError) return c.json({ error: error.message }, error.status);
+    if (error instanceof HttpError) return c.json({ error: error.message, code: error.code, params: error.params }, error.status);
     console.error(error);
-    return c.json({ error: "Something went wrong on the server" }, 500);
+    return c.json({ error: "Something went wrong on the server", code: "server_error" satisfies ErrorCode, params: {} }, 500);
   });
 
   app.get("/api/health", (c) => c.json({ ok: true, name: "kinvila" }));
@@ -256,8 +279,8 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     const saved: CalendarSource[] = input.calendars.map((calendar) => {
       const existing = current.calendars.find((x) => x.id === calendar.id);
       const url = calendar.url ?? existing?.url;
-      if (!url) throw new HttpError(400, `"${calendar.name}" needs a calendar address`);
-      if (!feedUrl(url)) throw new HttpError(400, `"${calendar.name}" does not have a valid web address`);
+      if (!url) throw new HttpError(400, "calendar_needs_address", `"${calendar.name}" needs a calendar address`, { name: calendar.name });
+      if (!feedUrl(url)) throw new HttpError(400, "calendar_invalid_address", `"${calendar.name}" does not have a valid web address`, { name: calendar.name });
       return { id: existing?.id ?? randomUUID(), name: calendar.name, url };
     });
     const settings: Settings = {
@@ -285,7 +308,7 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     try {
       return c.json({ weather: await weather.current(settings.location, settings.temperatureUnit) });
     } catch {
-      throw new HttpError(502, "The weather service could not be reached");
+      throw new HttpError(502, "weather_unreachable", "The weather service could not be reached");
     }
   });
   app.get("/api/places", async (c) => {
@@ -294,7 +317,7 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     try {
       return c.json(await weather.searchPlaces(query.slice(0, 100)));
     } catch {
-      throw new HttpError(502, "The place search could not be reached");
+      throw new HttpError(502, "places_unreachable", "The place search could not be reached");
     }
   });
 
@@ -303,7 +326,7 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
   app.put("/api/members", async (c) => {
     const members = await body(c, schemas.members);
     if (new Set(members.map((m) => m.id)).size !== members.length) {
-      throw new HttpError(400, "Two members have the same id");
+      throw new HttpError(400, "duplicate_member", "Two members have the same id");
     }
     await store.saveMembers(members);
     // Someone who starts earning stars begins where the farm already is.
@@ -357,7 +380,7 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
       (await store.getReminders()).find((r) => r.id === c.req.param("id")),
       "Reminder",
     );
-    if (!isDue(reminder, day)) throw new HttpError(400, "This reminder is not due yet");
+    if (!isDue(reminder, day)) throw new HttpError(400, "reminder_not_due", "This reminder is not due yet");
     const next = completeReminder(reminder, day);
     if (next) await store.saveReminder(next);
     else await store.deleteReminder(reminder.id);
@@ -389,7 +412,7 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
       (await store.getRoutines()).find((r) => r.id === c.req.param("id")),
       "Routine",
     );
-    if (punchedToday(current, day)) throw new HttpError(400, "This routine is already punched today");
+    if (punchedToday(current, day)) throw new HttpError(400, "routine_already_punched", "This routine is already punched today");
     const { routine, completedCard } = punch(current, day);
     await store.saveRoutine(routine);
     if (completedCard) {
@@ -406,7 +429,7 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
       "Routine",
     );
     const routine = unpunch(current, day);
-    if (!routine) throw new HttpError(400, "There is no punch from today to undo");
+    if (!routine) throw new HttpError(400, "routine_nothing_to_undo", "There is no punch from today to undo");
     await store.saveRoutine(routine);
     return c.json({ routine: withToday(routine, day), ...(await energyToday(day)) });
   });
@@ -441,9 +464,9 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
       (await store.getBooks()).find((b) => b.id === c.req.param("id")),
       "Book",
     );
-    if (current.finishedOn) throw new HttpError(400, "This book is already finished");
+    if (current.finishedOn) throw new HttpError(400, "book_finished", "This book is already finished");
     if (current.chaptersTotal !== undefined && current.chapterCurrent >= current.chaptersTotal) {
-      throw new HttpError(400, "All chapters are already read; finish the book with a rating");
+      throw new HttpError(400, "book_all_read", "All chapters are already read; finish the book with a rating");
     }
     const book: Book = { ...current, chapterCurrent: current.chapterCurrent + 1 };
     await store.saveBook(book);

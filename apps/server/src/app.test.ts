@@ -228,7 +228,9 @@ describe("API", () => {
 
     const bad = await send("POST", "/api/todos", { text: "   " });
     expect(bad.status).toBe(400);
-    expect(((await bad.json()) as any).error).toMatch(/text/);
+    expect(await bad.json()).toMatchObject({ code: "invalid_input", params: { field: "text" } });
+    const missing = await send("POST", "/api/routines/nope/punch");
+    expect(await missing.json()).toMatchObject({ code: "not_found", params: { what: "routine" } });
     expect((await send("POST", "/api/todos")).status).toBe(400);
     expect((await send("POST", "/api/routines/nope/punch")).status).toBe(404);
     expect((await send("DELETE", "/api/todos/nope")).status).toBe(204);

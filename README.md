@@ -113,7 +113,7 @@ The dashboard speaks English and Brazilian Portuguese. It starts in the
 browser's language and can be changed in Settings; the choice is remembered on
 each device. Every text lives in `apps/web/src/i18n/`: `en.ts` is the
 reference, and another language is a file with the same shape, listed in
-`index.ts`. Messages that come from the server are still in English.
+`index.ts`. The server names each error with a code, and the texts for those codes live in the same files.
 
 ## Calendars and weather
 

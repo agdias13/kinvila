@@ -23,8 +23,12 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new Error(strings().errors.unreachable);
   }
   if (response.status === 204) return undefined as T;
-  const data = (await response.json().catch(() => null)) as { error?: string } | null;
-  if (!response.ok) throw new Error(data?.error ?? strings().errors.server(response.status));
+  const data = (await response.json().catch(() => null)) as { error?: string; code?: string; params?: Record<string, string> } | null;
+  if (!response.ok) {
+    // The server names what went wrong with a code; the text comes from the language files.
+    const known = data?.code ? strings().errors.codes[data.code] : undefined;
+    throw new Error(known ? known(data?.params ?? {}) : (data?.error ?? strings().errors.server(response.status)));
+  }
   return data as T;
 }
 
