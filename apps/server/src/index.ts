@@ -18,7 +18,8 @@ const timeZone = process.env.KINVILA_TZ || undefined;
 const webDir = process.env.KINVILA_WEB_DIR ?? fileURLToPath(new URL("../../web/dist", import.meta.url));
 
 const store = await FileStore.open(dataDir);
-const app = createApp({ store, timeZone });
+const allowedHosts = (process.env.KINVILA_ALLOWED_HOSTS ?? "").split(",");
+const app = createApp({ store, timeZone, allowedHosts });
 const dashboard = await hasDashboard(webDir);
 if (dashboard) serveDashboard(app, webDir);
 

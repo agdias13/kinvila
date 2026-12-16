@@ -291,3 +291,61 @@ describe("energy and stars per person", () => {
   });
 });
 });
+
+describe("who the API answers", () => {
+  const todoFrom = (headers: Record<string, string>, url = "/api/todos") =>
+    app.request(url, { method: "POST", body: JSON.stringify({ text: "Buy milk" }), headers });
+
+  it("refuses changes sent from another website, even ones a browser sends without asking first", async () => {
+    const res = await todoFrom({ "content-type": "text/plain", origin: "https://evil.example" });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "cross_site_request" });
+    expect((await state()).todos).toEqual([]);
+
+    expect((await todoFrom({ "content-type": "application/json", origin: "http://localhost" })).status).toBe(201);
+    // Scripts and other programs send no origin; they reach the API like before.
+    expect((await todoFrom({ "content-type": "application/json" })).status).toBe(201);
+  });
+
+  it("answers this computer, IP addresses and chosen names, and refuses any other name", async () => {
+    const res = await app.request("http://attacker.example/api/members");
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "host_not_allowed", params: { host: "attacker.example" } });
+    expect((await app.request("http://192.168.1.20:8787/api/members")).status).toBe(200);
+    expect((await app.request("http://[::1]:8787/api/members")).status).toBe(200);
+    expect((await app.request("http://family-pc:8787/api/members")).status).toBe(403);
+
+    const named = createApp({ store: await FileStore.open(dir), allowedHosts: ["Family-PC"] });
+    expect((await named.request("http://family-pc:8787/api/members")).status).toBe(200);
+  });
+
+  it("refuses request bodies over the size limit", async () => {
+    const res = await send("POST", "/api/todos", { text: "x".repeat(2_000_000) });
+    expect(res.status).toBe(413);
+    expect(await res.json()).toMatchObject({ code: "too_large" });
+  });
+});
+
+describe("taps that arrive together", () => {
+  const together = (count: number, method: string, path: (i: number) => string, json?: unknown) =>
+    Promise.all(Array.from({ length: count }, (_, i) => send(method, path(i), json)));
+
+  it("completes a reminder once", async () => {
+    const reminder = await post("/api/reminders", { text: "Water plants" });
+    const answers = await together(3, "POST", () => `/api/reminders/${reminder.id}/complete`);
+    expect(answers.map((r) => r.status).sort()).toEqual([200, 404, 404]);
+    expect((await state()).progress.tasksDone).toBe(1);
+  });
+
+  it("does not read more chapters than a book has", async () => {
+    const book = await post("/api/books", { title: "Short book", chaptersTotal: 1 });
+    const answers = await together(3, "POST", () => `/api/books/${book.id}/chapter`);
+    expect(answers.map((r) => r.status).sort()).toEqual([200, 400, 400]);
+  });
+
+  it("counts every todo marked done", async () => {
+    const todos = await Promise.all(Array.from({ length: 5 }, (_, i) => post("/api/todos", { text: `t${i}` })));
+    await together(5, "PATCH", (i) => `/api/todos/${todos[i].id}`, { done: true });
+    expect((await state()).progress.tasksDone).toBe(5);
+  });
+});

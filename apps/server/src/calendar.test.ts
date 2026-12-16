@@ -78,4 +78,18 @@ describe("CalendarReader", () => {
     expect(stale.failed).toEqual([]);
     expect(stale.events).toHaveLength(4);
   });
+
+  it("gives up on a feed larger than the limit without reading the rest", async () => {
+    let sent = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent++;
+        controller.enqueue(new TextEncoder().encode("BEGIN:VCALENDAR\n".padEnd(1_000_000, "x")));
+      },
+    });
+    const reader = new CalendarReader((async () => new Response(endless)) as typeof fetch, () => new Date("2026-12-15T18:00:00Z"));
+    const result = await reader.events([{ id: "1", name: "Huge", url: "https://example.com/huge.ics" }], LA, 10);
+    expect(result.failed).toEqual(["Huge"]);
+    expect(sent).toBeLessThan(25);
+  });
 });

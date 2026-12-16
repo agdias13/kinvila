@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { isIP } from "node:net";
 import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import {
   activityFor,
@@ -47,7 +49,19 @@ export interface AppOptions {
   now?: () => Date;
   /** How the server reaches calendars and the weather service; replaced in tests. */
   fetch?: typeof fetch;
+  /**
+   * Names, besides `localhost` and IP addresses, that the dashboard may be
+   * opened at, such as "kinvila.local". Any other name is refused, so a web
+   * page cannot reach this server by pointing its own name at it.
+   */
+  allowedHosts?: string[];
 }
+
+/** The largest request body the API reads. */
+const BODY_MAX_BYTES = 1_000_000;
+
+/** Requests that only wait on other websites and change nothing, so they need not wait their turn. */
+const OUTSIDE_READS = new Set(["/api/events", "/api/weather", "/api/places"]);
 
 /** How many days of events the dashboard can ask for. */
 const EVENT_DAYS_DEFAULT = 10;
@@ -153,11 +167,14 @@ export type ErrorCode =
   | "routine_nothing_to_undo"
   | "book_finished"
   | "book_all_read"
+  | "host_not_allowed"
+  | "cross_site_request"
+  | "too_large"
   | "server_error";
 
 class HttpError extends Error {
   constructor(
-    readonly status: 400 | 404 | 502,
+    readonly status: 400 | 403 | 404 | 413 | 502,
     readonly code: ErrorCode,
     message: string,
     /** Details the dashboard can put in its own text, such as a name. */
@@ -201,7 +218,13 @@ function withToday(routine: Routine, day: IsoDate) {
   };
 }
 
-export function createApp({ store, timeZone, now = () => new Date(), fetch: fetcher = fetch }: AppOptions) {
+/** Whether a host name is one this server answers to: this computer, an IP address, or a name the family chose. */
+function hostAllowed(hostname: string, allowedHosts: string[]): boolean {
+  const name = hostname.toLowerCase().replace(/^\[(.*)\]$/, "$1");
+  return name === "localhost" || name.endsWith(".localhost") || isIP(name) !== 0 || allowedHosts.includes(name);
+}
+
+export function createApp({ store, timeZone, now = () => new Date(), fetch: fetcher = fetch, allowedHosts = [] }: AppOptions) {
   const app = new Hono();
   const calendars = new CalendarReader(fetcher, now);
   const weather = new WeatherReader(fetcher, now);
@@ -242,6 +265,48 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     if (error instanceof HttpError) return c.json({ error: error.message, code: error.code, params: error.params }, error.status);
     console.error(error);
     return c.json({ error: "Something went wrong on the server", code: "server_error" satisfies ErrorCode, params: {} }, 500);
+  });
+
+  const knownHosts = allowedHosts.map((h) => h.trim().toLowerCase()).filter(Boolean);
+
+  /**
+   * The API has no login, so it only answers requests the family's own
+   * dashboard could have made: addressed to a host it knows, and, when a
+   * browser says which page sent them, sent from that same address.
+   */
+  app.use("/api/*", async (c, next) => {
+    const url = new URL(c.req.url);
+    if (!hostAllowed(url.hostname, knownHosts)) {
+      throw new HttpError(403, "host_not_allowed", `This server does not answer to "${url.hostname}"; add it to KINVILA_ALLOWED_HOSTS`, { host: url.hostname });
+    }
+    const origin = c.req.header("origin");
+    if (origin !== undefined && !["GET", "HEAD", "OPTIONS"].includes(c.req.method) && URL.parse(origin)?.host !== url.host) {
+      throw new HttpError(403, "cross_site_request", "Changes can only come from the dashboard itself");
+    }
+    await next();
+  });
+
+  app.use(
+    "/api/*",
+    bodyLimit({
+      maxSize: BODY_MAX_BYTES,
+      onError: () => {
+        throw new HttpError(413, "too_large", "The request is too large");
+      },
+    }),
+  );
+
+  /**
+   * Handlers read the data, check it, then write it back. Taking requests one
+   * at a time keeps a double tap from passing the same check twice, or one
+   * write from undoing another.
+   */
+  let turn: Promise<unknown> = Promise.resolve();
+  app.use("/api/*", async (c, next) => {
+    if (c.req.method === "GET" && OUTSIDE_READS.has(c.req.path)) return next();
+    const mine = turn.then(() => next());
+    turn = mine.catch(() => undefined);
+    await mine;
   });
 
   app.get("/api/health", (c) => c.json({ ok: true, name: "kinvila" }));

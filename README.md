@@ -62,12 +62,16 @@ Kinvila works without any setup. To change something, copy `.env.example` to
 | `HOST` | Who can reach it: `127.0.0.1` is this computer only | `127.0.0.1` |
 | `KINVILA_DATA_DIR` | Where the family's data is kept | `./data` (inside `apps/server`) |
 | `KINVILA_TZ` | The family's timezone, such as `America/Sao_Paulo` | the computer's |
+| `KINVILA_ALLOWED_HOSTS` | Names other devices open Kinvila at, such as `family-pc,kinvila.local` | none |
 
 ### Opening it from other devices
 
 To use Kinvila from a phone, a tablet or another computer at home, set
 `HOST=0.0.0.0` in `.env`, start it again, and browse to
-`http://<this computer's IP address>:8787` from the other device.
+`http://<this computer's IP address>:8787` from the other device. To use the
+computer's name instead, such as `http://family-pc:8787`, also add that name to
+`KINVILA_ALLOWED_HOSTS`. Kinvila refuses names it does not know, so that a web
+page cannot reach it by pointing its own name at your computer.
 
 Kinvila has **no login yet**: anyone who can reach that address can see and
 change everything. Only do this on a home network you trust, and do not open

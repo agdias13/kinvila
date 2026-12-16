@@ -7,6 +7,24 @@ type Fetch = typeof fetch;
 /** How long a downloaded calendar is reused before asking again. */
 const CACHE_MS = 5 * 60_000;
 
+/** The largest calendar feed the server downloads; far more than years of a busy family's events. */
+const FEED_MAX_BYTES = 20_000_000;
+
+/** A response's text, refusing to read past `max` bytes. */
+async function textUpTo(response: Response, max: number): Promise<string> {
+  if (Number(response.headers.get("content-length")) > max) throw new Error("too large");
+  if (!response.body) return "";
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for await (const chunk of response.body) {
+    size += chunk.byteLength;
+    if (size > max) throw new Error("too large");
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 interface IcalTime {
   isDate: boolean;
   toJSDate(): Date;
@@ -124,7 +142,7 @@ export class CalendarReader {
       if (!url) throw new Error("not a web address");
       const response = await this.fetcher(url, { signal: AbortSignal.timeout(15_000) });
       if (!response.ok) throw new Error(`status ${response.status}`);
-      const ics = await response.text();
+      const ics = await textUpTo(response, FEED_MAX_BYTES);
       if (!ics.includes("BEGIN:VCALENDAR")) throw new Error("not a calendar");
       this.cache.set(source.url, { at: nowMs, ics });
       return ics;

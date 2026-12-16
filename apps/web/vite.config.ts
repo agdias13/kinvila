@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    proxy: { "/api": "http://localhost:8787" },
+    // Keeps the address the browser used, which the API checks against where a change came from.
+    proxy: { "/api": { target: "http://localhost:8787", changeOrigin: false } },
   },
 });
