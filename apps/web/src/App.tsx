@@ -6,6 +6,7 @@ import {
   TASKS_PER_FROG,
   WEATHER_CONDITIONS,
   type DayPhase,
+  type Member,
   type WeatherCondition,
 } from "@kinvila/core";
 import { api, pace, watchChanges } from "./api.ts";
@@ -75,10 +76,15 @@ export interface ExtraPanel {
 
 /**
  * For whoever wraps the dashboard to add to it: `settingsExtra` is drawn at
- * the end of the Settings panel, and each of `extraPanels` gets its own
- * button on the dock, before the family's.
+ * the end of the Settings panel, each of `extraPanels` gets its own button
+ * on the dock, before the family's, and `memberExtra` is drawn under each
+ * member in the family panel.
  */
-export function App({ settingsExtra, extraPanels = [] }: { settingsExtra?: ReactNode; extraPanels?: ExtraPanel[] } = {}) {
+export function App({
+  settingsExtra,
+  extraPanels = [],
+  memberExtra,
+}: { settingsExtra?: ReactNode; extraPanels?: ExtraPanel[]; memberExtra?: (member: Member) => ReactNode } = {}) {
   const [language, setLanguage] = useState<Language>(startingLanguage);
   // The browser's language is only a starting point; a choice made in Settings is remembered.
   const chosen = useRef(false);
@@ -272,7 +278,7 @@ export function App({ settingsExtra, extraPanels = [] }: { settingsExtra?: React
 
       {state && open ? (
         <Panel title={open === "person" ? (person?.name ?? "") : t.panels[open]} onClose={close}>
-          {open === "family" ? <FamilyPanel state={state} run={run} /> : null}
+          {open === "family" ? <FamilyPanel state={state} run={run} memberExtra={memberExtra} /> : null}
           {open === "person" && person ? <PersonPanel key={person.id} member={person} state={state} run={run} /> : null}
           {open === "todos" ? <TodosPanel state={state} run={run} /> : null}
           {open === "reminders" ? <RemindersPanel state={state} run={run} /> : null}

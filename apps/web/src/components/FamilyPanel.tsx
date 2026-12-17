@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, Fragment, type ReactNode } from "react";
 import type { DayState, Member } from "@kinvila/core";
 import { api } from "../api.ts";
 import { DEFAULT_LOOK, HAIR_COLORS, PEOPLE, PETS, SKIN_TONES, usePaintedSheets, type Look } from "../characters.ts";
@@ -115,7 +115,16 @@ function MemberForm({ draft, onChange, onSave, onCancel }: { draft: Draft; onCha
 }
 
 /** Who lives on the farm: the family adds its people and pets here, and can change them any time. */
-export function FamilyPanel({ state, run }: { state: DayState; run: Dashboard["run"] }) {
+export function FamilyPanel({
+  state,
+  run,
+  memberExtra,
+}: {
+  state: DayState;
+  run: Dashboard["run"];
+  /** Drawn under each member, for whoever wraps the dashboard to say more about them. */
+  memberExtra?: ((member: Member) => ReactNode) | undefined;
+}) {
   const t = useT();
   const [draft, setDraft] = useState<Draft | null>(null);
   const members = state.members;
@@ -140,12 +149,16 @@ export function FamilyPanel({ state, run }: { state: DayState; run: Dashboard["r
       <List>
         {members.map((member) =>
           draft?.id === member.id ? null : (
-            <Row key={member.id}>
-              <Face member={member} size={40} />
-              <RowText meta={member.kind === "pet" ? t.family.pet : member.earnsStars ? t.family.earns : t.family.doesNotEarn}>{member.name}</RowText>
-              <PillButton onClick={() => setDraft(draftOf(member))}>{t.common.edit}</PillButton>
-              <DeleteButton label={t.family.remove(member.name)} onClick={() => run(() => api.saveMembers(members.filter((m) => m.id !== member.id)))} />
-            </Row>
+            <Fragment key={member.id}>
+              <Row>
+                <Face member={member} size={40} />
+                <RowText meta={member.kind === "pet" ? t.family.pet : member.earnsStars ? t.family.earns : t.family.doesNotEarn}>{member.name}</RowText>
+                <PillButton onClick={() => setDraft(draftOf(member))}>{t.common.edit}</PillButton>
+                <DeleteButton label={t.family.remove(member.name)} onClick={() => run(() => api.saveMembers(members.filter((m) => m.id !== member.id)))} />
+              </Row>
+              {/* Tucked under the row it belongs to; takes no room when there is nothing to say. */}
+              {memberExtra ? <li className="-mt-1 pl-4 empty:hidden">{memberExtra(member)}</li> : null}
+            </Fragment>
           ),
         )}
       </List>
