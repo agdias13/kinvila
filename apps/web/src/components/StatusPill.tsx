@@ -95,11 +95,12 @@ export function StatusPill({
               if (!member) return null;
               const label = t.status.person(member.name, person.energy, state.energyMax, person.stars);
               return (
-                <li key={member.id}>
-                  <button type="button" aria-label={label} title={label} onClick={() => onPickPerson(member.id)} className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full pr-1 hover:bg-sand">
+                // Each person takes an equal share of the card, so a small family's bars reach its edge.
+                <li key={member.id} className="min-w-[5.75rem] flex-1">
+                  <button type="button" aria-label={label} title={label} onClick={() => onPickPerson(member.id)} className="flex min-h-11 w-full cursor-pointer items-center gap-1.5 rounded-full pr-1 hover:bg-sand">
                     <Face member={member} size={34} />
-                    <span className="flex flex-col gap-0.5">
-                      <span className="h-2.5 w-12 overflow-hidden rounded-full border-2 border-ink bg-sand-deep">
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="h-2.5 w-full min-w-12 overflow-hidden rounded-full border-2 border-ink bg-sand-deep">
                         <span className="block h-full bg-leaf transition-[width] duration-500" style={{ width: `${(person.energy / state.energyMax) * 100}%` }} />
                       </span>
                       <span className="flex items-center gap-0.5 text-xs leading-none font-extrabold">
