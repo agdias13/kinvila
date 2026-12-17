@@ -11,16 +11,14 @@ import {
 import { api, pace, watchChanges } from "./api.ts";
 import { Atmosphere } from "./components/Atmosphere.tsx";
 import { BirthdaysPanel } from "./components/BirthdaysPanel.tsx";
-import { BooksPanel } from "./components/BooksPanel.tsx";
 import { EventsCard, EventsPanel, UPCOMING_DAYS } from "./components/Events.tsx";
 import { FamilyPanel } from "./components/FamilyPanel.tsx";
-import { BellIcon, BookIcon, CalendarIcon, CloseIcon, PeopleIcon, SettingsIcon, RepeatIcon, TodoIcon } from "./components/icons.tsx";
+import { BellIcon, CalendarIcon, CloseIcon, PeopleIcon, SettingsIcon, TodoIcon } from "./components/icons.tsx";
 import { MailboxBalloon } from "./components/MailboxBalloon.tsx";
 import { Panel } from "./components/Panel.tsx";
 import { PeopleContext } from "./components/People.tsx";
 import { PersonPanel } from "./components/PersonPanel.tsx";
 import { RemindersPanel } from "./components/RemindersPanel.tsx";
-import { RoutinesPanel } from "./components/RoutinesPanel.tsx";
 import { SceneView } from "./components/SceneView.tsx";
 import { SettingsPanel, type Preview } from "./components/SettingsPanel.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
@@ -32,7 +30,8 @@ import { applyLanguage, startingLanguage, StringsContext, type Language } from "
 import { useDashboard } from "./useDashboard.ts";
 import { useLive, useNow } from "./useLive.ts";
 
-type PanelId = "todos" | "reminders" | "routines" | "books" | "birthdays" | "events" | "family" | "person" | "settings";
+// Routines and books always belong to one person, so they live on that person's card, not on the dock.
+type PanelId = "todos" | "reminders" | "birthdays" | "events" | "family" | "person" | "settings";
 
 /** `phoneOnly` buttons stand in for something wide screens show right on the scene. */
 type DockId = Exclude<PanelId, "person" | "birthdays">;
@@ -40,8 +39,6 @@ const DOCK: { id: DockId; icon: ReactNode; phoneOnly?: boolean }[] = [
   { id: "events", icon: <CalendarIcon />, phoneOnly: true },
   { id: "todos", icon: <TodoIcon /> },
   { id: "reminders", icon: <BellIcon /> },
-  { id: "routines", icon: <RepeatIcon /> },
-  { id: "books", icon: <BookIcon /> },
   { id: "family", icon: <PeopleIcon /> },
   { id: "settings", icon: <SettingsIcon /> },
 ];
@@ -215,10 +212,10 @@ export function App({ settingsExtra, extraPanels = [] }: { settingsExtra?: React
         aria-label={t.panels.nav}
         className="absolute right-0 bottom-4 left-0 flex justify-center md:top-1/2 md:right-auto md:bottom-auto md:left-5 md:-translate-y-1/2"
       >
-        {/* On a phone the dock is one row. With added panels it gets tighter, and slides sideways if it still does not fit. */}
+        {/* On a phone the dock is one row. With many added panels it gets tighter, and slides sideways if it still does not fit. */}
         <div
           className={`flex max-w-full overflow-x-auto px-1 pb-1 md:flex-col md:gap-3 md:overflow-visible md:p-0 ${
-            extraPanels.length > 0 ? "gap-1 max-md:[&_button]:size-11" : "gap-1.5"
+            DOCK.length + extraPanels.length > 7 ? "gap-1 max-md:[&_button]:size-11" : "gap-1.5"
           }`}
         >
         {DOCK.map((item) => (
@@ -261,8 +258,6 @@ export function App({ settingsExtra, extraPanels = [] }: { settingsExtra?: React
           {open === "person" && person ? <PersonPanel key={person.id} member={person} state={state} run={run} /> : null}
           {open === "todos" ? <TodosPanel state={state} run={run} /> : null}
           {open === "reminders" ? <RemindersPanel state={state} run={run} /> : null}
-          {open === "routines" ? <RoutinesPanel state={state} run={run} /> : null}
-          {open === "books" ? <BooksPanel state={state} run={run} /> : null}
           {open === "birthdays" ? <BirthdaysPanel state={state} run={run} /> : null}
           {open === "events" ? <EventsPanel data={events.value} hasCalendars={hasCalendars} /> : null}
           {open === "settings" ? (

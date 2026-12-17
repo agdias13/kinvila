@@ -115,6 +115,7 @@ export const pt: Strings = {
     whose: "De quem é a tarefa",
     label: "Nova tarefa",
     placeholder: "Adicionar uma tarefa para hoje",
+    addOne: "Adicionar tarefa",
   },
 
   reminders: {
@@ -122,6 +123,7 @@ export const pt: Strings = {
     whose: "De quem é o lembrete",
     label: "Novo lembrete",
     placeholder: "Adicionar um lembrete",
+    addOne: "Adicionar lembrete",
     effort: "Esforço",
     efforts: { easy: "Fácil", medium: "Médio", hard: "Difícil" },
     when: "Quando",
@@ -140,6 +142,7 @@ export const pt: Strings = {
     whose: "De quem é a rotina",
     label: "Nova rotina",
     placeholder: "Adicionar uma rotina",
+    addOne: "Adicionar rotina",
     holes: (min, max) => `Furos no cartão (${min} a ${max})`,
     punched: (done, total) => `${done} de ${total}`,
     holesPunched: (done, total) => `${done} de ${total} furos feitos`,
@@ -155,6 +158,7 @@ export const pt: Strings = {
     whose: "De quem é o livro",
     label: "Título do livro",
     placeholder: "Adicionar um livro",
+    addOne: "Adicionar livro",
     chapters: "Capítulos (opcional)",
     chapter: "Capítulo",
     chapterOf: (current, total) => `Capítulo ${current} de ${total}`,
@@ -163,7 +167,8 @@ export const pt: Strings = {
     rateToFinish: (title) => `Dê uma nota a "${title}" para terminar`,
     finishWith: (n) => `Terminar com ${plural(n, "estrela", "estrelas")}`,
     finishedAsk: "Terminou? Dê uma nota:",
-    finished: "Terminados",
+    finishedCount: (n) => `Terminados (${n})`,
+    finishedOn: (date) => `Terminado em ${date}`,
     rating: (n) => `${n} de 5 estrelas`,
   },
 

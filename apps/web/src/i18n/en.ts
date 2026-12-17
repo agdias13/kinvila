@@ -119,6 +119,7 @@ export const en = {
     whose: "Whose todo",
     label: "New todo",
     placeholder: "Add a todo for today",
+    addOne: "Add a todo",
   },
 
   reminders: {
@@ -126,6 +127,7 @@ export const en = {
     whose: "Whose reminder",
     label: "New reminder",
     placeholder: "Add a reminder",
+    addOne: "Add a reminder",
     effort: "Effort",
     efforts: { easy: "Easy", medium: "Medium", hard: "Hard" },
     when: "When",
@@ -144,6 +146,7 @@ export const en = {
     whose: "Whose routine",
     label: "New routine",
     placeholder: "Add a routine",
+    addOne: "Add a routine",
     holes: (min: number, max: number) => `Holes on the card (${min} to ${max})`,
     punched: (done: number, total: number) => `${done} of ${total}`,
     holesPunched: (done: number, total: number) => `${done} of ${total} holes punched`,
@@ -159,6 +162,7 @@ export const en = {
     whose: "Whose book",
     label: "Book title",
     placeholder: "Add a book",
+    addOne: "Add a book",
     chapters: "Chapters (optional)",
     chapter: "Chapter",
     chapterOf: (current: number, total: number) => `Chapter ${current} of ${total}`,
@@ -167,7 +171,8 @@ export const en = {
     rateToFinish: (title: string) => `Rate "${title}" to finish it`,
     finishWith: (n: number) => `Finish with ${plural(n, "star", "stars")}`,
     finishedAsk: "Finished? Rate it:",
-    finished: "Finished",
+    finishedCount: (n: number) => `Finished (${n})`,
+    finishedOn: (date: string) => `Finished on ${date}`,
     rating: (n: number) => `${n} of 5 stars`,
   },
 

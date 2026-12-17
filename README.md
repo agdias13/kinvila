@@ -126,7 +126,8 @@ frogs sit, the exits, and how many stars unlock each object.
 - **The family:** the Family panel adds people and pets. A person picks a
   character, a skin tone and a hair color; pets only keep the family company.
   Todos and reminders can belong to one person or to everyone; routines and
-  books always belong to one person. Tapping a character, or a face at the top, shows that person's day.
+  books always belong to one person, so they are kept on that person's card.
+  Tapping a character, or a face at the top, opens it: their todos, reminders, routines and books.
 - **Energy and stars:** each person who takes part has an energy bar. What is
   theirs fills their bar, and what belongs to everyone fills every bar. A
   full bar earns that person a star for the day; a full routine card earns

@@ -5,7 +5,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { CheckIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
-import { AddLine, DeleteButton, Empty, Row, RowText } from "./ui.tsx";
+import { AddLine, AddMore, DeleteButton, Empty, Row, RowText } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
 export function Checkbox({ checked, label, onChange }: { checked: boolean; label: string; onChange: () => void }) {
@@ -47,8 +47,17 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
           </Row>
         ))}
       </List>
-      {person === undefined ? <OwnerPicker label={t.todos.whose} value={owner} onChange={setOwner} /> : null}
-      <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={(text) => run(() => api.addTodo(text, owner))} />
+      {person === undefined ? (
+        <>
+          <OwnerPicker label={t.todos.whose} value={owner} onChange={setOwner} />
+          <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={(text) => run(() => api.addTodo(text, owner))} />
+        </>
+      ) : (
+        // On a person's card the list comes first; adding waits behind a button.
+        <AddMore label={t.todos.addOne}>
+          <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={(text) => run(() => api.addTodo(text, owner))} />
+        </AddMore>
+      )}
     </>
   );
 }

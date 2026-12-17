@@ -131,6 +131,25 @@ export function AddLine({
   );
 }
 
+/** A form that waits behind a button, for places where adding is not the main thing. */
+export function AddMore({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-11 cursor-pointer items-center justify-center gap-1 self-start rounded-full border-2 border-ink/40 px-4 text-sm font-extrabold text-ink-soft hover:border-ink hover:text-ink aria-expanded:border-ink aria-expanded:bg-gold aria-expanded:text-ink"
+      >
+        <PlusIcon size={16} />
+        {label}
+      </button>
+      {open ? children : null}
+    </>
+  );
+}
+
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="m-0 rounded-[14px] border-2 border-dashed border-ink/50 px-3 py-4 text-center font-bold text-ink-soft">{children}</p>;
 }

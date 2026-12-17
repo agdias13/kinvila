@@ -1,6 +1,7 @@
 import type { DayState, Member } from "@kinvila/core";
 import type { Dashboard } from "../useDashboard.ts";
 import { StarIcon } from "./icons.tsx";
+import { BooksPanel } from "./BooksPanel.tsx";
 import { Face } from "./People.tsx";
 import { RemindersPanel } from "./RemindersPanel.tsx";
 import { RoutinesPanel } from "./RoutinesPanel.tsx";
@@ -53,6 +54,8 @@ export function PersonPanel({ member, state, run }: { member: Member; state: Day
           <RemindersPanel state={state} run={run} person={member.id} />
           <Heading>{t.panels.routines}</Heading>
           <RoutinesPanel state={state} run={run} person={member.id} />
+          <Heading>{t.panels.books}</Heading>
+          <BooksPanel state={state} run={run} person={member.id} />
         </>
       )}
     </>

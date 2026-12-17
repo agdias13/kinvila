@@ -5,7 +5,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
-import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { AddMore, DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
 const EFFORTS: Effort[] = ["easy", "medium", "hard"];
@@ -123,7 +123,13 @@ export function RemindersPanel({ state, run, person }: { state: DayState; run: D
           </Row>
         ))}
       </List>
-      <AddReminder run={run} person={person} />
+      {person === undefined ? (
+        <AddReminder run={run} />
+      ) : (
+        <AddMore label={t.reminders.addOne}>
+          <AddReminder run={run} person={person} />
+        </AddMore>
+      )}
     </>
   );
 }

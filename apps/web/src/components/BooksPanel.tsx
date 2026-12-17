@@ -4,8 +4,8 @@ import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { OwnerBadge, OwnerPicker, useSingleOwner } from "./People.tsx";
-import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { OwnerBadge, OwnerPicker, showsFor, useSingleOwner } from "./People.tsx";
+import { AddMore, DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
 import { useT, type Strings } from "../i18n/index.ts";
 
 function progressText(book: Book, t: Strings): string {
@@ -33,12 +33,12 @@ function Rate({ book, run }: { book: Book; run: Dashboard["run"] }) {
   );
 }
 
-function AddBook({ run }: { run: Dashboard["run"] }) {
+function AddBook({ run, person }: { run: Dashboard["run"]; person?: string | undefined }) {
   const t = useT();
   const [title, setTitle] = useState("");
   const [chapters, setChapters] = useState("");
   // A book is read by one person, so it always has an owner.
-  const [owner, setOwner] = useSingleOwner();
+  const [owner, setOwner] = useSingleOwner(person);
   const total = Number(chapters);
   const validTotal = chapters === "" || (Number.isInteger(total) && total >= 1);
   const ready = title.trim() !== "" && validTotal;
@@ -65,7 +65,7 @@ function AddBook({ run }: { run: Dashboard["run"] }) {
         onChange={(e) => setTitle(e.target.value)}
         className={inputClass}
       />
-      <OwnerPicker label={t.books.whose} value={owner} onChange={setOwner} everyone={false} />
+      {person === undefined ? <OwnerPicker label={t.books.whose} value={owner} onChange={setOwner} everyone={false} /> : null}
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
           {t.books.chapters}
@@ -87,10 +87,19 @@ function AddBook({ run }: { run: Dashboard["run"] }) {
   );
 }
 
-export function BooksPanel({ state, run }: { state: DayState; run: Dashboard["run"] }) {
+/** The day a book was finished, as the reader would say it. */
+function finishedDay(day: string, t: Strings): string {
+  return new Intl.DateTimeFormat(t.locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+}
+
+/** `person` shows one person's books and adds new ones for them. */
+export function BooksPanel({ state, run, person }: { state: DayState; run: Dashboard["run"]; person?: string | undefined }) {
   const t = useT();
-  const reading = state.books.filter((b) => !b.finishedOn);
-  const finished = state.books.filter((b) => b.finishedOn);
+  const books = state.books.filter((b) => showsFor(b, person));
+  const reading = books.filter((b) => !b.finishedOn);
+  // The latest read comes first; the shelf of finished books only grows, so it stays folded until asked for.
+  const finished = books.filter((b) => b.finishedOn).sort((a, b) => (b.finishedOn ?? "").localeCompare(a.finishedOn ?? ""));
+  const [showFinished, setShowFinished] = useState(false);
   return (
     <>
       {reading.length === 0 ? <Empty>{t.books.empty}</Empty> : null}
@@ -101,7 +110,7 @@ export function BooksPanel({ state, run }: { state: DayState; run: Dashboard["ru
             <li key={book.id} className="flex flex-col gap-1 rounded-[14px] border-2 border-ink bg-sand px-3 py-2">
               <div className="flex items-center gap-2">
                 <RowText meta={progressText(book, t)}>{book.title}</RowText>
-                <OwnerBadge memberId={book.memberId} />
+                {person === undefined ? <OwnerBadge memberId={book.memberId} /> : null}
                 {allRead ? null : (
                   <PillButton onClick={() => run(() => api.readChapter(book.id))}>
                     <PlusIcon size={16} />
@@ -120,13 +129,28 @@ export function BooksPanel({ state, run }: { state: DayState; run: Dashboard["ru
           );
         })}
       </List>
+      {person === undefined ? (
+        <AddBook run={run} />
+      ) : (
+        <AddMore label={t.books.addOne}>
+          <AddBook run={run} person={person} />
+        </AddMore>
+      )}
       {finished.length > 0 ? (
         <>
-          <h3 className="m-0 text-sm font-extrabold tracking-wide text-ink-soft uppercase">{t.books.finished}</h3>
+          <button
+            type="button"
+            aria-expanded={showFinished}
+            onClick={() => setShowFinished(!showFinished)}
+            className="min-h-11 cursor-pointer self-start text-sm font-extrabold tracking-wide text-ink-soft uppercase underline decoration-2 underline-offset-2 hover:text-ink"
+          >
+            {t.books.finishedCount(finished.length)}
+          </button>
+          {showFinished ? (
           <List>
             {finished.map((book) => (
               <Row key={book.id} done>
-                <RowText>{book.title}</RowText>
+                <RowText meta={book.finishedOn ? t.books.finishedOn(finishedDay(book.finishedOn, t)) : undefined}>{book.title}</RowText>
                 <span
                   className="flex shrink-0 text-gold [&_svg]:stroke-ink"
                   aria-label={t.books.rating(book.rating ?? 0)}
@@ -140,9 +164,9 @@ export function BooksPanel({ state, run }: { state: DayState; run: Dashboard["ru
               </Row>
             ))}
           </List>
+          ) : null}
         </>
       ) : null}
-      <AddBook run={run} />
     </>
   );
 }

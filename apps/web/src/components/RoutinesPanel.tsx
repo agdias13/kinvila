@@ -11,7 +11,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor, useSingleOwner } from "./People.tsx";
-import { DeleteButton, Empty, inputClass, PillButton } from "./ui.tsx";
+import { AddMore, DeleteButton, Empty, inputClass, PillButton } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
 type RoutineCard = DayState["routines"][number];
@@ -127,7 +127,13 @@ export function RoutinesPanel({ state, run, person }: { state: DayState; run: Da
           <PunchCard key={routine.id} routine={routine} run={run} />
         ))}
       </List>
-      <AddRoutine run={run} person={person} />
+      {person === undefined ? (
+        <AddRoutine run={run} />
+      ) : (
+        <AddMore label={t.routines.addOne}>
+          <AddRoutine run={run} person={person} />
+        </AddMore>
+      )}
     </>
   );
 }
