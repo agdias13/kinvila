@@ -16,7 +16,7 @@ const PHASE_TINT: Record<DayPhase, { color: string; opacity: number }> = {
 const WEATHER_LOOK: Record<WeatherCondition, { color: string; opacity: number; saturate: number }> = {
   clear: { color: "rgb(255, 255, 255)", opacity: 0, saturate: 1 },
   "partly-cloudy": { color: "rgb(214, 220, 228)", opacity: 0.16, saturate: 0.92 },
-  cloudy: { color: "rgb(150, 162, 180)", opacity: 0.5, saturate: 0.55 },
+  cloudy: { color: "rgb(186, 194, 206)", opacity: 0.36, saturate: 0.7 },
   fog: { color: "rgb(190, 198, 206)", opacity: 0.28, saturate: 0.45 },
   drizzle: { color: "rgb(140, 158, 182)", opacity: 0.46, saturate: 0.6 },
   rain: { color: "rgb(110, 132, 168)", opacity: 0.6, saturate: 0.55 },
