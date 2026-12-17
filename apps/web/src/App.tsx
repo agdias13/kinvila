@@ -8,7 +8,7 @@ import {
   type DayPhase,
   type WeatherCondition,
 } from "@kinvila/core";
-import { api } from "./api.ts";
+import { api, pace } from "./api.ts";
 import { Atmosphere } from "./components/Atmosphere.tsx";
 import { BirthdaysPanel } from "./components/BirthdaysPanel.tsx";
 import { BooksPanel } from "./components/BooksPanel.tsx";
@@ -97,9 +97,9 @@ export function App({ settingsExtra }: { settingsExtra?: ReactNode } = {}) {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const events = useLive(loadEvents, 5 * 60_000);
-  const weather = useLive(loadWeather, 15 * 60_000);
-  const settings = useLive(loadSettings, 30 * 60_000);
+  const events = useLive(loadEvents, pace().events);
+  const weather = useLive(loadWeather, pace().weather);
+  const settings = useLive(loadSettings, pace().settings);
   const [preview, setPreview] = useState(previewFromAddress);
   // The family walks around the farm, each member in the colors they chose.
   const members = state?.members;

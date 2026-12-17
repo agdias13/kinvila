@@ -10,16 +10,45 @@ import type {
 } from "@kinvila/core";
 import { strings } from "./i18n/index.ts";
 
-/** Where the API lives and what every request must carry. The defaults suit a server that also serves this page. */
-let connection: { base: string; headers: () => Promise<Record<string, string>> } = { base: "", headers: async () => ({}) };
+/**
+ * How often the dashboard asks the server for news, in milliseconds. The day
+ * is reloaded every `day` while things are changing, and less and less often,
+ * down to every `quietDay`, while nothing does. Nothing is asked at all while
+ * the page is hidden.
+ */
+export interface Pace {
+  day: number;
+  quietDay: number;
+  events: number;
+  weather: number;
+  settings: number;
+}
+
+/** Where the API lives, what every request must carry, and how often to ask. The defaults suit a server that also serves this page. */
+let connection: { base: string; headers: () => Promise<Record<string, string>>; pace: Pace } = {
+  base: "",
+  headers: async () => ({}),
+  // A server in the same house answers for free, so the day is simply reloaded every minute.
+  pace: { day: 60_000, quietDay: 60_000, events: 5 * 60_000, weather: 15 * 60_000, settings: 30 * 60_000 },
+};
+
+/** How often to ask the server for news. */
+export function pace(): Pace {
+  return connection.pace;
+}
 
 /**
  * Points the dashboard at an API somewhere else, such as a hosted one behind
  * a login: `base` goes before every path, and `headers` is asked for the
- * login details before each request.
+ * login details before each request. Where every request costs something,
+ * `pace` can slow the asking down.
  */
-export function configureApi(next: Partial<typeof connection>): void {
-  connection = { ...connection, ...next };
+export function configureApi(next: { base?: string; headers?: () => Promise<Record<string, string>>; pace?: Partial<Pace> }): void {
+  connection = {
+    base: next.base ?? connection.base,
+    headers: next.headers ?? connection.headers,
+    pace: { ...connection.pace, ...next.pace },
+  };
 }
 
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
