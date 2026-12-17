@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   dayPhase,
   DAY_PHASES,
@@ -67,8 +67,20 @@ function previewFromAddress(): Preview {
   };
 }
 
-/** `settingsExtra` is drawn at the end of the Settings panel, for whoever wraps the dashboard to add to it. */
-export function App({ settingsExtra }: { settingsExtra?: ReactNode } = {}) {
+/** A panel added by whoever wraps the dashboard: a button on the dock, and what it opens. */
+export interface ExtraPanel {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  content: ReactNode;
+}
+
+/**
+ * For whoever wraps the dashboard to add to it: `settingsExtra` is drawn at
+ * the end of the Settings panel, and each of `extraPanels` gets its own
+ * button on the dock, before the family's.
+ */
+export function App({ settingsExtra, extraPanels = [] }: { settingsExtra?: ReactNode; extraPanels?: ExtraPanel[] } = {}) {
   const [language, setLanguage] = useState<Language>(startingLanguage);
   // The browser's language is only a starting point; a choice made in Settings is remembered.
   const chosen = useRef(false);
@@ -86,7 +98,14 @@ export function App({ settingsExtra }: { settingsExtra?: ReactNode } = {}) {
   );
   const { state, error, run, dismissError } = useDashboard();
   const [open, setOpen] = useState<PanelId | null>(null);
-  const close = useCallback(() => setOpen(null), []);
+  // An added panel is open on its own, apart from the dashboard's.
+  const [extraOpen, setExtraOpen] = useState<string | null>(null);
+  const extra = extraPanels.find((panel) => panel.id === extraOpen);
+  const close = useCallback(() => (setOpen(null), setExtraOpen(null)), []);
+  // One panel at a time: opening one of the dashboard's closes an added one.
+  useEffect(() => {
+    if (open) setExtraOpen(null);
+  }, [open]);
   const scene = farm;
 
   // A short message about the scene, such as a newly unlocked object.
@@ -194,20 +213,47 @@ export function App({ settingsExtra }: { settingsExtra?: ReactNode } = {}) {
 
       <nav
         aria-label={t.panels.nav}
-        className="absolute right-0 bottom-5 left-0 flex justify-center gap-1.5 md:gap-3 md:top-1/2 md:right-auto md:bottom-auto md:left-5 md:-translate-y-1/2 md:flex-col"
+        className="absolute right-0 bottom-4 left-0 flex justify-center md:top-1/2 md:right-auto md:bottom-auto md:left-5 md:-translate-y-1/2"
       >
+        {/* On a phone the dock is one row. With added panels it gets tighter, and slides sideways if it still does not fit. */}
+        <div
+          className={`flex max-w-full overflow-x-auto px-1 pb-1 md:flex-col md:gap-3 md:overflow-visible md:p-0 ${
+            extraPanels.length > 0 ? "gap-1 max-md:[&_button]:size-11" : "gap-1.5"
+          }`}
+        >
         {DOCK.map((item) => (
-          <span key={item.id} className={item.phoneOnly ? "md:hidden" : undefined}>
-            <RoundButton
-              label={t.panels[item.id]}
-              active={open === item.id}
-              onClick={() => setOpen(open === item.id ? null : item.id)}
-            >
-              {item.icon}
-            </RoundButton>
-          </span>
+          <Fragment key={item.id}>
+            {item.id === "family"
+              ? extraPanels.map((panel) => (
+                  <RoundButton
+                    key={panel.id}
+                    label={panel.label}
+                    active={extra?.id === panel.id}
+                    onClick={() => (setOpen(null), setExtraOpen(extra?.id === panel.id ? null : panel.id))}
+                  >
+                    {panel.icon}
+                  </RoundButton>
+                ))
+              : null}
+            <span className={item.phoneOnly ? "md:hidden" : undefined}>
+              <RoundButton
+                label={t.panels[item.id]}
+                active={open === item.id}
+                onClick={() => setOpen(open === item.id ? null : item.id)}
+              >
+                {item.icon}
+              </RoundButton>
+            </span>
+          </Fragment>
         ))}
+        </div>
       </nav>
+
+      {extra && !open ? (
+        <Panel title={extra.label} onClose={close}>
+          {extra.content}
+        </Panel>
+      ) : null}
 
       {state && open ? (
         <Panel title={open === "person" ? (person?.name ?? "") : t.panels[open]} onClose={close}>
