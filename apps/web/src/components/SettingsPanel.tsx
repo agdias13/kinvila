@@ -135,6 +135,7 @@ export function SettingsPanel({
   stages,
   maxFrogs,
   extra,
+  known = null,
 }: {
   run: Dashboard["run"];
   preview: Preview;
@@ -145,9 +146,12 @@ export function SettingsPanel({
   maxFrogs: number;
   /** Drawn after everything else. */
   extra?: ReactNode;
+  /** The settings as the dashboard last read them, so the panel opens showing them instead of waiting. */
+  known?: PublicSettings | null;
 }) {
   const { t, language, setLanguage } = useContext(StringsContext);
-  const [settings, setSettings] = useState<PublicSettings | null>(null);
+  const [settings, setSettings] = useState<PublicSettings | null>(known);
+  // Asked again all the same: another screen may have changed them since.
   useEffect(() => {
     api.settings().then(setSettings, () => undefined);
   }, []);

@@ -269,6 +269,7 @@ export function App({ settingsExtra, extraPanels = [] }: { settingsExtra?: React
               stages={stages}
               maxFrogs={maxFrogs}
               extra={settingsExtra}
+              known={settings.value}
             />
           ) : null}
         </Panel>
