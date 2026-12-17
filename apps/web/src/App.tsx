@@ -8,7 +8,7 @@ import {
   type DayPhase,
   type WeatherCondition,
 } from "@kinvila/core";
-import { api, pace } from "./api.ts";
+import { api, pace, watchChanges } from "./api.ts";
 import { Atmosphere } from "./components/Atmosphere.tsx";
 import { BirthdaysPanel } from "./components/BirthdaysPanel.tsx";
 import { BooksPanel } from "./components/BooksPanel.tsx";
@@ -100,6 +100,14 @@ export function App({ settingsExtra }: { settingsExtra?: ReactNode } = {}) {
   const events = useLive(loadEvents, pace().events);
   const weather = useLive(loadWeather, pace().weather);
   const settings = useLive(loadSettings, pace().settings);
+  // When someone changes the settings on another screen, this one follows: the city, the calendars and what comes from them.
+  const followSettings = useRef<() => void>(() => undefined);
+  followSettings.current = () => {
+    settings.refresh();
+    events.refresh();
+    weather.refresh();
+  };
+  useEffect(() => watchChanges((what) => what === "settings" && followSettings.current()), []);
   const [preview, setPreview] = useState(previewFromAddress);
   // The family walks around the farm, each member in the colors they chose.
   const members = state?.members;

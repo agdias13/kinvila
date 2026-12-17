@@ -24,10 +24,19 @@ export interface Pace {
   settings: number;
 }
 
+/**
+ * A way to be told the moment something changes on the server, instead of
+ * finding out at the next look. It is given a function to call on every
+ * change, with "settings" when it was the settings that changed, and returns
+ * how to stop.
+ */
+export type Watch = (onChange: (what?: "settings") => void) => () => void;
+
 /** Where the API lives, what every request must carry, and how often to ask. The defaults suit a server that also serves this page. */
-let connection: { base: string; headers: () => Promise<Record<string, string>>; pace: Pace } = {
+let connection: { base: string; headers: () => Promise<Record<string, string>>; pace: Pace; watch: Watch | null } = {
   base: "",
   headers: async () => ({}),
+  watch: null,
   // A server in the same house answers for free, so the day is simply reloaded every minute.
   pace: { day: 60_000, quietDay: 60_000, events: 5 * 60_000, weather: 15 * 60_000, settings: 30 * 60_000 },
 };
@@ -38,16 +47,42 @@ export function pace(): Pace {
 }
 
 /**
+ * Calls `onChange` whenever the server says something changed, if it can say
+ * so, a moment after the change, so that a burst of changes is one call.
+ * Returns how to stop.
+ */
+export function watchChanges(onChange: (what?: "settings") => void): () => void {
+  if (!connection.watch) return () => undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let settings = false;
+  const stop = connection.watch((what) => {
+    settings ||= what === "settings";
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const which = settings ? "settings" : undefined;
+      settings = false;
+      onChange(which);
+    }, 300);
+  });
+  return () => {
+    clearTimeout(timer);
+    stop();
+  };
+}
+
+/**
  * Points the dashboard at an API somewhere else, such as a hosted one behind
  * a login: `base` goes before every path, and `headers` is asked for the
  * login details before each request. Where every request costs something,
- * `pace` can slow the asking down.
+ * `pace` can slow the asking down, and `watch` can make up for it by saying
+ * when something changes.
  */
-export function configureApi(next: { base?: string; headers?: () => Promise<Record<string, string>>; pace?: Partial<Pace> }): void {
+export function configureApi(next: { base?: string; headers?: () => Promise<Record<string, string>>; pace?: Partial<Pace>; watch?: Watch }): void {
   connection = {
     base: next.base ?? connection.base,
     headers: next.headers ?? connection.headers,
     pace: { ...connection.pace, ...next.pace },
+    watch: next.watch ?? connection.watch,
   };
 }
 

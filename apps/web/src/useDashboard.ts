@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DayState } from "@kinvila/core";
-import { api, pace } from "./api.ts";
+import { api, pace, watchChanges } from "./api.ts";
 
 export interface Dashboard {
   state: DayState | null;
@@ -14,7 +14,8 @@ export interface Dashboard {
  * The day, kept current so a wall display stays right by itself. It is
  * reloaded at once after every change made here and whenever the page comes
  * back into view. In between it is reloaded on a timer that slows down while
- * nothing changes, and stops while nobody can see the page.
+ * nothing changes, and stops while nobody can see the page. Where the server
+ * can say when something changes, it is also reloaded the moment it does.
  */
 export function useDashboard(): Dashboard {
   const [state, setState] = useState<DayState | null>(null);
@@ -69,6 +70,15 @@ export function useDashboard(): Dashboard {
       window.removeEventListener("focus", onFocus);
     };
   }, [lookNow]);
+
+  // Told that something changed: look now. Coming back into view reloads anyway, so a hidden page waits for that.
+  useEffect(
+    () =>
+      watchChanges(() => {
+        if (!document.hidden) void lookNow();
+      }),
+    [lookNow],
+  );
 
   const run = useCallback(
     async (change: () => Promise<unknown>) => {
