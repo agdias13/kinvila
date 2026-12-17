@@ -155,5 +155,7 @@ export const api = {
     request("POST", "/api/books", book),
   readChapter: (id: string) => request("POST", `/api/books/${id}/chapter`),
   finishBook: (id: string, rating: number) => request("POST", `/api/books/${id}/finish`, { rating }),
+  /** What a family that finished the farm does next. `goal` is the stars it took, as the scene says. */
+  finishFarm: (choice: "keep" | "restart", goal: number) => request("POST", "/api/farm/finish", { choice, goal }),
   deleteBook: (id: string) => request("DELETE", `/api/books/${id}`),
 };

@@ -102,6 +102,29 @@ export function awardStar(progress: Progress, day: IsoDate, activity: DayActivit
   return { ...progress, stars: progress.stars + 1, starDays: [...progress.starDays, day] };
 }
 
+/** The family finished the scene and stays on it: stars keep counting, and the question is not asked again. */
+export function keepFarm(progress: Progress): Progress {
+  return { ...progress, farmKept: true };
+}
+
+/**
+ * The family finished the scene and starts it over: everyone's stars and the
+ * frogs' count go back to zero, and the scene grows again from the start.
+ * Days already rewarded stay rewarded, so today's star is not earned twice.
+ */
+export function restartFarm(progress: Progress): Progress {
+  const { farmKept: _asked, ...rest } = progress;
+  return {
+    ...rest,
+    stars: 0,
+    tasksDone: 0,
+    farmLaps: (progress.farmLaps ?? 0) + 1,
+    ...(progress.members
+      ? { members: Object.fromEntries(Object.entries(progress.members).map(([id, mine]) => [id, { ...mine, stars: 0 }])) }
+      : {}),
+  };
+}
+
 /** Counts a task being finished (+1) or un-finished (-1) toward the frogs. */
 export function countTask(progress: Progress, change: 1 | -1): Progress {
   return { ...progress, tasksDone: Math.max(0, progress.tasksDone + change) };

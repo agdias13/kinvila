@@ -13,6 +13,8 @@ import {
   ENERGY_MAX,
   energyFor,
   farmStars,
+  keepFarm,
+  restartFarm,
   isDue,
   isValidMonthDay,
   MAX_PUNCHES_TO_COMPLETE,
@@ -123,6 +125,7 @@ const schemas = {
     memberId,
   }),
   finishBook: z.object({ rating: z.number().int().min(1).max(5) }),
+  farmChoice: z.object({ choice: z.enum(["keep", "restart"]), goal: z.number().int().min(1).max(100000) }),
   settings: z.object({
     location: z
       .object({
@@ -175,6 +178,7 @@ export type ErrorCode =
   | "routine_nothing_to_undo"
   | "book_finished"
   | "book_all_read"
+  | "farm_not_complete"
   | "host_not_allowed"
   | "cross_site_request"
   | "too_large"
@@ -394,6 +398,19 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     } catch {
       throw new HttpError(502, "places_unreachable", "The place search could not be reached");
     }
+  });
+
+  // ----- the finished farm -----
+  // The scene and what it takes to finish it are the dashboard's to know, so it
+  // says the goal it saw; the stars are checked here against it.
+  app.post("/api/farm/finish", async (c) => {
+    const { choice, goal } = await body(c, schemas.farmChoice);
+    const [progress, members] = await Promise.all([store.getProgress(), store.getMembers()]);
+    const grown = Math.min(farmStars(progress, members), farmStarsLimit ?? Infinity);
+    if (grown < goal) throw new HttpError(400, "farm_not_complete", "The farm is not complete yet");
+    const next = choice === "restart" ? restartFarm(progress) : keepFarm(progress);
+    await store.saveProgress(next);
+    return c.json(next);
   });
 
   // ----- members -----

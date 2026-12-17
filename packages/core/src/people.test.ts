@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityFor, addStar, awardMemberStar, emptyDayLog, emptyProgress, farmStars, starEarners, welcomeEarners } from "./day.ts";
+import { activityFor, addStar, awardMemberStar, emptyDayLog, emptyProgress, farmStars, keepFarm, restartFarm, starEarners, welcomeEarners } from "./day.ts";
 import { energyFor } from "./energy.ts";
 import type { Member, Routine, Todo } from "./types.ts";
 
@@ -60,5 +60,20 @@ describe("energy and stars per person", () => {
     expect(addStar(start, family, "leo").members).toMatchObject({ ana: { stars: 0 }, leo: { stars: 1 } });
     expect(addStar(start, family).members).toMatchObject({ ana: { stars: 1 }, leo: { stars: 1 } });
     expect(addStar(emptyProgress(), [baby]).stars).toBe(1);
+  });
+
+  it("starts a finished farm over without giving today's star twice, and remembers the lap", () => {
+    const day = "2026-12-17";
+    const full = { todosDone: 4, chaptersRead: 0, routinePunches: 0, remindersDone: [] };
+    let progress = awardMemberStar({ ...emptyProgress(), stars: 3, tasksDone: 12 }, "ana", day, full);
+    progress = keepFarm({ ...progress, members: { ...progress.members, leo: { stars: 60, starDays: [] } } });
+    expect(progress.farmKept).toBe(true);
+
+    const again = restartFarm(progress);
+    expect(again).toMatchObject({ stars: 0, tasksDone: 0, farmLaps: 1, members: { ana: { stars: 0, starDays: [day] }, leo: { stars: 0 } } });
+    expect(again.farmKept).toBeUndefined();
+    // The same day's full bar was already rewarded.
+    expect(awardMemberStar(again, "ana", day, full)).toBe(again);
+    expect(restartFarm(again).farmLaps).toBe(2);
   });
 });

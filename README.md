@@ -113,6 +113,7 @@ late-night tasks still count for "today".
 | `GET` `POST /api/routines`, `POST /api/routines/:id/punch`, `POST /api/routines/:id/unpunch`, `DELETE /api/routines/:id` | Routines as punch cards: one punch a day gives energy, a full card (5 holes or more) earns a star |
 | `GET` `POST /api/birthdays`, `DELETE /api/birthdays/:id` | Birthdays |
 | `GET` `POST /api/books`, `POST /api/books/:id/chapter`, `POST /api/books/:id/finish`, `DELETE /api/books/:id` | Books and reading progress |
+| `POST /api/farm/finish` | What a family that unlocked the whole farm does next: `keep` (stay, stars keep counting) or `restart` (stars and frogs back to zero) |
 
 ## The scene
 

@@ -108,7 +108,7 @@ export interface MemberProgress {
   starDays: IsoDate[];
 }
 
-/** Long-lived progress: stars only ever grow. */
+/** Long-lived progress: stars only ever grow, until the family finishes the scene and chooses to start it over. */
 export interface Progress {
   /** The family's stars while nobody has stars of their own (before the family is set up). */
   stars: number;
@@ -118,4 +118,8 @@ export interface Progress {
   tasksDone: number;
   /** Stars of each person who earns their own, by member id. */
   members?: Record<string, MemberProgress>;
+  /** Set when the family finished the scene and chose to stay on it, so they are not asked again. */
+  farmKept?: boolean;
+  /** How many times the family finished the scene and started it over. */
+  farmLaps?: number;
 }

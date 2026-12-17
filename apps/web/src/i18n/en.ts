@@ -43,6 +43,22 @@ export const en = {
     newOnFarm: (names: string[]) => `New on the farm: ${names.join(", ")}!`,
   },
 
+  farmDone: {
+    title: "The farm is complete!",
+    body: "You unlocked everything this farm had. What comes next?",
+    laps: (n: number) => `This is the ${n}${n === 2 ? "nd" : n === 3 ? "rd" : "th"} time you finish it.`,
+    keep: "Stay on this farm",
+    keepHint: "The farm stays as it is, and everyone keeps earning stars.",
+    restart: "Start the farm over",
+    restartHint: "The farm goes back to empty and grows again as you earn stars.",
+    restartTitle: "Start the farm over?",
+    restartSure: "Everyone's stars go back to zero, the frogs leave, and what the farm unlocked comes back as you earn stars again. This cannot be undone.",
+    restartYes: "Yes, start over",
+    demo: "This is the demo: nothing is changed.",
+    settingsTitle: "Farm",
+    settingsHint: "The farm is complete, and you chose to stay on it.",
+  },
+
   errors: {
     unreachable: "Can't reach the Kinvila server. Is it running?",
     server: (status: number) => `The server answered with an error (${status})`,
@@ -60,6 +76,7 @@ export const en = {
       routine_already_punched: () => "This routine is already punched today.",
       routine_nothing_to_undo: () => "There is no punch from today to undo.",
       book_finished: () => "This book is already finished.",
+      farm_not_complete: () => "The farm is not complete yet.",
       book_all_read: () => "All chapters are already read. Finish the book with a rating.",
       host_not_allowed: (p) => `Kinvila does not answer at "${p.host}" yet. Add it to KINVILA_ALLOWED_HOSTS in .env and start Kinvila again.`,
       cross_site_request: () => "Changes can only be made from the Kinvila dashboard itself.",

@@ -136,6 +136,7 @@ export function SettingsPanel({
   maxFrogs,
   extra,
   known = null,
+  onRestartFarm,
 }: {
   run: Dashboard["run"];
   preview: Preview;
@@ -148,6 +149,8 @@ export function SettingsPanel({
   extra?: ReactNode;
   /** The settings as the dashboard last read them, so the panel opens showing them instead of waiting. */
   known?: PublicSettings | null;
+  /** Given once the farm is complete and the family stayed on it: opens the question of starting over. */
+  onRestartFarm?: (() => void) | undefined;
 }) {
   const { t, language, setLanguage } = useContext(StringsContext);
   const [settings, setSettings] = useState<PublicSettings | null>(known);
@@ -248,6 +251,15 @@ export function SettingsPanel({
           </select>
         </label>
       </div>
+      {onRestartFarm ? (
+        <>
+          <Heading>{t.farmDone.settingsTitle}</Heading>
+          <div className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
+            <p className="m-0 text-sm font-bold text-ink-soft">{t.farmDone.settingsHint}</p>
+            <PillButton onClick={onRestartFarm}>{t.farmDone.restart}</PillButton>
+          </div>
+        </>
+      ) : null}
       {/* Stepping through the farm's stages would spoil the surprise of earning them, so it is only there while developing. */}
       {import.meta.env.DEV ? (
         <>

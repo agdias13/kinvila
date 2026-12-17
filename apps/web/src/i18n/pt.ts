@@ -40,6 +40,22 @@ export const pt: Strings = {
     newOnFarm: (names) => `Novidade na fazenda: ${names.join(", ")}!`,
   },
 
+  farmDone: {
+    title: "A fazenda está completa!",
+    body: "Vocês liberaram tudo o que esta fazenda tinha. O que vem agora?",
+    laps: (n) => `Esta é a ${n}ª vez que vocês completam a fazenda.`,
+    keep: "Continuar nesta fazenda",
+    keepHint: "A fazenda fica como está, e todos continuam ganhando estrelas.",
+    restart: "Começar a fazenda de novo",
+    restartHint: "A fazenda volta a ficar vazia e cresce de novo conforme vocês ganham estrelas.",
+    restartTitle: "Começar a fazenda de novo?",
+    restartSure: "As estrelas de todos voltam a zero, os sapos vão embora, e o que a fazenda liberou volta conforme vocês ganharem estrelas de novo. Isso não pode ser desfeito.",
+    restartYes: "Sim, começar de novo",
+    demo: "Esta é a demonstração: nada é alterado.",
+    settingsTitle: "Fazenda",
+    settingsHint: "A fazenda está completa, e vocês escolheram continuar nela.",
+  },
+
   errors: {
     unreachable: "Não foi possível falar com o servidor do Kinvila. Ele está rodando?",
     server: (status) => `O servidor respondeu com um erro (${status})`,
@@ -56,6 +72,7 @@ export const pt: Strings = {
       routine_already_punched: () => "Esta rotina já foi furada hoje.",
       routine_nothing_to_undo: () => "Não há furo de hoje para desfazer.",
       book_finished: () => "Este livro já foi terminado.",
+      farm_not_complete: () => "A fazenda ainda não está completa.",
       book_all_read: () => "Todos os capítulos já foram lidos. Termine o livro com uma nota.",
       host_not_allowed: (p) => `O Kinvila ainda não responde em "${p.host}". Adicione esse nome a KINVILA_ALLOWED_HOSTS no .env e inicie o Kinvila de novo.`,
       cross_site_request: () => "Só é possível fazer mudanças pelo próprio painel do Kinvila.",

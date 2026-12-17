@@ -365,6 +365,33 @@ describe("an app behind a login", () => {
     await rm(dir2, { recursive: true, force: true });
   });
 
+  it("lets a family that finished the farm stay on it or start it over, and nobody before that", async () => {
+    const dir2 = await mkdtemp(join(tmpdir(), "kinvila-api-"));
+    const store = await FileStore.open(dir2);
+    await store.saveMembers([{ id: "ana", name: "Ana", kind: "adult", earnsStars: true }, { id: "leo", name: "Leo", kind: "child", earnsStars: true }]);
+    await store.saveProgress({ stars: 0, starDays: [], tasksDone: 30, members: { ana: { stars: 61, starDays: [] }, leo: { stars: 59, starDays: [] } } });
+    const farm = createApp({ store, callerChecked: true });
+    const choose = (target: ReturnType<typeof createApp>, json: unknown) =>
+      target.request("http://localhost/api/farm/finish", { method: "POST", body: JSON.stringify(json), headers: { "content-type": "application/json" } });
+
+    // The farm is where its slowest person is: 59 of 60.
+    const early = await choose(farm, { choice: "restart", goal: 60 });
+    expect(early.status).toBe(400);
+    expect(await early.json()).toMatchObject({ code: "farm_not_complete" });
+    expect((await choose(farm, { choice: "sell", goal: 60 })).status).toBe(400);
+
+    await store.saveProgress({ ...(await store.getProgress()), members: { ana: { stars: 61, starDays: [] }, leo: { stars: 60, starDays: [] } } });
+    // A free hosted farm stops at 12, so it is never finished.
+    expect((await choose(createApp({ store, callerChecked: true, farmStarsLimit: 12 }), { choice: "restart", goal: 60 })).status).toBe(400);
+
+    expect(await (await choose(farm, { choice: "keep", goal: 60 })).json()).toMatchObject({ farmKept: true, members: { ana: { stars: 61 } } });
+    expect(await (await choose(farm, { choice: "restart", goal: 60 })).json()).toMatchObject({ tasksDone: 0, farmLaps: 1, members: { ana: { stars: 0 }, leo: { stars: 0 } } });
+    const after = (await (await farm.request("http://localhost/api/state")).json()) as { farmStars: number; progress: { farmKept?: boolean } };
+    expect(after.farmStars).toBe(0);
+    expect(after.progress.farmKept).toBeUndefined();
+    await rm(dir2, { recursive: true, force: true });
+  });
+
   it("can stop the farm from growing past a number of stars, while people keep earning theirs", async () => {
     const dir2 = await mkdtemp(join(tmpdir(), "kinvila-api-"));
     const store = await FileStore.open(dir2);

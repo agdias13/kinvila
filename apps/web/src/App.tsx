@@ -13,6 +13,7 @@ import { Atmosphere } from "./components/Atmosphere.tsx";
 import { BirthdaysPanel } from "./components/BirthdaysPanel.tsx";
 import { EventsCard, EventsPanel, UPCOMING_DAYS } from "./components/Events.tsx";
 import { FamilyPanel } from "./components/FamilyPanel.tsx";
+import { FarmComplete } from "./components/FarmComplete.tsx";
 import { BellIcon, CalendarIcon, CloseIcon, PeopleIcon, SettingsIcon, TodoIcon } from "./components/icons.tsx";
 import { MailboxBalloon } from "./components/MailboxBalloon.tsx";
 import { Panel } from "./components/Panel.tsx";
@@ -168,6 +169,23 @@ export function App({ settingsExtra, extraPanels = [] }: { settingsExtra?: React
     preview.frogs === null ? (state?.progress.tasksDone ?? 0) : Math.min(preview.frogs, maxFrogs) * TASKS_PER_FROG;
   const inDemo = demoStage !== null || preview.frogs !== null;
 
+  // The farm is complete once its last object is unlocked. The family is then asked, once, what comes next.
+  const goal = stages[stages.length - 1]?.unlockStars;
+  const complete = state !== null && goal !== undefined && state.farmStars >= goal;
+  const stayed = state?.progress.farmKept === true;
+  // The demo shows the celebration too, each time it reaches the last stage.
+  const demoComplete = demoStage !== null && stages.length > 0 && demoStage === stages.length;
+  const [demoSeen, setDemoSeen] = useState(false);
+  useEffect(() => {
+    if (!demoComplete) setDemoSeen(false);
+  }, [demoComplete]);
+  const [restartAsked, setRestartAsked] = useState(false);
+  const farmAsk: "celebrate" | "restart" | null = restartAsked
+    ? "restart"
+    : (demoComplete && !demoSeen) || (demoStage === null && complete && !stayed)
+      ? "celebrate"
+      : null;
+
   const hasCalendars = (settings.value?.calendars.length ?? 0) > 0;
   const refreshLive = () => {
     events.refresh();
@@ -270,9 +288,20 @@ export function App({ settingsExtra, extraPanels = [] }: { settingsExtra?: React
               maxFrogs={maxFrogs}
               extra={settingsExtra}
               known={settings.value}
+              onRestartFarm={complete && stayed && demoStage === null ? () => (setOpen(null), setRestartAsked(true)) : undefined}
             />
           ) : null}
         </Panel>
+      ) : null}
+
+      {state && farmAsk ? (
+        <FarmComplete
+          key={farmAsk}
+          ask={farmAsk}
+          laps={state.progress.farmLaps ?? 0}
+          onChoose={demoStage === null && goal !== undefined ? (choice) => run(() => api.finishFarm(choice, goal)) : undefined}
+          onClose={() => (setRestartAsked(false), setDemoSeen(true))}
+        />
       ) : null}
 
       {notice ? (
