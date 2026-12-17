@@ -17,7 +17,7 @@ import { useT } from "../i18n/index.ts";
 type RoutineCard = DayState["routines"][number];
 
 /** One routine as a punch card: a hole for each time it was done. */
-function PunchCard({ routine, run }: { routine: RoutineCard; run: Dashboard["run"] }) {
+function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboard["run"]; badge: boolean }) {
   const t = useT();
   const holes = Array.from({ length: routine.punchesToComplete }, (_, i) => i < routine.punches);
   // Today's punch can be undone unless it just completed a card.
@@ -32,7 +32,7 @@ function PunchCard({ routine, run }: { routine: RoutineCard; run: Dashboard["run
     <li className="flex flex-col gap-2 rounded-[14px] border-2 border-dashed border-ink bg-sand px-3 py-2">
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 font-bold break-words">{routine.text}</span>
-        <OwnerBadge memberId={routine.memberId} />
+        {badge ? <OwnerBadge memberId={routine.memberId} /> : null}
         <DeleteButton label={t.common.remove(routine.text)} onClick={() => run(() => api.deleteRoutine(routine.id))} />
       </div>
       <div
@@ -120,11 +120,11 @@ export function RoutinesPanel({ state, run, person }: { state: DayState; run: Da
   return (
     <>
       {routines.length === 0 ? (
-        <Empty>{t.routines.empty}</Empty>
+        <Empty>{person === undefined ? t.routines.empty : t.routines.emptyShort}</Empty>
       ) : null}
       <List>
         {routines.map((routine) => (
-          <PunchCard key={routine.id} routine={routine} run={run} />
+          <PunchCard key={routine.id} routine={routine} run={run} badge={person === undefined} />
         ))}
       </List>
       {person === undefined ? (

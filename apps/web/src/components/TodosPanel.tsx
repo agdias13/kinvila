@@ -42,7 +42,7 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
               onChange={() => run(() => api.setTodoDone(todo.id, !todo.done))}
             />
             <RowText done={todo.done}>{todo.text}</RowText>
-            <OwnerBadge memberId={todo.memberId} />
+            {person === undefined ? <OwnerBadge memberId={todo.memberId} /> : null}
             <DeleteButton label={t.common.remove(todo.text)} onClick={() => run(() => api.deleteTodo(todo.id))} />
           </Row>
         ))}

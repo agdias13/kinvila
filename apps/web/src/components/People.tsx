@@ -16,17 +16,17 @@ export function usePeople() {
 /** A sheet's cell is 176 by 208; the head sits in the top of the first one. */
 const CELL = { w: 176, h: 208 };
 
-/** The head of a character, cut from the first picture of its sheet. */
-export function SheetFace({ image, size, pet = false }: { image: string; size: number; pet?: boolean }) {
+/** The head of a character, cut from the first picture of its sheet. `headY` is where the middle of the head is in that picture. */
+export function SheetFace({ image, size, pet = false, headY = 70 }: { image: string; size: number; pet?: boolean; headY?: number | undefined }) {
   // Show a square of the cell around the head; pets are all head and body, so show more of them.
-  const shown = pet ? 176 : 124;
+  const shown = pet ? 176 : 136;
   const scale = size / shown;
   const style: CSSProperties = {
     width: size,
     height: size,
     backgroundImage: `url(${image})`,
     backgroundSize: `${CELL.w * 3 * scale}px ${CELL.h * 3 * scale}px`,
-    backgroundPosition: `${-((CELL.w - shown) / 2) * scale}px ${pet ? -22 * scale : -2 * scale}px`,
+    backgroundPosition: `${-((CELL.w - shown) / 2) * scale}px ${pet ? -22 * scale : -(headY - shown / 2) * scale}px`,
     backgroundRepeat: "no-repeat",
   };
   return <span aria-hidden="true" className="block shrink-0 rounded-full border-2 border-ink bg-sand" style={style} />;
@@ -49,7 +49,7 @@ export function SheetPicture({ image, row = 0, column = 0, height }: { image: st
 export function Face({ member, size = 32 }: { member: Member; size?: number }) {
   const { sheets } = usePeople();
   const sheet: CharacterSheet = drawingOf(member).sheet;
-  return <SheetFace image={sheets[member.id] ?? sheet.image} size={size} pet={member.kind === "pet"} />;
+  return <SheetFace image={sheets[member.id] ?? sheet.image} size={size} pet={member.kind === "pet"} headY={sheet.headY} />;
 }
 
 /** A small face next to something that belongs to one person. Shared things show nothing. */

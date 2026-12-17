@@ -12,6 +12,8 @@ export interface CharacterSheet {
   mask?: string;
   /** The hair and skin colors the sheet was drawn with. Sheets without them, such as pets, cannot be repainted. */
   drawn?: Look;
+  /** How far down the first picture the middle of the head is, so a round portrait can be centered on it. Each drawing holds its head at its own height. */
+  headY?: number;
 }
 
 export interface Look {
@@ -27,26 +29,27 @@ export interface Person {
   sheet: CharacterSheet;
 }
 
-const sheet = (id: string, hair: string, skin: string): CharacterSheet => ({
+const sheet = (id: string, hair: string, skin: string, headY: number): CharacterSheet => ({
   image: `/scenes/farm/people/${id}.webp`,
   mask: `/scenes/farm/people/${id}-mask.png`,
   drawn: { hair, skin },
+  headY,
 });
 
 /** Every person drawn so far. The colors are the ones each sheet was painted with. */
 export const PEOPLE: Person[] = [
-  { id: "woman-wavy", name: "Woman, long wavy hair", child: false, sheet: sheet("woman-wavy", "#925632", "#fcc28a") },
-  { id: "woman-bob", name: "Woman, bob", child: false, sheet: sheet("woman-bob", "#8d5d45", "#ffcfab") },
-  { id: "woman-curly", name: "Woman, curly hair", child: false, sheet: sheet("woman-curly", "#875133", "#ffc99f") },
-  { id: "man-short", name: "Man, short hair", child: false, sheet: sheet("man-short", "#936345", "#ffc999") },
-  { id: "man-beard", name: "Man, beard", child: false, sheet: sheet("man-beard", "#935d39", "#ffc393") },
-  { id: "man-curly", name: "Man, curly hair", child: false, sheet: sheet("man-curly", "#875133", "#ffc999") },
-  { id: "girl-pigtails", name: "Girl, pigtails", child: true, sheet: sheet("girl-pigtails", "#9f633f", "#ffc9a5") },
-  { id: "girl-long", name: "Girl, long hair", child: true, sheet: sheet("girl-long", "#8d573f", "#ffcfa5") },
-  { id: "girl-puffs", name: "Girl, hair puffs", child: true, sheet: sheet("girl-puffs", "#995d3f", "#ffc99f") },
-  { id: "boy-short", name: "Boy, spiky hair", child: true, sheet: sheet("boy-short", "#995d3f", "#ffc99f") },
-  { id: "boy-curly", name: "Boy, curly hair", child: true, sheet: sheet("boy-curly", "#935d3f", "#ffc999") },
-  { id: "boy-bowl", name: "Boy, bowl cut", child: true, sheet: sheet("boy-bowl", "#8d5739", "#ffcfa5") },
+  { id: "woman-wavy", name: "Woman, long wavy hair", child: false, sheet: sheet("woman-wavy", "#925632", "#fcc28a", 77) },
+  { id: "woman-bob", name: "Woman, bob", child: false, sheet: sheet("woman-bob", "#8d5d45", "#ffcfab", 69) },
+  { id: "woman-curly", name: "Woman, curly hair", child: false, sheet: sheet("woman-curly", "#875133", "#ffc99f", 71) },
+  { id: "man-short", name: "Man, short hair", child: false, sheet: sheet("man-short", "#936345", "#ffc999", 68) },
+  { id: "man-beard", name: "Man, beard", child: false, sheet: sheet("man-beard", "#935d39", "#ffc393", 67) },
+  { id: "man-curly", name: "Man, curly hair", child: false, sheet: sheet("man-curly", "#875133", "#ffc999", 66) },
+  { id: "girl-pigtails", name: "Girl, pigtails", child: true, sheet: sheet("girl-pigtails", "#9f633f", "#ffc9a5", 73) },
+  { id: "girl-long", name: "Girl, long hair", child: true, sheet: sheet("girl-long", "#8d573f", "#ffcfa5", 73) },
+  { id: "girl-puffs", name: "Girl, hair puffs", child: true, sheet: sheet("girl-puffs", "#995d3f", "#ffc99f", 60) },
+  { id: "boy-short", name: "Boy, spiky hair", child: true, sheet: sheet("boy-short", "#995d3f", "#ffc99f", 63) },
+  { id: "boy-curly", name: "Boy, curly hair", child: true, sheet: sheet("boy-curly", "#935d3f", "#ffc999", 65) },
+  { id: "boy-bowl", name: "Boy, bowl cut", child: true, sheet: sheet("boy-bowl", "#8d5739", "#ffcfa5", 64) },
 ];
 
 /** Drawn size in map units: every sheet fills its cell, so children are simply drawn smaller. */

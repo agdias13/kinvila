@@ -139,6 +139,7 @@ export const pt: Strings = {
 
   routines: {
     empty: "Nenhuma rotina ainda. Cada uma ganha um cartão perfurado: um furo por dia, e o cartão cheio vale uma estrela.",
+    emptyShort: "Nenhuma rotina ainda.",
     whose: "De quem é a rotina",
     label: "Nova rotina",
     placeholder: "Adicionar uma rotina",

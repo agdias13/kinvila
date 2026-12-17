@@ -114,7 +114,7 @@ export function RemindersPanel({ state, run, person }: { state: DayState; run: D
             >
               {reminder.text}
             </RowText>
-            <OwnerBadge memberId={reminder.memberId} />
+            {person === undefined ? <OwnerBadge memberId={reminder.memberId} /> : null}
             <PillButton onClick={() => run(() => api.completeReminder(reminder.id))}>{t.common.done}</PillButton>
             <DeleteButton
               label={t.common.remove(reminder.text)}

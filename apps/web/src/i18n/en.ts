@@ -143,6 +143,7 @@ export const en = {
 
   routines: {
     empty: "No routines yet. Each one gets a punch card: one punch a day, and a full card earns a star.",
+    emptyShort: "No routines yet.",
     whose: "Whose routine",
     label: "New routine",
     placeholder: "Add a routine",

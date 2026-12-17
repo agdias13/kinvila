@@ -85,7 +85,7 @@ function MemberForm({ draft, onChange, onSave, onCancel }: { draft: Draft; onCha
             ))
           : PEOPLE.map((person) => (
               <button key={person.id} type="button" role="radio" aria-checked={draft.character === person.id} aria-label={t.family.people[person.id] ?? person.name} title={t.family.people[person.id] ?? person.name} onClick={() => onChange({ ...draft, character: person.id })} className={pick(draft.character === person.id)}>
-                <SheetFace image={previews[person.id] ?? person.sheet.image} size={58} />
+                <SheetFace image={previews[person.id] ?? person.sheet.image} size={58} headY={person.sheet.headY} />
               </button>
             ))}
       </div>
