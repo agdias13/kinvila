@@ -37,7 +37,8 @@ body {
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline-offset: -2px;
+  /* The full width of the ring, so not even one pixel of it lies outside the box. */
+  outline-offset: -3px;
 }
 
 /* Weather drawn over the scene (see components/Atmosphere.tsx). */
