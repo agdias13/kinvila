@@ -202,6 +202,8 @@ export interface SceneViewProps {
   starred?: ReadonlySet<string>;
   /** Who earned theirs just now, while this screen was open: their star arrives with a flourish. */
   starredNow?: ReadonlySet<string>;
+  /** Something shown over a member's head, by member, such as a sign that they are busy. Beside the star when they have one. */
+  badges?: Readonly<Record<string, ReactNode>>;
   stars: number;
   tasksDone: number;
   /** False until the family's real progress has loaded, so nothing is announced as new by mistake. */
@@ -236,7 +238,7 @@ const SPARKS: [number, number, number][] = [
   [26, -60, 600],
 ];
 
-export function SceneView({ scene, cast, art, castSheets, starred, starredNow, stars, tasksDone, ready, demo = false, mailbox, onPickMember, onLockedExit, onUnlocked, children }: SceneViewProps) {
+export function SceneView({ scene, cast, art, castSheets, starred, starredNow, badges, stars, tasksDone, ready, demo = false, mailbox, onPickMember, onLockedExit, onUnlocked, children }: SceneViewProps) {
   const t = useT();
   const viewport = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
@@ -530,6 +532,11 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, s
                       </svg>
                     ))
                   : null}
+              </span>
+            ) : null}
+            {badges?.[member.id] ? (
+              <span data-badge-of={member.id} className={`head-badge ${starred?.has(member.id) ? "head-badge-beside" : ""}`}>
+                {badges[member.id]}
               </span>
             ) : null}
           </div>
