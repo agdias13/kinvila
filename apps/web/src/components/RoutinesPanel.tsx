@@ -60,17 +60,21 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
       <div
         role="img"
         aria-label={t.routines.holesPunched(punches, routine.punchesToComplete)}
-        className="flex flex-wrap items-center gap-1.5"
+        className="flex items-center gap-2"
       >
+        {/* The holes wrap among themselves on a long card; the star the card earns stays beside them. */}
+        {/* Up to a dozen holes share one line, shrinking a little if the card is narrow; more than that wrap. */}
+        <span className={`flex min-w-0 flex-1 items-center gap-1.5 ${holes.length > 12 ? "flex-wrap" : ""}`}>
         {holes.map((punched, i) => (
           <span
             key={i}
-            className={`size-5 rounded-full border-2 ${
+            className={`aspect-square rounded-full border-2 ${holes.length > 12 ? "w-5" : "w-5 max-w-5 min-w-0 flex-1 basis-0"} ${
               punched ? "border-ink bg-ink shadow-[inset_0_2px_0_rgba(0,0,0,0.45)]" : "border-ink/45 bg-cream"
             } ${punched && fresh === i ? "punch-new" : ""}`}
           />
         ))}
-        <span className="ml-1 text-gold [&_svg]:stroke-ink" title={t.routines.fullCard}>
+        </span>
+        <span className="flex shrink-0 text-gold [&_svg]:stroke-ink" title={t.routines.fullCard}>
           <StarIcon size={20} />
         </span>
       </div>

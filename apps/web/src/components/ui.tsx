@@ -134,10 +134,16 @@ export function AddLine({
         onChange={(e) => setText(e.target.value)}
         className={inputClass}
       />
-      <PillButton type="submit" disabled={!text.trim()}>
-        <PlusIcon size={16} />
-        {t.common.add}
-      </PillButton>
+      {/* Only the plus sign: the words would take the room the text box needs, above all on a narrow card. */}
+      <button
+        type="submit"
+        disabled={!text.trim()}
+        aria-label={t.common.add}
+        title={t.common.add}
+        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-ink bg-cream hover:bg-gold disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <PlusIcon size={18} />
+      </button>
     </form>
   );
 }
