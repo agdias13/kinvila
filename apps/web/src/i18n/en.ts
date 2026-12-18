@@ -222,6 +222,11 @@ export const en = {
     coming: (name: string, when: string) => `${name} ${when}`,
     soon: (n: number) => `In the next 7 days (${n})`,
     later: "Later",
+    ideas: "Gift ideas",
+    noIdeas: "No ideas yet.",
+    ideasOf: (name: string, n: number) => `Gift ideas for ${name}${n > 0 ? ` (${n})` : ""}`,
+    ideaLabel: (name: string) => `New gift idea for ${name}`,
+    ideaPlaceholder: "Add an idea",
     balloon: (label: string, more: number) => `Birthdays: ${label}${more > 0 ? `, and ${more} more` : ""}`,
   },
 

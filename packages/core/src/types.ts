@@ -75,6 +75,8 @@ export interface Birthday {
   day: number;
   /** Birth year, if known. Lets the dashboard show the age being celebrated. */
   year?: number;
+  /** Gift ideas for this person, jotted down whenever they come up. */
+  ideas?: string[];
 }
 
 export interface Book {

@@ -126,6 +126,7 @@ const schemas = {
       year: z.number().int().min(1900).max(2100).optional(),
     })
     .refine((b) => isValidMonthDay(b.month, b.day), "That month and day do not exist"),
+  birthdayIdeas: z.object({ ideas: z.array(text).max(50) }),
   newBook: z.object({
     title: text,
     author: text.optional(),
@@ -548,6 +549,14 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     const birthday: Birthday = { id: randomUUID(), ...(await body(c, schemas.newBirthday)) };
     await store.saveBirthday(birthday);
     return c.json(birthday, 201);
+  });
+  app.patch("/api/birthdays/:id", async (c) => {
+    const { ideas } = await body(c, schemas.birthdayIdeas);
+    const birthday = found((await store.getBirthdays()).find((b) => b.id === c.req.param("id")), "Birthday");
+    const next: Birthday = { ...birthday, ideas };
+    if (ideas.length === 0) delete next.ideas;
+    await store.saveBirthday(next);
+    return c.json(next);
   });
   app.delete("/api/birthdays/:id", async (c) => {
     await store.deleteBirthday(c.req.param("id"));

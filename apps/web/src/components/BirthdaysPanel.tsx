@@ -2,9 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { isValidMonthDay, upcomingBirthdays, type Birthday, type BirthdayOccurrence, type DayState } from "@kinvila/core";
 import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
-import { PlusIcon } from "./icons.tsx";
+import { GiftIcon, PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { AddMore, DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { AddLine, AddMore, DeleteButton, Empty, inputClass, PillButton, RowText } from "./ui.tsx";
 import { useT, type Strings } from "../i18n/index.ts";
 
 export function whenText(o: BirthdayOccurrence, t: Strings): string {
@@ -83,6 +83,73 @@ function AddBirthday({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => v
   );
 }
 
+/** One person's birthday, with their gift ideas behind the gift button. */
+function BirthdayRow({
+  occurrence: o,
+  onIdeas,
+  onRemove,
+}: {
+  occurrence: BirthdayOccurrence;
+  onIdeas: (ideas: string[]) => void;
+  onRemove: () => void;
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const ideas = o.birthday.ideas ?? [];
+  return (
+    <li className={`flex flex-col gap-2 rounded-[14px] border-2 border-ink px-3 py-2 ${o.daysAway === 0 ? "bg-gold" : "bg-sand"}`}>
+      <div className="flex items-center gap-2">
+        <RowText
+          meta={[
+            t.birthdays.date(t.birthdays.months[o.birthday.month - 1]!, o.birthday.day),
+            whenText(o, t),
+            ...(o.turning !== undefined ? [t.birthdays.turning(o.turning)] : []),
+          ].join(" · ")}
+        >
+          {o.birthday.name}
+        </RowText>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={t.birthdays.ideasOf(o.birthday.name, ideas.length)}
+          title={t.birthdays.ideasOf(o.birthday.name, ideas.length)}
+          onClick={() => setOpen(!open)}
+          className="relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-sand-deep hover:text-ink aria-expanded:bg-cream aria-expanded:text-ink"
+        >
+          <GiftIcon size={20} />
+          {ideas.length > 0 ? (
+            <span className="absolute top-0.5 right-0.5 flex min-w-4 items-center justify-center rounded-full border-2 border-ink bg-berry px-0.5 text-[10px] leading-3 font-extrabold text-cream">
+              {ideas.length}
+            </span>
+          ) : null}
+        </button>
+        <DeleteButton label={t.birthdays.remove(o.birthday.name)} onClick={onRemove} />
+      </div>
+      {open ? (
+        <div className="flex flex-col gap-2 rounded-[12px] border-2 border-dashed border-ink/50 bg-cream p-2">
+          <span className="text-sm font-extrabold text-ink-soft">{t.birthdays.ideas}</span>
+          {ideas.length === 0 ? <span className="text-sm font-bold text-ink-soft">{t.birthdays.noIdeas}</span> : null}
+          {ideas.length > 0 ? (
+            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+              {ideas.map((idea, i) => (
+                <li key={`${i}-${idea}`} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 font-bold break-words">{idea}</span>
+                  <DeleteButton label={t.common.remove(idea)} onClick={() => onIdeas(ideas.filter((_, j) => j !== i))} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <AddLine
+            label={t.birthdays.ideaLabel(o.birthday.name)}
+            placeholder={t.birthdays.ideaPlaceholder}
+            onAdd={async (text) => (onIdeas([...ideas, text]), true)}
+          />
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
 export function BirthdaysPanel({ state, run }: { state: DayState; run: Dashboard["run"] }) {
   const t = useT();
   const [all, setAll] = useState<Birthday[] | null>(null);
@@ -96,29 +163,25 @@ export function BirthdaysPanel({ state, run }: { state: DayState; run: Dashboard
   const announced = new Set(state.birthdays.map((o) => o.birthday.id));
   const soon = upcoming.filter((o) => announced.has(o.birthday.id));
   const later = upcoming.filter((o) => !announced.has(o.birthday.id));
+  // A change to someone's gift ideas shows at once; the server is told behind it.
+  const setIdeas = (id: string, ideas: string[]) => {
+    setAll((list) => list?.map((b) => (b.id === id ? { ...b, ideas } : b)) ?? list);
+    void run(() => api.setGiftIdeas(id, ideas));
+  };
   const rows = (list: BirthdayOccurrence[]) => (
-      <List>
-        {list.map((o) => (
-          <Row key={o.birthday.id} className={o.daysAway === 0 ? "bg-gold!" : ""}>
-            <RowText
-              meta={[
-                t.birthdays.date(t.birthdays.months[o.birthday.month - 1]!, o.birthday.day),
-                whenText(o, t),
-                ...(o.turning !== undefined ? [t.birthdays.turning(o.turning)] : []),
-              ].join(" · ")}
-            >
-              {o.birthday.name}
-            </RowText>
-            <DeleteButton
-              label={t.birthdays.remove(o.birthday.name)}
-              onClick={async () => {
-                await run(() => api.deleteBirthday(o.birthday.id));
-                load();
-              }}
-            />
-          </Row>
-        ))}
-      </List>
+    <List>
+      {list.map((o) => (
+        <BirthdayRow
+          key={o.birthday.id}
+          occurrence={o}
+          onIdeas={(ideas) => setIdeas(o.birthday.id, ideas)}
+          onRemove={async () => {
+            await run(() => api.deleteBirthday(o.birthday.id));
+            load();
+          }}
+        />
+      ))}
+    </List>
   );
   const heading = "m-0 text-sm font-extrabold tracking-wide text-ink-soft uppercase";
   return (

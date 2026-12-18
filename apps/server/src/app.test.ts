@@ -196,6 +196,12 @@ describe("API", () => {
     await post("/api/birthdays", { name: "Grandma", month: 12, day: 20, year: 1950 });
     await post("/api/birthdays", { name: "Far away", month: 6, day: 1 });
     expect((await send("POST", "/api/birthdays", { name: "Nobody", month: 2, day: 30 })).status).toBe(400);
+    // Gift ideas are kept with the birthday; an empty list takes them away.
+    const [grandma] = (await (await send("GET", "/api/birthdays")).json()) as { id: string; name: string }[];
+    const withIdeas = await send("PATCH", `/api/birthdays/${grandma!.id}`, { ideas: ["Scarf", "Tea set"] });
+    expect(((await withIdeas.json()) as { ideas: string[] }).ideas).toEqual(["Scarf", "Tea set"]);
+    expect(((await (await send("PATCH", `/api/birthdays/${grandma!.id}`, { ideas: [] })).json()) as object)).not.toHaveProperty("ideas");
+    expect((await send("PATCH", "/api/birthdays/nobody", { ideas: ["x"] })).status).toBe(404);
     const { birthdays } = await state();
     expect(birthdays).toHaveLength(1);
     expect(birthdays[0]).toMatchObject({ date: "2026-12-20", daysAway: 5, turning: 76 });
