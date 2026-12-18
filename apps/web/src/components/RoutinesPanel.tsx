@@ -8,10 +8,10 @@ import {
 } from "@kinvila/core";
 import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
-import { PlusIcon, StarIcon } from "./icons.tsx";
+import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor, useSingleOwner } from "./People.tsx";
-import { EnergyGain, AddMore, DeleteButton, Empty, inputClass, PillButton } from "./ui.tsx";
+import { EnergyGain, EnergyMark, AddMore, DeleteButton, Empty, inputClass, PillButton } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
 type RoutineCard = DayState["routines"][number];
@@ -77,10 +77,10 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
         ))}
         </span>
         <span
-          className="flex shrink-0 items-center gap-0.5 text-gold [&_svg]:stroke-ink"
+          className="flex shrink-0 items-center gap-0.5"
           title={routine.cardsCompleted > 0 ? t.routines.cardsDone(routine.cardsCompleted) : t.routines.fullCard}
         >
-          <StarIcon size={20} />
+          <EnergyMark size={20} />
           {routine.cardsCompleted > 0 ? (
             <span data-cards-done className="text-sm font-extrabold text-ink-soft">
               {routine.cardsCompleted}×

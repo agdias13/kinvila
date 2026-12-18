@@ -17,8 +17,13 @@ export const EFFORT_ENERGY: Record<Effort, number> = {
 /** The day starts at this hour, so late-night tasks still count for "today". */
 export const DAY_RESET_HOUR = 6;
 
-/** Energy earned today, capped at ENERGY_MAX. */
+/**
+ * Energy earned today, capped at ENERGY_MAX. A routine card completed today
+ * fills the bar: it brings whatever was missing, so the day's star is the
+ * most it can earn. One star a day is the most anyone earns, whatever they do.
+ */
 export function energyFor(activity: DayActivity): number {
+  if ((activity.cardsCompleted ?? 0) > 0) return ENERGY_MAX;
   const raw =
     activity.todosDone * ENERGY_GAIN.todo +
     activity.chaptersRead * ENERGY_GAIN.chapter +

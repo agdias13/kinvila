@@ -160,7 +160,7 @@ describe("API", () => {
     expect((await (await app.request("/api/reminders")).json()) as any[]).toHaveLength(1);
   });
 
-  it("punches a routine card once a day and awards a star for a full card", async () => {
+  it("punches a routine card once a day, and a full card fills the day's energy bar", async () => {
     expect((await send("POST", "/api/routines", { text: "Too short", punchesToComplete: 4 })).status).toBe(400);
     const { id } = await post("/api/routines", { text: "Meditate", punchesToComplete: 5 });
 
@@ -184,9 +184,16 @@ describe("API", () => {
     expect(last).toMatchObject({
       routine: { punches: 0, cardsCompleted: 1, punchedToday: true, streak: 5 },
       completedCard: true,
-      energy: 20,
-      progress: { stars: 1, starDays: [] },
+      energy: 100,
+      progress: { stars: 1, starDays: ["2026-12-19"] },
     });
+    // A second card finished the same day brings nothing more: one star a day is the most there is.
+    const other = await post("/api/routines", { text: "Stretch", punchesToComplete: 5 });
+    for (let i = 0; i < 5; i++) {
+      clock = new Date(Date.UTC(2026, 11, 15 + i, 18));
+      last = await post(`/api/routines/${other.id}/punch`);
+    }
+    expect(last).toMatchObject({ completedCard: true, energy: 100, progress: { stars: 1 } });
     expect((await send("POST", `/api/routines/${id}/unpunch`)).status).toBe(400);
 
     expect((await post("/api/routines", { text: "Skin care" })).punchesToComplete).toBe(10);

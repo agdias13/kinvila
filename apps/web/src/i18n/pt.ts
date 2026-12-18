@@ -164,7 +164,7 @@ export const pt: Strings = {
   },
 
   routines: {
-    empty: "Nenhuma rotina ainda. Cada uma ganha um cartão perfurado: um furo por dia, e o cartão cheio vale uma estrela.",
+    empty: "Nenhuma rotina ainda. Cada uma ganha um cartão perfurado: um furo por dia, e o cartão cheio enche a barra de energia do dia.",
     emptyShort: "Nenhuma rotina ainda.",
     whose: "De quem é a rotina",
     label: "Nova rotina",
@@ -174,7 +174,7 @@ export const pt: Strings = {
     holesPunched: (done, total) => `${done} de ${total} furos feitos`,
     streak: (days) => `${days} dias seguidos`,
     cardsDone: (n) => plural(n, "cartão completo", "cartões completos"),
-    fullCard: "O cartão cheio vale uma estrela",
+    fullCard: "O cartão cheio enche a barra de energia do dia",
     punchedToday: "Furado hoje",
     punch: "Furar",
   },

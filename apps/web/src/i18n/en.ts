@@ -170,7 +170,7 @@ export const en = {
   },
 
   routines: {
-    empty: "No routines yet. Each one gets a punch card: one punch a day, and a full card earns a star.",
+    empty: "No routines yet. Each one gets a punch card: one punch a day, and a full card fills the energy bar for the day.",
     emptyShort: "No routines yet.",
     whose: "Whose routine",
     label: "New routine",
@@ -180,7 +180,7 @@ export const en = {
     holesPunched: (done: number, total: number) => `${done} of ${total} holes punched`,
     streak: (days: number) => `${days} days in a row`,
     cardsDone: (n: number) => `${plural(n, "card", "cards")} done`,
-    fullCard: "A full card earns a star",
+    fullCard: "A full card fills the energy bar for the day",
     punchedToday: "Punched today",
     punch: "Punch",
   },

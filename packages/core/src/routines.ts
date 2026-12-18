@@ -2,7 +2,7 @@ import { daysBetween } from "./dates.ts";
 import type { IsoDate, Routine } from "./types.ts";
 
 export const DEFAULT_PUNCHES_TO_COMPLETE = 10;
-/** A card needs enough holes for the star it earns to mean something. */
+/** A card needs enough holes for the full energy bar it brings to mean something. */
 export const MIN_PUNCHES_TO_COMPLETE = 5;
 export const MAX_PUNCHES_TO_COMPLETE = 31;
 
@@ -23,7 +23,7 @@ export function newRoutine(
 
 export interface PunchResult {
   routine: Routine;
-  /** True when this punch filled the card: it earns a star and a new card starts. */
+  /** True when this punch filled the card: it fills the day's energy bar and a new card starts. */
   completedCard: boolean;
 }
 
@@ -43,13 +43,14 @@ export function punch(routine: Routine, today: IsoDate): PunchResult {
       punches: completedCard ? 0 : punches,
       cardsCompleted: routine.cardsCompleted + (completedCard ? 1 : 0),
       punchDates: [...routine.punchDates, today].slice(-PUNCH_DATES_KEPT),
+      ...(completedCard ? { completedDates: [...(routine.completedDates ?? []), today].slice(-PUNCH_DATES_KEPT) } : {}),
     },
   };
 }
 
 /**
- * Takes back today's punch. A punch that completed a card stays: the star it
- * earned is never taken back. Returns `null` when there is nothing to undo.
+ * Takes back today's punch. A punch that completed a card stays: the full bar
+ * it brought, and a star from it, are never taken back. Returns `null` when there is nothing to undo.
  */
 export function unpunch(routine: Routine, today: IsoDate): Routine | null {
   if (!punchedToday(routine, today) || routine.punches === 0) return null;
