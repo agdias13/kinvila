@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { DayState, Member } from "@kinvila/core";
 import type { Dashboard } from "../useDashboard.ts";
 import { StarIcon } from "./icons.tsx";
@@ -14,7 +15,8 @@ function Heading({ children }: { children: string }) {
 }
 
 /** One person's day: their energy and stars, and everything that is theirs or shared by everyone. */
-export function PersonPanel({ member, state, run }: { member: Member; state: DayState; run: Dashboard["run"] }) {
+/** `extra` is drawn under the person's energy: something the embedder adds, such as sending them a note. */
+export function PersonPanel({ member, state, run, extra }: { member: Member; state: DayState; run: Dashboard["run"]; extra?: ReactNode }) {
   const t = useT();
   const status = state.people.find((p) => p.memberId === member.id);
   return (
@@ -51,6 +53,7 @@ export function PersonPanel({ member, state, run }: { member: Member; state: Day
           <span className="font-bold text-ink-soft">{member.kind === "pet" ? t.person.pet : t.person.doesNotEarn}</span>
         )}
       </div>
+      {extra}
       {member.kind === "pet" ? null : (
         <>
           <Heading>{t.panels.todos}</Heading>

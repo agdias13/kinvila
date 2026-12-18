@@ -83,14 +83,17 @@ export interface ExtraPanel {
 /**
  * For whoever wraps the dashboard to add to it: `settingsExtra` is drawn at
  * the end of the Settings panel and `settingsLead` at its start, each of `extraPanels` gets its own button
- * on the dock, before the family's, and `memberExtra` is drawn under each
- * member in the family panel.
+ * on the dock, before the family's, `memberExtra` is drawn under each
+ * member in the family panel, `memberBadge` over a member's head in the
+ * scene, and `personExtra` in the card that opens for a member.
  */
 export function App({
   settingsExtra,
   settingsLead,
   extraPanels = [],
   memberExtra,
+  memberBadge,
+  personExtra,
   addPersonWay,
   newcomer,
   scene: sceneGiven,
@@ -104,6 +107,10 @@ export function App({
   settingsLead?: ReactNode;
   extraPanels?: ExtraPanel[];
   memberExtra?: (member: Member) => ReactNode;
+  /** Something over a member's head in the scene, such as a sign that they are busy; nothing for most. */
+  memberBadge?: (member: Member) => ReactNode;
+  /** Drawn in the card that opens for a member, under their energy. */
+  personExtra?: (member: Member) => ReactNode;
   /** Another way to add a person to the family, offered next to creating a character. */
   addPersonWay?: AddPersonWay | undefined;
   /** Set while the person looking has no character yet: the family panel opens for them to make one. */
@@ -155,6 +162,12 @@ export function App({
   // A star earned while this screen is open arrives with a flourish; one that was already there on opening does not.
   const starredBefore = useRef<ReadonlySet<string> | null>(null);
   const [starredNow, setStarredNow] = useState<ReadonlySet<string>>(new Set());
+  // What the embedder shows over each head, for the members who have something.
+  const badges: Record<string, ReactNode> = {};
+  for (const member of state?.members ?? []) {
+    const badge = memberBadge?.(member);
+    if (badge) badges[member.id] = badge;
+  }
   useEffect(() => {
     if (starredKey === null) return;
     const before = starredBefore.current;
@@ -285,6 +298,7 @@ export function App({
         castSheets={sheets}
         starred={starDemo ? earners : starred}
         starredNow={starDemo ? earners : starredNow}
+        badges={badges}
         onPickMember={openPerson}
         art={sceneArt ?? farmArt}
         stars={shownStars}
@@ -357,7 +371,7 @@ export function App({
       {state && open ? (
         <Panel title={open === "person" ? (person?.name ?? "") : t.panels[open]} onClose={close}>
           {open === "family" ? <FamilyPanel state={state} run={run} memberExtra={memberExtra} addPersonWay={addPersonWay} newcomer={newcomer} /> : null}
-          {open === "person" && person ? <PersonPanel key={person.id} member={person} state={state} run={run} /> : null}
+          {open === "person" && person ? <PersonPanel key={person.id} member={person} state={state} run={run} extra={personExtra?.(person)} /> : null}
           {open === "todos" ? <TodosPanel state={state} run={run} /> : null}
           {open === "reminders" ? <RemindersPanel state={state} run={run} /> : null}
           {open === "birthdays" ? <BirthdaysPanel state={state} run={run} /> : null}
