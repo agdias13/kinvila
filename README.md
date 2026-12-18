@@ -109,7 +109,7 @@ late-night tasks still count for "today".
 | `GET /api/weather` | Current weather, today's high and low, sunrise and sunset |
 | `GET /api/places?q=` | City search, used to pick the location |
 | `GET` `POST /api/todos`, `PATCH` `DELETE /api/todos/:id` | The todos still to do, and the ones finished today. A todo stays until it is done or deleted |
-| `GET` `POST /api/reminders`, `POST /api/reminders/:id/complete`, `DELETE /api/reminders/:id` | One-off (`dueOn`) and recurring (`everyDays`) reminders |
+| `GET` `POST /api/reminders`, `POST /api/reminders/:id/complete`, `DELETE /api/reminders/:id` | One-off (`dueOn`) and recurring reminders: every few days counted from the day it was done (`everyDays`), or on fixed days of the week (`weekdays`, 0 for Sunday to 6 for Saturday) |
 | `GET` `POST /api/routines`, `POST /api/routines/:id/punch`, `POST /api/routines/:id/unpunch`, `DELETE /api/routines/:id` | Routines as punch cards: one punch a day gives energy, a full card (5 holes or more) earns a star |
 | `GET` `POST /api/birthdays`, `DELETE /api/birthdays/:id` | Birthdays |
 | `GET` `POST /api/books`, `POST /api/books/:id/chapter`, `POST /api/books/:id/finish`, `DELETE /api/books/:id` | Books and reading progress |

@@ -113,6 +113,8 @@ export interface NewReminder {
   memberId?: string;
   dueOn?: string;
   everyDays?: number;
+  /** 0 for Sunday to 6 for Saturday. */
+  weekdays?: number[];
 }
 
 export interface SettingsInput {

@@ -39,6 +39,13 @@ export interface Reminder {
   dueOn?: IsoDate;
   /** Recurring reminders come back this many days after being completed. */
   everyDays?: number;
+  /**
+   * Or they come back on fixed days of the week: 0 is Sunday, 6 is Saturday.
+   * One that was not done on its day stays until it is.
+   */
+  weekdays?: number[];
+  /** For `weekdays`: the first day it can be due, which is the day it was added. */
+  startsOn?: IsoDate;
   lastCompleted?: IsoDate;
 }
 

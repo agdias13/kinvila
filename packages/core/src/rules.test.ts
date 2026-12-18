@@ -40,6 +40,41 @@ describe("reminders", () => {
     expect(isDue(done, "2026-12-21")).toBe(false);
     expect(isDue(done, "2026-12-22")).toBe(true);
   });
+
+  it("counts the interval from the day it was done, not from the day it was due", () => {
+    const weekly: Reminder = { ...base, everyDays: 7, lastCompleted: "2026-12-01" };
+    // Due since the 8th, done late on the 11th: it comes back a week after the 11th.
+    expect(isDue(weekly, "2026-12-11")).toBe(true);
+    const done = completeReminder(weekly, "2026-12-11")!;
+    expect(isDue(done, "2026-12-15")).toBe(false);
+    expect(isDue(done, "2026-12-17")).toBe(false);
+    expect(isDue(done, "2026-12-18")).toBe(true);
+  });
+
+  it("brings a reminder back on its days of the week, and keeps a missed one until it is done", () => {
+    // Mondays and Thursdays, added on Tuesday the 15th.
+    const twice: Reminder = { ...base, weekdays: [1, 4], startsOn: "2026-12-15" };
+    expect(isDue(twice, "2026-12-15")).toBe(false); // not for the Monday before it existed
+    expect(isDue(twice, "2026-12-16")).toBe(false);
+    expect(isDue(twice, "2026-12-17")).toBe(true); // Thursday
+    expect(isDue(twice, "2026-12-19")).toBe(true); // Saturday: Thursday's was not done
+    const done = completeReminder(twice, "2026-12-19")!;
+    expect(done).toMatchObject({ weekdays: [1, 4], lastCompleted: "2026-12-19" });
+    expect(isDue(done, "2026-12-19")).toBe(false);
+    expect(isDue(done, "2026-12-20")).toBe(false);
+    expect(isDue(done, "2026-12-21")).toBe(true); // Monday
+    // Done on its own day, it is gone until the next one.
+    const again = completeReminder(done, "2026-12-21")!;
+    expect(isDue(again, "2026-12-21")).toBe(false);
+    expect(isDue(again, "2026-12-23")).toBe(false);
+    expect(isDue(again, "2026-12-24")).toBe(true);
+    // Left for weeks, it is still one reminder.
+    expect(isDue(again, "2027-02-10")).toBe(true);
+    // Every day of the week is every day.
+    const daily: Reminder = { ...base, weekdays: [0, 1, 2, 3, 4, 5, 6], startsOn: "2026-12-15" };
+    expect(isDue(daily, "2026-12-15")).toBe(true);
+    expect(isDue(completeReminder(daily, "2026-12-15")!, "2026-12-16")).toBe(true);
+  });
 });
 
 describe("day activity and stars", () => {

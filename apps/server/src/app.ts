@@ -107,8 +107,16 @@ const schemas = {
       memberId,
       dueOn: isoDate.optional(),
       everyDays: z.number().int().min(1).max(366).optional(),
+      // Days of the week, 0 for Sunday to 6 for Saturday, each once.
+      weekdays: z
+        .array(z.number().int().min(0).max(6))
+        .min(1)
+        .max(7)
+        .refine((days) => new Set(days).size === days.length, "Each day of the week once")
+        .transform((days) => [...days].sort((a, b) => a - b))
+        .optional(),
     })
-    .refine((r) => !(r.dueOn && r.everyDays), "Use either dueOn or everyDays, not both"),
+    .refine((r) => [r.dueOn, r.everyDays, r.weekdays].filter((way) => way !== undefined).length <= 1, "Use only one of dueOn, everyDays and weekdays"),
   newRoutine: z.object({ text, memberId, punchesToComplete: z.number().int().min(MIN_PUNCHES_TO_COMPLETE).max(MAX_PUNCHES_TO_COMPLETE).optional() }),
   newBirthday: z
     .object({
@@ -464,7 +472,9 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
   // ----- reminders -----
   app.get("/api/reminders", async (c) => c.json(await store.getReminders()));
   app.post("/api/reminders", async (c) => {
-    const reminder: Reminder = { id: randomUUID(), ...(await body(c, schemas.newReminder)) };
+    const input = await body(c, schemas.newReminder);
+    // One for days of the week can be due from the day it is added, not for the days before.
+    const reminder: Reminder = { id: randomUUID(), ...input, ...(input.weekdays ? { startsOn: today() } : {}) };
     await store.saveReminder(reminder);
     return c.json(reminder, 201);
   });

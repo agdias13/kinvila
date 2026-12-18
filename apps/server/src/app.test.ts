@@ -118,6 +118,28 @@ describe("API", () => {
     expect((await state()).todos).toEqual([]);
   });
 
+  it("brings a reminder back on fixed days of the week", async () => {
+    // The 15th is a Tuesday. Tuesdays and Fridays, given out of order.
+    const bins = await post("/api/reminders", { text: "Bins out", weekdays: [5, 2] });
+    expect(bins).toMatchObject({ weekdays: [2, 5], startsOn: "2026-12-15" });
+    expect((await state()).reminders.map((r: any) => r.text)).toEqual(["Bins out"]);
+    await post(`/api/reminders/${bins.id}/complete`);
+    expect((await state()).reminders).toEqual([]);
+
+    clock = new Date("2026-12-17T18:00:00Z"); // Thursday
+    expect((await state()).reminders).toEqual([]);
+    clock = new Date("2026-12-19T18:00:00Z"); // Saturday: Friday's was missed, and it is still there
+    expect((await state()).reminders.map((r: any) => r.text)).toEqual(["Bins out"]);
+    await post(`/api/reminders/${bins.id}/complete`);
+    expect((await state()).reminders).toEqual([]);
+
+    // Only one way of repeating at a time, and only real days of the week.
+    expect((await send("POST", "/api/reminders", { text: "x", weekdays: [1], everyDays: 3 })).status).toBe(400);
+    expect((await send("POST", "/api/reminders", { text: "x", weekdays: [] })).status).toBe(400);
+    expect((await send("POST", "/api/reminders", { text: "x", weekdays: [7] })).status).toBe(400);
+    expect((await send("POST", "/api/reminders", { text: "x", weekdays: [1, 1] })).status).toBe(400);
+  });
+
   it("handles one-off and recurring reminders", async () => {
     const later = await post("/api/reminders", { text: "Renew passport", dueOn: "2026-12-20", effort: "hard" });
     const chore = await post("/api/reminders", { text: "Recycling", everyDays: 7 });

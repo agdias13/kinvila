@@ -9,7 +9,8 @@ import { AddMore, DeleteButton, Empty, inputClass, PillButton, Row, RowText } fr
 import { useT } from "../i18n/index.ts";
 
 const EFFORTS: Effort[] = ["easy", "medium", "hard"];
-type Kind = "now" | "date" | "repeat";
+type Kind = "now" | "date" | "repeat" | "weekly";
+const WEEK = [0, 1, 2, 3, 4, 5, 6];
 
 function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string | undefined }) {
   const t = useT();
@@ -19,11 +20,12 @@ function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string |
   const [kind, setKind] = useState<Kind>("now");
   const [dueOn, setDueOn] = useState("");
   const [everyDays, setEveryDays] = useState("7");
+  const [weekdays, setWeekdays] = useState<number[]>([]);
 
   const days = Number(everyDays);
   const ready =
     text.trim() !== "" &&
-    (kind === "now" || (kind === "date" && dueOn !== "") || (kind === "repeat" && Number.isInteger(days) && days >= 1));
+    (kind === "now" || (kind === "date" && dueOn !== "") || (kind === "repeat" && Number.isInteger(days) && days >= 1) || (kind === "weekly" && weekdays.length > 0));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -34,6 +36,7 @@ function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string |
       ...(owner ? { memberId: owner } : {}),
       ...(kind === "date" ? { dueOn } : {}),
       ...(kind === "repeat" ? { everyDays: days } : {}),
+      ...(kind === "weekly" ? { weekdays } : {}),
     };
     if (await run(() => api.addReminder(reminder))) setText("");
   };
@@ -66,6 +69,7 @@ function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string |
             <option value="now">{t.reminders.todayOnce}</option>
             <option value="date">{t.reminders.onDate}</option>
             <option value="repeat">{t.reminders.repeats}</option>
+            <option value="weekly">{t.reminders.weekly}</option>
           </select>
         </label>
       </div>
@@ -86,7 +90,31 @@ function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string |
             onChange={(e) => setEveryDays(e.target.value)}
             className={inputClass}
           />
+          <span className="mt-1 font-semibold">{t.reminders.everyDaysHint}</span>
         </label>
+      ) : null}
+      {kind === "weekly" ? (
+        <div role="group" aria-label={t.reminders.whichDays} className="flex flex-col gap-1 text-sm font-extrabold text-ink-soft">
+          {t.reminders.whichDays}
+          <div className="grid grid-cols-7 gap-1">
+            {WEEK.map((day) => {
+              const on = weekdays.includes(day);
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={t.reminders.weekdayLong[day]}
+                  onClick={() => setWeekdays(on ? weekdays.filter((other) => other !== day) : [...weekdays, day])}
+                  className={`min-h-11 cursor-pointer rounded-[12px] border-2 border-ink px-0 text-sm font-extrabold text-ink ${on ? "bg-gold" : "bg-white hover:bg-sand"}`}
+                >
+                  {t.reminders.weekdayShort[day]}
+                </button>
+              );
+            })}
+          </div>
+          <span className="font-semibold">{t.reminders.weekdaysHint}</span>
+        </div>
       ) : null}
       <PillButton type="submit" disabled={!ready}>
         <PlusIcon size={16} />
@@ -110,6 +138,9 @@ export function RemindersPanel({ state, run, person }: { state: DayState; run: D
                 t.reminders.efforts[reminder.effort],
                 t.reminders.energy(EFFORT_ENERGY[reminder.effort]),
                 ...(reminder.everyDays ? [t.reminders.every(reminder.everyDays)] : []),
+                ...(reminder.weekdays
+                  ? [reminder.weekdays.length === 7 ? t.reminders.everyDay : reminder.weekdays.map((day) => t.reminders.weekdayShort[day]).join(", ")]
+                  : []),
               ].join(" · ")}
             >
               {reminder.text}
