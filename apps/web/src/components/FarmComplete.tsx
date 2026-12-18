@@ -21,7 +21,10 @@ export function FarmComplete({
   ask = "celebrate",
   onChoose,
   onClose,
+  more = false,
 }: {
+  /** Whether to say that the farm grows further in the hosted Kinvila. */
+  more?: boolean;
   /** How many times the family already started over. */
   laps: number;
   ask?: "celebrate" | "restart";
@@ -91,6 +94,7 @@ export function FarmComplete({
               {t.farmDone.title}
             </h2>
             <p className="m-0 font-bold text-ink-soft">{t.farmDone.body}</p>
+            {more ? <p className="m-0 text-sm font-extrabold text-ink-soft">{t.farmDone.more}</p> : null}
             {laps > 0 ? <p className="m-0 text-sm font-extrabold text-ink-soft">{t.farmDone.laps(laps + 1)}</p> : null}
             <div className="flex flex-col gap-1 rounded-[14px] border-2 border-ink/40 p-3">
               <PillButton onClick={() => void choose("keep")} disabled={busy}>

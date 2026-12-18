@@ -4,7 +4,8 @@ import type { CharacterSheet } from "../characters.ts";
 const art = (name: string) => `/scenes/farm/${name}.webp`;
 
 /**
- * The farm: the first scene. Everything here is data. Sizes and positions are
+ * The farm: the first scene. Everything here is data. This farm grows up to
+ * the orchard; the hosted Kinvila carries on from there with more of it. Sizes and positions are
  * in map units; an object's position is where its bottom center touches the
  * ground.
  */
@@ -61,44 +62,6 @@ export const farm: SceneDef = {
     },
     // Stands behind the coop, in front of the forest's own trees.
     { id: "orchard", name: "Orchard", image: art("orchard"), x: 600, y: 610, w: 760, h: 451, footprint: { w: 620, h: 90 }, unlockStars: 12 },
-    { id: "greenhouse", name: "Greenhouse", image: art("greenhouse"), x: 2080, y: 1530, w: 400, h: 394, footprint: { w: 380, h: 210 }, unlockStars: 20 },
-    { id: "campfire", name: "Campfire", image: art("campfire"), x: 1160, y: 1290, w: 400, h: 253, footprint: { w: 370, h: 190 }, unlockStars: 30 },
-    // The pier is painted into the pond: its picture is the patch of ground that changes, so the
-    // planks meet the bank. It replaces a cattail and nudges the lily pads, which moves three frogs.
-    {
-      id: "pier",
-      name: "Pier",
-      image: art("pier"),
-      x: 526.79,
-      y: 1698.81,
-      w: 853.57,
-      h: 595.24,
-      flat: true,
-      unlockStars: 45,
-      movesFrogs: [
-        { frog: 10, to: { x: 560, y: 1606 } },
-        { frog: 12, to: { x: 791, y: 1534 } },
-        { frog: 15, to: { x: 640, y: 1603 } },
-      ],
-    },
-    {
-      id: "beehive",
-      name: "Beehives",
-      image: art("beehive"),
-      x: 2780,
-      y: 1090,
-      w: 270,
-      h: 244,
-      footprint: { w: 230, h: 90 },
-      unlockStars: 60,
-      residents: { kind: "bees", count: 6, center: { x: 0, y: -150 }, reach: { x: 150, y: 85 } },
-    },
-  ],
-  // Open water, clear of the pier, the boat and the lily pads, where a carp can surface.
-  fishSpots: [
-    { x: 369, y: 1405 },
-    { x: 452, y: 1268 },
-    { x: 452, y: 1607 },
   ],
   // Each spot is the top of a rock or a lily pad in the ground art, picked by hand, so every frog
   // sits on something. Ordered so the first frogs are far apart, with the tenth (the king) on a lily
@@ -130,7 +93,6 @@ export const farm: SceneDef = {
     { x: 341, y: 1126 },
     { x: 985, y: 1426 },
   ],
-  fishWith: "pier",
   mailbox: { x: 1330, y: 1502 },
   exits: [
     { id: "east", x: 3110, y: 640 },
@@ -171,7 +133,8 @@ export const farmArt: SceneArt = {
     peckB: hen("peck-b", 125, 124),
     sit: hen("sit", 121, 116),
   },
-  carp: [1, 2, 3, 4].map((i) => ({ image: art(`koi/koi-${i}`), w: 66, h: 62 })),
+  // The carp come with the pier, which is not part of this farm.
+  carp: [],
 };
 
 export interface CastMember {

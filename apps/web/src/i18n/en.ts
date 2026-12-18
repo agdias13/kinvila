@@ -48,6 +48,7 @@ export const en = {
     title: "The farm is complete!",
     body: "You unlocked everything this farm had. What comes next?",
     laps: (n: number) => `This is the ${n}${n === 2 ? "nd" : n === 3 ? "rd" : "th"} time you finish it.`,
+    more: "The farm carries on in the hosted Kinvila at kinvila.theritasproject.com, with a greenhouse, a campfire, a pier and beehives.",
     keep: "Stay on this farm",
     keepHint: "The farm stays as it is, and everyone keeps earning stars.",
     restart: "Start the farm over",

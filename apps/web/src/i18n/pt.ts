@@ -45,6 +45,7 @@ export const pt: Strings = {
     title: "A fazenda está completa!",
     body: "Vocês liberaram tudo o que esta fazenda tinha. O que vem agora?",
     laps: (n) => `Esta é a ${n}ª vez que vocês completam a fazenda.`,
+    more: "A fazenda continua no Kinvila em kinvila.theritasproject.com, com estufa, fogueira, píer e colmeias.",
     keep: "Continuar nesta fazenda",
     keepHint: "A fazenda fica como está, e todos continuam ganhando estrelas.",
     restart: "Começar a fazenda de novo",

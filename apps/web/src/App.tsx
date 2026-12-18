@@ -8,6 +8,7 @@ import {
   WEATHER_CONDITIONS,
   type DayPhase,
   type Member,
+  type SceneDef,
   type WeatherCondition,
 } from "@kinvila/core";
 import { api, pace, watchChanges } from "./api.ts";
@@ -27,7 +28,7 @@ import { SettingsPanel, type Preview } from "./components/SettingsPanel.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { TodosPanel } from "./components/TodosPanel.tsx";
 import { outlined, RoundButton } from "./components/ui.tsx";
-import { farm, farmArt, type CastMember } from "./scenes/farm.ts";
+import { farm, farmArt, type CastMember, type SceneArt } from "./scenes/farm.ts";
 import { drawingOf, usePaintedSheets } from "./characters.ts";
 import { startPanelNow } from "./startPanel.ts";
 import { useLightEffects, watchFrames } from "./effects.ts";
@@ -92,7 +93,13 @@ export function App({
   memberExtra,
   addPersonWay,
   newcomer,
+  scene: sceneGiven,
+  sceneArt,
 }: {
+  /** A scene of the embedder's own, in place of the farm here; it may grow further than this one does. */
+  scene?: SceneDef | undefined;
+  /** The animals' pictures for that scene. */
+  sceneArt?: SceneArt | undefined;
   settingsExtra?: ReactNode;
   settingsLead?: ReactNode;
   extraPanels?: ExtraPanel[];
@@ -141,7 +148,7 @@ export function App({
   useEffect(() => {
     if (open) setExtraOpen(null);
   }, [open]);
-  const scene = farm;
+  const scene = sceneGiven ?? farm;
   // Whoever earned a star today wears it over their head in the scene until the day turns.
   const starredKey = state ? state.members.filter((m) => hasStarOn(state.progress, m.id, state.day)).map((m) => m.id).join("|") : null;
   const starred = useMemo(() => new Set(starredKey ? starredKey.split("|") : []), [starredKey]);
@@ -279,7 +286,7 @@ export function App({
         starred={starDemo ? earners : starred}
         starredNow={starDemo ? earners : starredNow}
         onPickMember={openPerson}
-        art={farmArt}
+        art={sceneArt ?? farmArt}
         stars={shownStars}
         tasksDone={shownTasks}
         ready={state !== null}
@@ -383,6 +390,7 @@ export function App({
           key={farmAsk}
           ask={farmAsk}
           laps={state.progress.farmLaps ?? 0}
+          more={sceneGiven === undefined}
           onChoose={demoStage === null && goal !== undefined ? (choice) => run(() => api.finishFarm(choice, goal)) : undefined}
           onClose={() => (setRestartAsked(false), setDemoSeen(true))}
         />
