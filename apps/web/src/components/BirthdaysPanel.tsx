@@ -4,7 +4,7 @@ import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { AddMore, DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
 import { useT, type Strings } from "../i18n/index.ts";
 
 export function whenText(o: BirthdayOccurrence, t: Strings): string {
@@ -92,12 +92,14 @@ export function BirthdaysPanel({ state, run }: { state: DayState; run: Dashboard
   useEffect(load, []);
 
   const upcoming = upcomingBirthdays(all ?? [], state.day, 366);
-  return (
-    <>
-      {all !== null && upcoming.length === 0 ? <Empty>{t.birthdays.empty}</Empty> : null}
+  // The ones the mailbox is announcing come first, under their own heading: they are what its "+1" counts.
+  const announced = new Set(state.birthdays.map((o) => o.birthday.id));
+  const soon = upcoming.filter((o) => announced.has(o.birthday.id));
+  const later = upcoming.filter((o) => !announced.has(o.birthday.id));
+  const rows = (list: BirthdayOccurrence[]) => (
       <List>
-        {upcoming.map((o) => (
-          <Row key={o.birthday.id}>
+        {list.map((o) => (
+          <Row key={o.birthday.id} className={o.daysAway === 0 ? "bg-gold!" : ""}>
             <RowText
               meta={[
                 t.birthdays.date(t.birthdays.months[o.birthday.month - 1]!, o.birthday.day),
@@ -117,7 +119,26 @@ export function BirthdaysPanel({ state, run }: { state: DayState; run: Dashboard
           </Row>
         ))}
       </List>
-      <AddBirthday run={run} onAdded={load} />
+  );
+  const heading = "m-0 text-sm font-extrabold tracking-wide text-ink-soft uppercase";
+  return (
+    <>
+      <AddMore label={t.birthdays.add}>
+        <AddBirthday run={run} onAdded={load} />
+      </AddMore>
+      {all !== null && upcoming.length === 0 ? <Empty>{t.birthdays.empty}</Empty> : null}
+      {soon.length > 0 ? (
+        <>
+          <h3 className={heading}>{t.birthdays.soon(soon.length)}</h3>
+          {rows(soon)}
+        </>
+      ) : null}
+      {later.length > 0 ? (
+        <>
+          {soon.length > 0 ? <h3 className={heading}>{t.birthdays.later}</h3> : null}
+          {rows(later)}
+        </>
+      ) : null}
     </>
   );
 }

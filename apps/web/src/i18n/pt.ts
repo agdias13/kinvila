@@ -215,6 +215,8 @@ export const pt: Strings = {
     turning: (age) => `faz ${age}`,
     remove: (name) => `Excluir o aniversário de ${name}`,
     isToday: (name) => `Hoje é aniversário de ${name}!`,
+    soon: (n) => `Nos próximos 7 dias (${n})`,
+    later: "Depois",
     coming: (name, when) => `${name} ${when}`,
     balloon: (label, more) => `Aniversários: ${label}${more > 0 ? `, e mais ${more}` : ""}`,
   },

@@ -220,6 +220,8 @@ export const en = {
     remove: (name: string) => `Delete ${name}'s birthday`,
     isToday: (name: string) => `${name}'s birthday today!`,
     coming: (name: string, when: string) => `${name} ${when}`,
+    soon: (n: number) => `In the next 7 days (${n})`,
+    later: "Later",
     balloon: (label: string, more: number) => `Birthdays: ${label}${more > 0 ? `, and ${more} more` : ""}`,
   },
 
