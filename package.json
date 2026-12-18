@@ -19,9 +19,11 @@
     "build": "npm run build --workspaces --if-present",
     "start": "npm run start --workspace @kinvila/server",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.20.8",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
