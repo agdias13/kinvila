@@ -136,6 +136,7 @@ export function SettingsPanel({
   stages,
   maxFrogs,
   extra,
+  lead,
   known = null,
   onRestartFarm,
 }: {
@@ -148,6 +149,8 @@ export function SettingsPanel({
   maxFrogs: number;
   /** Drawn after everything else. */
   extra?: ReactNode;
+  /** Drawn before everything else. */
+  lead?: ReactNode;
   /** The settings as the dashboard last read them, so the panel opens showing them instead of waiting. */
   known?: PublicSettings | null;
   /** Given once the farm is complete and the family stayed on it: opens the question of starting over. */
@@ -172,6 +175,7 @@ export function SettingsPanel({
 
   return (
     <>
+      {lead}
       <label className="flex flex-col text-sm font-extrabold text-ink-soft">
         {t.settings.language}
         <select value={language} onChange={(e) => setLanguage(e.target.value as Language)} className={inputClass}>

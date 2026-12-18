@@ -77,18 +77,20 @@ export interface ExtraPanel {
 
 /**
  * For whoever wraps the dashboard to add to it: `settingsExtra` is drawn at
- * the end of the Settings panel, each of `extraPanels` gets its own button
+ * the end of the Settings panel and `settingsLead` at its start, each of `extraPanels` gets its own button
  * on the dock, before the family's, and `memberExtra` is drawn under each
  * member in the family panel.
  */
 export function App({
   settingsExtra,
+  settingsLead,
   extraPanels = [],
   memberExtra,
   addPersonWay,
   newcomer,
 }: {
   settingsExtra?: ReactNode;
+  settingsLead?: ReactNode;
   extraPanels?: ExtraPanel[];
   memberExtra?: (member: Member) => ReactNode;
   /** Another way to add a person to the family, offered next to creating a character. */
@@ -315,6 +317,7 @@ export function App({
               stages={stages}
               maxFrogs={maxFrogs}
               extra={settingsExtra}
+              lead={settingsLead}
               known={settings.value}
               onRestartFarm={complete && stayed && demoStage === null ? () => (setOpen(null), setRestartAsked(true)) : undefined}
             />
