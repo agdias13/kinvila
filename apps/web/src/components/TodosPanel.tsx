@@ -11,6 +11,8 @@ import { useT } from "../i18n/index.ts";
 /** How long a todo that was just ticked stays where it is, so that the tick is seen before it joins the done ones. */
 const SHOWN_DONE_MS = 1200;
 const LANDING_MS = 400;
+/** On a person's card the list of todos is one of four, so a long one shows this many until asked for the rest. */
+const FOLDED = 4;
 
 /** `celebrate` plays the tick: for the moment right after it was checked. */
 export function Checkbox({ checked, label, onChange, celebrate = false }: { checked: boolean; label: string; onChange: () => void; celebrate?: boolean }) {
@@ -66,11 +68,15 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
   const settled = (todo: { id: string; done: boolean }) => isDone(todo) && !fresh.has(todo.id);
   const shown = state.todos.filter((t) => showsFor(t, person));
   const todos = [...shown.filter((todo) => !settled(todo)), ...shown.filter(settled)];
+  // A person's card also holds their reminders, routines and books: a long list of todos does not push them out of sight.
+  const [unfolded, setUnfolded] = useState(false);
+  const foldable = person !== undefined && todos.length > FOLDED;
+  const visible = foldable && !unfolded ? todos.slice(0, FOLDED) : todos;
   return (
     <>
       {todos.length === 0 ? <Empty>{t.todos.empty}</Empty> : null}
       <List>
-        {todos.map((todo) => (
+        {visible.map((todo) => (
           <Row key={todo.id} done={isDone(todo)} className={landed.has(todo.id) ? "todo-landed" : ""}>
             <Checkbox checked={isDone(todo)} label={todo.text} celebrate={fresh.has(todo.id)} onChange={() => toggle(todo)} />
             <RowText done={isDone(todo)}>{todo.text}</RowText>
@@ -79,6 +85,16 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
           </Row>
         ))}
       </List>
+      {foldable ? (
+        <button
+          type="button"
+          aria-expanded={unfolded}
+          onClick={() => setUnfolded(!unfolded)}
+          className="min-h-11 cursor-pointer self-start text-sm font-extrabold tracking-wide text-ink-soft uppercase underline decoration-2 underline-offset-2 hover:text-ink"
+        >
+          {unfolded ? t.todos.seeLess : t.todos.seeMore(todos.length - FOLDED)}
+        </button>
+      ) : null}
       {person === undefined ? (
         <>
           <OwnerPicker label={t.todos.whose} value={owner} onChange={setOwner} />

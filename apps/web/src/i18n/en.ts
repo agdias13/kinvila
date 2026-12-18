@@ -132,11 +132,13 @@ export const en = {
   phases: { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" },
 
   todos: {
-    empty: "Nothing on the list for today.",
+    empty: "Nothing left to do.",
     whose: "Whose todo",
     label: "New todo",
-    placeholder: "Add a todo for today",
+    placeholder: "Add a todo",
     addOne: "Add a todo",
+    seeMore: (n: number) => `See ${n} more`,
+    seeLess: "See fewer",
   },
 
   reminders: {

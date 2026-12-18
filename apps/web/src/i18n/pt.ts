@@ -128,11 +128,13 @@ export const pt: Strings = {
   phases: { dawn: "Amanhecer", day: "Dia", dusk: "Entardecer", night: "Noite" },
 
   todos: {
-    empty: "Nada na lista de hoje.",
+    empty: "Nenhuma tarefa por fazer.",
     whose: "De quem é a tarefa",
     label: "Nova tarefa",
-    placeholder: "Adicionar uma tarefa para hoje",
+    placeholder: "Adicionar uma tarefa",
     addOne: "Adicionar tarefa",
+    seeMore: (n) => `Ver mais ${n}`,
+    seeLess: "Ver menos",
   },
 
   reminders: {
