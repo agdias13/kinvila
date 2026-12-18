@@ -225,6 +225,17 @@ export interface SceneViewProps {
  * scroll or use the buttons to zoom. The last zoom is remembered on this
  * device.
  */
+const STAR = "M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2 6.3 20.3l1.2-6.4L2.8 9.5l6.4-.8z";
+/** Where each small star flies to from the big one's middle, and how long it waits: [x, y, ms]. */
+const SPARKS: [number, number, number][] = [
+  [-58, -30, 380],
+  [58, -34, 430],
+  [-66, 16, 500],
+  [66, 12, 460],
+  [-22, -62, 540],
+  [26, -60, 600],
+];
+
 export function SceneView({ scene, cast, art, castSheets, starred, starredNow, stars, tasksDone, ready, demo = false, mailbox, onPickMember, onLockedExit, onUnlocked, children }: SceneViewProps) {
   const t = useT();
   const viewport = useRef<HTMLDivElement>(null);
@@ -499,9 +510,26 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, s
             )}
             {starred?.has(member.id) ? (
               <span data-star-of={member.id} className={`head-star ${starredNow?.has(member.id) ? "head-star-new" : ""}`}>
-                <svg viewBox="0 0 24 24" width="100%" height="100%" strokeWidth="2" strokeLinejoin="round" className="fill-gold stroke-ink">
-                  <path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2 6.3 20.3l1.2-6.4L2.8 9.5l6.4-.8z" />
-                </svg>
+                <span className="head-star-body">
+                  <svg viewBox="0 0 24 24" width="100%" height="100%" strokeWidth="2" strokeLinejoin="round" className="fill-gold stroke-ink">
+                    <path d={STAR} />
+                  </svg>
+                </span>
+                {/* The small stars that fly out as it lands. */}
+                {starredNow?.has(member.id)
+                  ? SPARKS.map(([dx, dy, wait], i) => (
+                      <svg
+                        key={i}
+                        viewBox="0 0 24 24"
+                        strokeWidth="1.5"
+                        strokeLinejoin="round"
+                        className="head-spark fill-gold stroke-ink"
+                        style={{ "--dx": `${dx}px`, "--dy": `${dy}px`, "--wait": `${wait}ms` } as CSSProperties}
+                      >
+                        <path d={STAR} />
+                      </svg>
+                    ))
+                  : null}
               </span>
             ) : null}
           </div>
