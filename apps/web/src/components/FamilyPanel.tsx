@@ -32,6 +32,21 @@ function Swatches({ label, colors, value, onPick }: { label: string; colors: str
 
 type Draft = { id: string | null; name: string; pet: boolean; character: string; look: Look; earnsStars: boolean };
 
+/** Another way to add a person, offered next to creating a character, by whoever wraps the dashboard. */
+export interface AddPersonWay {
+  label: string;
+  hint: string;
+  /** What is shown once this way is chosen. `close` goes back to the list. */
+  content: (close: () => void) => ReactNode;
+}
+
+/** Someone who just arrived and has no character yet: the panel opens asking them to make their own. */
+export interface Newcomer {
+  hint: string;
+  /** Called with the character they made, once it is saved. */
+  onSaved: (member: Member) => Promise<unknown>;
+}
+
 const newPerson = (): Draft => ({ id: null, name: "", pet: false, character: PEOPLE[0]!.id, look: DEFAULT_LOOK, earnsStars: true });
 const newPet = (): Draft => ({ id: null, name: "", pet: true, character: PETS[0]!.id, look: DEFAULT_LOOK, earnsStars: false });
 const draftOf = (m: Member): Draft => ({
@@ -44,7 +59,23 @@ const draftOf = (m: Member): Draft => ({
 });
 
 /** The form for one family member: a name, a character to pick and, for people, their colors. */
-function MemberForm({ draft, onChange, onSave, onCancel }: { draft: Draft; onChange: (draft: Draft) => void; onSave: () => void; onCancel: () => void }) {
+function MemberForm({
+  draft,
+  onChange,
+  onSave,
+  onCancel,
+  hint,
+  adultsOnly = false,
+}: {
+  draft: Draft;
+  onChange: (draft: Draft) => void;
+  onSave: () => void;
+  onCancel: () => void;
+  /** Said above the form, when there is something to explain. */
+  hint?: string | undefined;
+  /** Leaves the children's drawings out, for a form that is about a grown-up. */
+  adultsOnly?: boolean;
+}) {
   const t = useT();
   // Every person is previewed in the colors being chosen.
   const previews = usePaintedSheets(draft.pet ? [] : PEOPLE.map((p) => ({ key: p.id, sheet: p.sheet, look: draft.look })));
@@ -62,6 +93,7 @@ function MemberForm({ draft, onChange, onSave, onCancel }: { draft: Draft; onCha
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-[14px] border-2 border-ink/40 p-3">
+      {hint ? <p className="m-0 rounded-[12px] border-2 border-leaf px-3 py-2 text-sm font-bold">{hint}</p> : null}
       <input
         aria-label={t.family.name}
         placeholder={draft.pet ? t.family.petName : t.family.name}
@@ -83,7 +115,7 @@ function MemberForm({ draft, onChange, onSave, onCancel }: { draft: Draft; onCha
                 <SheetFace image={pet.sheet.image} size={58} pet />
               </button>
             ))
-          : PEOPLE.map((person) => (
+          : PEOPLE.filter((person) => !adultsOnly || !person.child).map((person) => (
               <button key={person.id} type="button" role="radio" aria-checked={draft.character === person.id} aria-label={t.family.people[person.id] ?? person.name} title={t.family.people[person.id] ?? person.name} onClick={() => onChange({ ...draft, character: person.id })} className={pick(draft.character === person.id)}>
                 <SheetFace image={previews[person.id] ?? person.sheet.image} size={58} headY={person.sheet.headY} />
               </button>
@@ -119,14 +151,22 @@ export function FamilyPanel({
   state,
   run,
   memberExtra,
+  addPersonWay,
+  newcomer,
 }: {
   state: DayState;
   run: Dashboard["run"];
   /** Drawn under each member, for whoever wraps the dashboard to say more about them. */
   memberExtra?: ((member: Member) => ReactNode) | undefined;
+  addPersonWay?: AddPersonWay | undefined;
+  newcomer?: Newcomer | undefined;
 }) {
   const t = useT();
-  const [draft, setDraft] = useState<Draft | null>(null);
+  // A newcomer finds the form for their own character already open.
+  const [draft, setDraft] = useState<Draft | null>(() => (newcomer ? newPerson() : null));
+  const [forNewcomer, setForNewcomer] = useState(newcomer !== undefined);
+  /** With another way to add a person on offer, "add a person" first asks which. */
+  const [adding, setAdding] = useState<"ask" | "other" | null>(null);
   const members = state.members;
 
   const save = async () => {
@@ -136,8 +176,13 @@ export function FamilyPanel({
       ? { id: draft.id ?? crypto.randomUUID(), name: draft.name.trim(), kind: "pet", character: draft.character }
       : { id: draft.id ?? crypto.randomUUID(), name: draft.name.trim(), kind: person?.child ? "child" : "adult", character: draft.character, look: draft.look, earnsStars: draft.earnsStars };
     const next = draft.id ? members.map((m) => (m.id === draft.id ? member : m)) : [...members, member];
-    if (await run(() => api.saveMembers(next))) setDraft(null);
+    if (!(await run(() => api.saveMembers(next)))) return;
+    setDraft(null);
+    // The character a newcomer made is theirs: whoever wraps the dashboard hears about it.
+    if (forNewcomer && newcomer && !draft.id) await run(() => newcomer.onSaved(member));
+    setForNewcomer(false);
   };
+  const closeDraft = () => (setDraft(null), setForNewcomer(false));
 
   return (
     <>
@@ -163,10 +208,25 @@ export function FamilyPanel({
         )}
       </List>
       {draft ? (
-        <MemberForm draft={draft} onChange={setDraft} onSave={save} onCancel={() => setDraft(null)} />
+        <MemberForm draft={draft} onChange={setDraft} onSave={save} onCancel={closeDraft} hint={forNewcomer ? newcomer?.hint : undefined} adultsOnly={forNewcomer} />
+      ) : adding === "ask" && addPersonWay ? (
+        <div className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
+          <p className="m-0 text-sm font-extrabold text-ink-soft">{t.family.addHow}</p>
+          <div className="flex flex-col gap-1">
+            <PillButton onClick={() => (setAdding(null), setDraft(newPerson()))}>{t.family.createCharacter}</PillButton>
+            <p className="m-0 text-sm font-bold text-ink-soft">{t.family.createCharacterHint}</p>
+          </div>
+          <div className="flex flex-col gap-1">
+            <PillButton onClick={() => setAdding("other")}>{addPersonWay.label}</PillButton>
+            <p className="m-0 text-sm font-bold text-ink-soft">{addPersonWay.hint}</p>
+          </div>
+          <PillButton onClick={() => setAdding(null)}>{t.common.cancel}</PillButton>
+        </div>
+      ) : adding === "other" && addPersonWay ? (
+        addPersonWay.content(() => setAdding(null))
       ) : (
         <div className="flex flex-wrap gap-2">
-          <PillButton onClick={() => setDraft(newPerson())}>
+          <PillButton onClick={() => (addPersonWay ? setAdding("ask") : setDraft(newPerson()))}>
             <PlusIcon size={16} />
             {t.family.addPerson}
           </PillButton>

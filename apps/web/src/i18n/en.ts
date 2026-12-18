@@ -243,6 +243,9 @@ export const en = {
     doesNotEarn: "Does not earn stars",
     remove: (name: string) => `Remove ${name}`,
     addPerson: "Add a person",
+    addHow: "How do you want to add them?",
+    createCharacter: "Create a character",
+    createCharacterHint: "Set up right here, with a name and a look.",
     addPet: "Add a pet",
     people: {
       "woman-wavy": "Woman, long wavy hair",

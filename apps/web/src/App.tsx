@@ -13,7 +13,7 @@ import { api, pace, watchChanges } from "./api.ts";
 import { Atmosphere } from "./components/Atmosphere.tsx";
 import { BirthdaysPanel } from "./components/BirthdaysPanel.tsx";
 import { EventsCard, EventsPanel, UPCOMING_DAYS } from "./components/Events.tsx";
-import { FamilyPanel } from "./components/FamilyPanel.tsx";
+import { FamilyPanel, type AddPersonWay, type Newcomer } from "./components/FamilyPanel.tsx";
 import { FarmComplete } from "./components/FarmComplete.tsx";
 import { BellIcon, CalendarIcon, CloseIcon, PeopleIcon, SettingsIcon, TodoIcon } from "./components/icons.tsx";
 import { MailboxBalloon } from "./components/MailboxBalloon.tsx";
@@ -85,7 +85,17 @@ export function App({
   settingsExtra,
   extraPanels = [],
   memberExtra,
-}: { settingsExtra?: ReactNode; extraPanels?: ExtraPanel[]; memberExtra?: (member: Member) => ReactNode } = {}) {
+  addPersonWay,
+  newcomer,
+}: {
+  settingsExtra?: ReactNode;
+  extraPanels?: ExtraPanel[];
+  memberExtra?: (member: Member) => ReactNode;
+  /** Another way to add a person to the family, offered next to creating a character. */
+  addPersonWay?: AddPersonWay | undefined;
+  /** Set while the person looking has no character yet: the family panel opens for them to make one. */
+  newcomer?: Newcomer | undefined;
+} = {}) {
   const [language, setLanguage] = useState<Language>(startingLanguage);
   // The browser's language is only a starting point; a choice made in Settings is remembered.
   const chosen = useRef(false);
@@ -160,6 +170,14 @@ export function App({
       setOpen("family");
     }
   }, [state]);
+  // Someone who just joined is taken to the family panel, once, to make their own character.
+  const welcomed = useRef(false);
+  useEffect(() => {
+    if (state && newcomer && !welcomed.current) {
+      welcomed.current = true;
+      setOpen("family");
+    }
+  }, [state, newcomer]);
   const now = useNow();
 
   const live = weather.value?.weather ?? null;
@@ -282,7 +300,7 @@ export function App({
 
       {state && open ? (
         <Panel title={open === "person" ? (person?.name ?? "") : t.panels[open]} onClose={close}>
-          {open === "family" ? <FamilyPanel state={state} run={run} memberExtra={memberExtra} /> : null}
+          {open === "family" ? <FamilyPanel state={state} run={run} memberExtra={memberExtra} addPersonWay={addPersonWay} newcomer={newcomer} /> : null}
           {open === "person" && person ? <PersonPanel key={person.id} member={person} state={state} run={run} /> : null}
           {open === "todos" ? <TodosPanel state={state} run={run} /> : null}
           {open === "reminders" ? <RemindersPanel state={state} run={run} /> : null}

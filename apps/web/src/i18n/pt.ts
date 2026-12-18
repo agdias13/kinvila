@@ -239,6 +239,9 @@ export const pt: Strings = {
     doesNotEarn: "Não ganha estrelas",
     remove: (name) => `Remover ${name}`,
     addPerson: "Adicionar pessoa",
+    addHow: "Como você quer adicionar?",
+    createCharacter: "Criar personagem",
+    createCharacterHint: "Criado aqui mesmo, com nome e aparência.",
     addPet: "Adicionar pet",
     people: {
       "woman-wavy": "Mulher, cabelo longo ondulado",
