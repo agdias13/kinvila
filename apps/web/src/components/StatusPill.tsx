@@ -121,7 +121,23 @@ export function StatusPill({
               );
             })}
           </ul>
-          {goal ? <p className="m-0 px-1 text-xs font-extrabold text-ink-soft">{goal}</p> : null}
+          {goal ? (
+            <p data-goal className="m-0 px-1 text-xs font-extrabold text-ink-soft">
+              {/* "+2" alone does not say two of what: each count is followed by the star. */}
+              {goal.split(/(\+\d+)/).map((part, i) =>
+                i % 2 === 1 ? (
+                  <span key={i} className="inline-flex items-center gap-0.5 align-bottom whitespace-nowrap">
+                    {part}
+                    <span className="inline-flex text-gold [&_svg]:stroke-ink">
+                      <StarIcon size={12} />
+                    </span>
+                  </span>
+                ) : (
+                  part
+                ),
+              )}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>
