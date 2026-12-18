@@ -198,6 +198,10 @@ export interface SceneViewProps {
   art: SceneArt;
   /** Repainted walking sheets, by cast member, for members whose look was changed. */
   castSheets?: Record<string, string | undefined>;
+  /** Who earned a star today: they carry it over their head until the day turns. */
+  starred?: ReadonlySet<string>;
+  /** Who earned theirs just now, while this screen was open: their star arrives with a flourish. */
+  starredNow?: ReadonlySet<string>;
   stars: number;
   tasksDone: number;
   /** False until the family's real progress has loaded, so nothing is announced as new by mistake. */
@@ -221,7 +225,7 @@ export interface SceneViewProps {
  * scroll or use the buttons to zoom. The last zoom is remembered on this
  * device.
  */
-export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, ready, demo = false, mailbox, onPickMember, onLockedExit, onUnlocked, children }: SceneViewProps) {
+export function SceneView({ scene, cast, art, castSheets, starred, starredNow, stars, tasksDone, ready, demo = false, mailbox, onPickMember, onLockedExit, onUnlocked, children }: SceneViewProps) {
   const t = useT();
   const viewport = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
@@ -493,6 +497,13 @@ export function SceneView({ scene, cast, art, castSheets, stars, tasksDone, read
             ) : (
               <img src={member.image} alt="" draggable={false} className="size-full" />
             )}
+            {starred?.has(member.id) ? (
+              <span data-star-of={member.id} className={`head-star ${starredNow?.has(member.id) ? "head-star-new" : ""}`}>
+                <svg viewBox="0 0 24 24" width="100%" height="100%" strokeWidth="2" strokeLinejoin="round" className="fill-gold stroke-ink">
+                  <path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2 6.3 20.3l1.2-6.4L2.8 9.5l6.4-.8z" />
+                </svg>
+              </span>
+            ) : null}
           </div>
         ))}
 

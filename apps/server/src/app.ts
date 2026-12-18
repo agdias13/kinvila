@@ -521,7 +521,7 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     await store.saveRoutine(routine);
     if (completedCard) {
       // The card's star goes to whoever the routine belongs to, or to everyone when it is shared.
-      await store.saveProgress(addStar(await store.getProgress(), await store.getMembers(), routine.memberId));
+      await store.saveProgress(addStar(await store.getProgress(), await store.getMembers(), routine.memberId, day));
     }
     return c.json({ routine: withToday(routine, day), completedCard, ...(await energyToday(day)) });
   });

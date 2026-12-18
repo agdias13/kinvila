@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityFor, addStar, awardMemberStar, emptyDayLog, emptyProgress, farmStars, keepFarm, restartFarm, starEarners, welcomeEarners } from "./day.ts";
+import { activityFor, addStar, awardMemberStar, emptyDayLog, emptyProgress, farmStars, hasStarOn, keepFarm, restartFarm, starEarners, welcomeEarners } from "./day.ts";
 import { energyFor } from "./energy.ts";
 import type { Member, Routine, Todo } from "./types.ts";
 
@@ -50,7 +50,13 @@ describe("energy and stars per person", () => {
   it("gives each person one star a day for a full bar", () => {
     const full = { todosDone: 4, chaptersRead: 0, routinePunches: 0, remindersDone: [] };
     const once = awardMemberStar(emptyProgress(), "ana", day, full);
-    expect(once.members!.ana).toEqual({ stars: 1, starDays: [day] });
+    expect(once.members!.ana).toEqual({ stars: 1, starDays: [day], starOn: day });
+    // They wear that star for the day, and not the next.
+    expect(hasStarOn(once, "ana", day)).toBe(true);
+    expect(hasStarOn(once, "ana", "2026-12-18")).toBe(false);
+    expect(hasStarOn(once, "leo", day)).toBe(false);
+    // A star for a full routine card counts the same way.
+    expect(hasStarOn(addStar(once, [{ id: "leo", name: "Leo", kind: "adult", earnsStars: true }], "leo", day), "leo", day)).toBe(true);
     expect(awardMemberStar(once, "ana", day, full)).toBe(once);
     expect(awardMemberStar(once, "leo", day, { ...full, todosDone: 1 })).toBe(once);
   });

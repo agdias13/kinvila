@@ -77,18 +77,23 @@ export function welcomeEarners(progress: Progress, members: Member[]): Progress 
 export function awardMemberStar(progress: Progress, memberId: string, day: IsoDate, activity: DayActivity): Progress {
   const mine = memberProgress(progress, memberId);
   if (!earnsStar(activity) || mine.starDays.includes(day)) return progress;
-  return { ...progress, members: { ...progress.members, [memberId]: { stars: mine.stars + 1, starDays: [...mine.starDays, day] } } };
+  return { ...progress, members: { ...progress.members, [memberId]: { stars: mine.stars + 1, starDays: [...mine.starDays, day], starOn: day } } };
 }
 
-/** A star outside the daily one, such as for a full routine card: for one person, or for every star earner. */
-export function addStar(progress: Progress, members: Member[], memberId?: string): Progress {
+/** Whether this person earned a star on `day`: they wear it until the day turns. */
+export function hasStarOn(progress: Progress, memberId: string, day: IsoDate): boolean {
+  return progress.members?.[memberId]?.starOn === day;
+}
+
+/** A star outside the daily one, such as for a full routine card: for one person, or for every star earner. `day` is when it was earned. */
+export function addStar(progress: Progress, members: Member[], memberId?: string, day?: IsoDate): Progress {
   const earners = starEarners(members);
   if (earners.length === 0) return { ...progress, stars: progress.stars + 1 };
   const lucky = earners.filter((m) => memberId === undefined || m.id === memberId);
   const next = { ...progress.members };
   for (const m of lucky) {
     const mine = memberProgress(progress, m.id);
-    next[m.id] = { ...mine, stars: mine.stars + 1 };
+    next[m.id] = { ...mine, stars: mine.stars + 1, ...(day ? { starOn: day } : {}) };
   }
   return { ...progress, members: next };
 }

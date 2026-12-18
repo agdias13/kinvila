@@ -114,6 +114,8 @@ export interface MemberProgress {
   stars: number;
   /** Days on which this person filled their energy bar. */
   starDays: IsoDate[];
+  /** The last day this person earned a star of any kind: for a full bar, or for a full routine card. */
+  starOn?: IsoDate;
 }
 
 /** Long-lived progress: stars only ever grow, until the family finishes the scene and chooses to start it over. */

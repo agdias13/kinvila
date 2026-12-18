@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   dayPhase,
+  hasStarOn,
   DAY_PHASES,
   nextUnlock,
   TASKS_PER_FROG,
@@ -141,6 +142,23 @@ export function App({
     if (open) setExtraOpen(null);
   }, [open]);
   const scene = farm;
+  // Whoever earned a star today wears it over their head in the scene until the day turns.
+  const starredKey = state ? state.members.filter((m) => hasStarOn(state.progress, m.id, state.day)).map((m) => m.id).join("|") : null;
+  const starred = useMemo(() => new Set(starredKey ? starredKey.split("|") : []), [starredKey]);
+  // A star earned while this screen is open arrives with a flourish; one that was already there on opening does not.
+  const starredBefore = useRef<ReadonlySet<string> | null>(null);
+  const [starredNow, setStarredNow] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (starredKey === null) return;
+    const before = starredBefore.current;
+    starredBefore.current = starred;
+    if (!before) return;
+    const fresh = [...starred].filter((id) => !before.has(id));
+    if (fresh.length === 0) return;
+    setStarredNow((now) => new Set([...now, ...fresh]));
+    const timer = setTimeout(() => setStarredNow((now) => new Set([...now].filter((id) => !fresh.includes(id)))), 2400);
+    return () => clearTimeout(timer);
+  }, [starred, starredKey]);
   // What waits behind the dock's buttons.
   const todosLeft = state?.todos.filter((todo) => !todo.done).length ?? 0;
   const remindersDue = state?.reminders.length ?? 0;
@@ -250,6 +268,8 @@ export function App({
         scene={scene}
         cast={cast}
         castSheets={sheets}
+        starred={starred}
+        starredNow={starredNow}
         onPickMember={openPerson}
         art={farmArt}
         stars={shownStars}
