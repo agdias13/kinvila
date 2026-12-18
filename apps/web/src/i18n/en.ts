@@ -175,7 +175,6 @@ export const en = {
     placeholder: "Add a routine",
     addOne: "Add a routine",
     holes: (min: number, max: number) => `Holes on the card (${min} to ${max})`,
-    punched: (done: number, total: number) => `${done} of ${total}`,
     holesPunched: (done: number, total: number) => `${done} of ${total} holes punched`,
     streak: (days: number) => `${days} days in a row`,
     cardsDone: (n: number) => `${plural(n, "card", "cards")} done`,

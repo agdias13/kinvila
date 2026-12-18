@@ -44,11 +44,8 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
   const holes = Array.from({ length: routine.punchesToComplete }, (_, i) => i < punches);
   // Today's punch can be undone unless it just completed a card.
   const canUndo = punchedToday && punches > 0 && tapped !== "punch";
-  const facts = [
-    t.routines.punched(punches, routine.punchesToComplete),
-    routine.streak > 1 ? t.routines.streak(routine.streak) : null,
-    routine.cardsCompleted > 0 ? t.routines.cardsDone(routine.cardsCompleted) : null,
-  ].filter(Boolean);
+  // The holes already say how far the card is, and the cards done sit beside the star: only the run of days is spelled out.
+  const streak = routine.streak > 1 ? t.routines.streak(routine.streak) : "";
 
   return (
     <li className="flex flex-col gap-2 rounded-[14px] border-2 border-dashed border-ink bg-sand px-3 py-2">
@@ -59,7 +56,12 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
       </div>
       <div
         role="img"
-        aria-label={t.routines.holesPunched(punches, routine.punchesToComplete)}
+        aria-label={[
+          t.routines.holesPunched(punches, routine.punchesToComplete),
+          routine.cardsCompleted > 0 ? t.routines.cardsDone(routine.cardsCompleted) : "",
+        ]
+          .filter(Boolean)
+          .join(", ")}
         className="flex items-center gap-2"
       >
         {/* The holes wrap among themselves on a long card; the star the card earns stays beside them. */}
@@ -74,12 +76,20 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
           />
         ))}
         </span>
-        <span className="flex shrink-0 text-gold [&_svg]:stroke-ink" title={t.routines.fullCard}>
+        <span
+          className="flex shrink-0 items-center gap-0.5 text-gold [&_svg]:stroke-ink"
+          title={routine.cardsCompleted > 0 ? t.routines.cardsDone(routine.cardsCompleted) : t.routines.fullCard}
+        >
+          {routine.cardsCompleted > 0 ? (
+            <span data-cards-done className="text-sm font-extrabold text-ink-soft">
+              {routine.cardsCompleted}×
+            </span>
+          ) : null}
           <StarIcon size={20} />
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 flex-1 text-sm font-bold text-ink-soft">{facts.join(" · ")}</span>
+        <span className="min-w-0 flex-1 text-sm font-bold text-ink-soft">{streak}</span>
         {canUndo ? <PillButton onClick={() => act("undo", () => api.unpunchRoutine(routine.id))}>{t.common.undo}</PillButton> : null}
         {punchedToday ? (
           <span className="flex min-h-11 items-center px-2 text-sm font-extrabold text-ink-soft">{t.routines.punchedToday}</span>

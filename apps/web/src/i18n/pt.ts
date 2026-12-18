@@ -171,7 +171,6 @@ export const pt: Strings = {
     placeholder: "Adicionar uma rotina",
     addOne: "Adicionar rotina",
     holes: (min, max) => `Furos no cartão (${min} a ${max})`,
-    punched: (done, total) => `${done} de ${total}`,
     holesPunched: (done, total) => `${done} de ${total} furos feitos`,
     streak: (days) => `${days} dias seguidos`,
     cardsDone: (n) => plural(n, "cartão completo", "cartões completos"),
