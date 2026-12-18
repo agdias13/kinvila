@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   DEFAULT_PUNCHES_TO_COMPLETE,
   ENERGY_GAIN,
@@ -19,11 +19,33 @@ type RoutineCard = DayState["routines"][number];
 /** One routine as a punch card: a hole for each time it was done. */
 function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboard["run"]; badge: boolean }) {
   const t = useT();
-  const holes = Array.from({ length: routine.punchesToComplete }, (_, i) => i < routine.punches);
+  // What was just tapped shows at once, before the server answers: the hole is punched (or mended) right away.
+  const [tapped, setTapped] = useState<"punch" | "undo" | null>(null);
+  // The hole just punched, for its little bounce.
+  const [fresh, setFresh] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const punches = Math.min(routine.punchesToComplete, Math.max(0, routine.punches + (tapped === "punch" ? 1 : tapped === "undo" ? -1 : 0)));
+  const punchedToday = tapped === null ? routine.punchedToday : tapped === "punch";
+  const act = (kind: "punch" | "undo", change: () => Promise<unknown>) => {
+    if (tapped) return;
+    setTapped(kind);
+    clearTimeout(timer.current);
+    if (kind === "punch") {
+      setFresh(routine.punches);
+      timer.current = setTimeout(() => setFresh(null), 700);
+    } else {
+      setFresh(null);
+    }
+    // Once the server has answered, the card shows what it says (also when it said no).
+    void run(change).then(() => setTapped(null));
+  };
+
+  const holes = Array.from({ length: routine.punchesToComplete }, (_, i) => i < punches);
   // Today's punch can be undone unless it just completed a card.
-  const canUndo = routine.punchedToday && routine.punches > 0;
+  const canUndo = punchedToday && punches > 0 && tapped !== "punch";
   const facts = [
-    t.routines.punched(routine.punches, routine.punchesToComplete),
+    t.routines.punched(punches, routine.punchesToComplete),
     routine.streak > 1 ? t.routines.streak(routine.streak) : null,
     routine.cardsCompleted > 0 ? t.routines.cardsDone(routine.cardsCompleted) : null,
   ].filter(Boolean);
@@ -37,7 +59,7 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
       </div>
       <div
         role="img"
-        aria-label={t.routines.holesPunched(routine.punches, routine.punchesToComplete)}
+        aria-label={t.routines.holesPunched(punches, routine.punchesToComplete)}
         className="flex flex-wrap items-center gap-1.5"
       >
         {holes.map((punched, i) => (
@@ -45,7 +67,7 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
             key={i}
             className={`size-5 rounded-full border-2 ${
               punched ? "border-ink bg-ink shadow-[inset_0_2px_0_rgba(0,0,0,0.45)]" : "border-ink/45 bg-cream"
-            }`}
+            } ${punched && fresh === i ? "punch-new" : ""}`}
           />
         ))}
         <span className="ml-1 text-gold [&_svg]:stroke-ink" title={t.routines.fullCard}>
@@ -54,11 +76,11 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 text-sm font-bold text-ink-soft">{facts.join(" · ")}</span>
-        {canUndo ? <PillButton onClick={() => run(() => api.unpunchRoutine(routine.id))}>{t.common.undo}</PillButton> : null}
-        {routine.punchedToday ? (
+        {canUndo ? <PillButton onClick={() => act("undo", () => api.unpunchRoutine(routine.id))}>{t.common.undo}</PillButton> : null}
+        {punchedToday ? (
           <span className="flex min-h-11 items-center px-2 text-sm font-extrabold text-ink-soft">{t.routines.punchedToday}</span>
         ) : (
-          <PillButton onClick={() => run(() => api.punchRoutine(routine.id))}>
+          <PillButton onClick={() => act("punch", () => api.punchRoutine(routine.id))}>
             {t.routines.punch(ENERGY_GAIN.routinePunch)}
           </PillButton>
         )}

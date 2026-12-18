@@ -290,6 +290,20 @@ body {
   stroke-dasharray: 24;
   animation: todo-tick 320ms 80ms ease-out backwards;
 }
+/* A hole just punched in a routine's card: it bounces, and a ring spreads from it. */
+.punch-new {
+  position: relative;
+  animation: todo-pop 480ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.punch-new::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 3px solid var(--color-gold);
+  pointer-events: none;
+  animation: todo-ring 600ms ease-out forwards;
+}
 /* The finished todo arriving among the done ones. */
 .todo-landed {
   animation: todo-land 320ms ease-out;
@@ -297,10 +311,12 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .todo-pop,
   .todo-pop svg path,
-  .todo-landed {
+  .todo-landed,
+  .punch-new {
     animation: none;
   }
-  .todo-pop::after {
+  .todo-pop::after,
+  .punch-new::after {
     display: none;
   }
 }
