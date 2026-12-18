@@ -283,9 +283,9 @@ select:focus-visible {
 .head-star {
   position: absolute;
   left: 50%;
-  top: -16px;
-  width: 40px;
-  height: 40px;
+  top: -40px;
+  width: 54px;
+  height: 54px;
   pointer-events: none;
   transform: translate(-50%, 0);
   filter: drop-shadow(0 2px 0 rgba(62, 42, 28, 0.35));
