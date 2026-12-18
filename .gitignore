@@ -3,6 +3,8 @@ node_modules/
 dist/
 *.tsbuildinfo
 coverage/
+test-results/
+playwright-report/
 
 # local data and secrets: never commit a family's data
 data/

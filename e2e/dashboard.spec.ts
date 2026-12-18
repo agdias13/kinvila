@@ -1,0 +1,85 @@
+import { expect, test, type APIRequestContext } from "@playwright/test";
+
+// The tests share one server and one data folder, so each works with names of its own.
+const family = [
+  { id: "ana", name: "Ana", kind: "adult", character: "woman-1", earnsStars: true },
+  { id: "leo", name: "Leo", kind: "adult", character: "man-1", earnsStars: true },
+];
+
+async function setFamily(request: APIRequestContext) {
+  expect((await request.put("/api/members", { data: family })).ok()).toBe(true);
+}
+
+async function addTodo(request: APIRequestContext, text: string, memberId: string) {
+  const made = await request.post("/api/todos", { data: { text, memberId } });
+  expect(made.ok()).toBe(true);
+}
+
+/** Today in the family's timezone, as month and day. */
+function today(): { month: number; day: number } {
+  const [month, day] = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", month: "numeric", day: "numeric" })
+    .format(new Date())
+    .split("/")
+    .map(Number);
+  return { month: month!, day: day! };
+}
+
+test.beforeEach(async ({ request }) => setFamily(request));
+
+test("opens the farm with everyone in the family on it", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("navigation")).toBeVisible();
+  await expect(page.locator("[data-cast=ana]")).toBeAttached();
+  await expect(page.locator("[data-cast=leo]")).toBeAttached();
+});
+
+test("ticks off a todo, which stays ticked after a reload", async ({ page, request }) => {
+  await addTodo(request, "Water the tomatoes", "ana");
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Todos/ }).click();
+  const box = page.getByRole("checkbox", { name: "Water the tomatoes" });
+  await box.click();
+  await expect(box).toBeChecked();
+  await page.reload();
+  await page.getByRole("button", { name: /^Todos/ }).click();
+  await expect(page.getByRole("checkbox", { name: "Water the tomatoes" })).toBeChecked();
+});
+
+test("a full energy bar earns a star, worn over the head until the day turns", async ({ page, request }) => {
+  for (const n of [1, 2, 3, 4]) await addTodo(request, `Leo's chore ${n}`, "leo");
+  await page.goto("/");
+  await expect(page.locator("[data-star-of=leo]")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Todos/ }).click();
+  for (const n of [1, 2, 3, 4]) await page.getByRole("checkbox", { name: `Leo's chore ${n}` }).click();
+  await expect(page.locator("[data-star-of=leo]")).toBeAttached();
+  await page.reload();
+  await expect(page.locator("[data-star-of=leo]")).toBeAttached();
+});
+
+test("keeps gift ideas with a birthday", async ({ page, request }) => {
+  expect((await request.post("/api/birthdays", { data: { name: "Grandma Rosa", ...today() } })).ok()).toBe(true);
+  await page.goto("/");
+  await page.getByRole("button", { name: /Birthdays/ }).first().click();
+  const panel = page.getByRole("region", { name: "Birthdays" });
+  await panel.getByRole("button", { name: "Gift ideas for Grandma Rosa" }).click();
+  const idea = panel.getByLabel("New gift idea for Grandma Rosa");
+  await idea.fill("A blue scarf");
+  await idea.press("Enter");
+  await expect(panel.getByText("A blue scarf")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: /Birthdays/ }).first().click();
+  await expect(page.getByRole("region", { name: "Birthdays" }).getByRole("button", { name: "Gift ideas for Grandma Rosa (1)" })).toBeVisible();
+});
+
+test("switches the language in Settings", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByLabel("Language").selectOption({ label: "Português" });
+  await expect(page.getByRole("button", { name: "Configurações", exact: true })).toBeVisible();
+});
+
+test("refuses changes sent from another site", async ({ request }) => {
+  const refused = await request.post("/api/todos", { data: { text: "Sneaky" }, headers: { origin: "https://elsewhere.example" } });
+  expect(refused.status()).toBe(403);
+  expect(await refused.json()).toMatchObject({ code: "cross_site_request" });
+});
