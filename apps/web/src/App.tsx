@@ -159,6 +159,14 @@ export function App({
     const timer = setTimeout(() => setStarredNow((now) => new Set([...now].filter((id) => !fresh.includes(id)))), 2400);
     return () => clearTimeout(timer);
   }, [starred, starredKey]);
+  // While developing, the star's arrival can be played again over everyone who earns stars; nothing is saved.
+  const [starDemo, setStarDemo] = useState(false);
+  useEffect(() => {
+    if (!starDemo) return;
+    const timer = setTimeout(() => setStarDemo(false), 6000);
+    return () => clearTimeout(timer);
+  }, [starDemo]);
+  const earners = useMemo(() => new Set((state?.members ?? []).filter((m) => m.earnsStars).map((m) => m.id)), [state?.members]);
   // What waits behind the dock's buttons.
   const todosLeft = state?.todos.filter((todo) => !todo.done).length ?? 0;
   const remindersDue = state?.reminders.length ?? 0;
@@ -268,8 +276,8 @@ export function App({
         scene={scene}
         cast={cast}
         castSheets={sheets}
-        starred={starred}
-        starredNow={starredNow}
+        starred={starDemo ? earners : starred}
+        starredNow={starDemo ? earners : starredNow}
         onPickMember={openPerson}
         art={farmArt}
         stars={shownStars}
@@ -355,6 +363,7 @@ export function App({
               onSaved={refreshLive}
               stages={stages}
               maxFrogs={maxFrogs}
+              onStarDemo={import.meta.env.DEV ? () => (setOpen(null), setStarDemo(true)) : undefined}
               extra={settingsExtra}
               lead={settingsLead}
               startChoices={[

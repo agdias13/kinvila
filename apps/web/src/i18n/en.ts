@@ -324,6 +324,7 @@ export const en = {
     addFrog: "Add a frog",
     removeFrog: "Remove one",
     backToLive: "Back to live",
+    starDemo: "Show the star over the head",
     previewNote: "Previews only change what you see now. Nothing is saved, and it all goes back to live when you reload.",
   },
 };

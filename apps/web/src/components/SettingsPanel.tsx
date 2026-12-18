@@ -141,7 +141,10 @@ export function SettingsPanel({
   startChoices = [],
   known = null,
   onRestartFarm,
+  onStarDemo,
 }: {
+  /** Plays the arrival of a star over everyone's head, for whoever is developing. */
+  onStarDemo?: (() => void) | undefined;
   run: Dashboard["run"];
   preview: Preview;
   onPreview: (preview: Preview) => void;
@@ -339,6 +342,7 @@ export function SettingsPanel({
             {preview.stage !== null || preview.frogs !== null ? (
               <PillButton onClick={() => onPreview({ ...preview, stage: null, frogs: null })}>{t.settings.backToLive}</PillButton>
             ) : null}
+            {onStarDemo ? <PillButton onClick={onStarDemo}>{t.settings.starDemo}</PillButton> : null}
           </div>
         </>
       ) : null}

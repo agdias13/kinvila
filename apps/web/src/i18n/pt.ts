@@ -320,6 +320,7 @@ export const pt: Strings = {
     addFrog: "Adicionar um sapo",
     removeFrog: "Tirar um",
     backToLive: "Voltar ao vivo",
+    starDemo: "Mostrar a estrela na cabeça",
     previewNote: "A pré-visualização só muda o que você vê agora. Nada é salvo, e tudo volta ao vivo ao recarregar.",
   },
 };
