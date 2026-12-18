@@ -13,6 +13,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { chooseStartPanel, useStartPanel } from "../startPanel.ts";
 import { chooseEffects, useEffectsChoice, useLightEffects, type EffectsChoice } from "../effects.ts";
 import { LANGUAGES, StringsContext, useT, type Language } from "../i18n/index.ts";
 
@@ -137,6 +138,7 @@ export function SettingsPanel({
   maxFrogs,
   extra,
   lead,
+  startChoices = [],
   known = null,
   onRestartFarm,
 }: {
@@ -151,6 +153,8 @@ export function SettingsPanel({
   extra?: ReactNode;
   /** Drawn before everything else. */
   lead?: ReactNode;
+  /** The panels a wide screen can start with already open. */
+  startChoices?: { id: string; label: string }[];
   /** The settings as the dashboard last read them, so the panel opens showing them instead of waiting. */
   known?: PublicSettings | null;
   /** Given once the farm is complete and the family stayed on it: opens the question of starting over. */
@@ -158,6 +162,7 @@ export function SettingsPanel({
 }) {
   const { t, language, setLanguage } = useContext(StringsContext);
   const effects = useEffectsChoice();
+  const startPanel = useStartPanel();
   const lightNow = useLightEffects();
   const [settings, setSettings] = useState<PublicSettings | null>(known);
   // Asked again all the same: another screen may have changed them since.
@@ -196,6 +201,22 @@ export function SettingsPanel({
         </select>
         <span className="mt-1 font-semibold">{t.settings.effectsHint}</span>
       </label>
+
+      {startChoices.length > 0 ? (
+        // Only on a screen wide enough for a panel beside the scene: on a phone it would cover it.
+        <label className="hidden flex-col text-sm font-extrabold text-ink-soft md:flex">
+          {t.settings.startPanel}
+          <select value={startPanel ?? ""} onChange={(e) => chooseStartPanel(e.target.value === "" ? null : e.target.value)} className={inputClass}>
+            <option value="">{t.settings.startPanelNone}</option>
+            {startChoices.map((panel) => (
+              <option key={panel.id} value={panel.id}>
+                {panel.label}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1 font-semibold">{t.settings.startPanelHint}</span>
+        </label>
+      ) : null}
 
       <Heading>{t.settings.weather}</Heading>
       {settings.location ? (

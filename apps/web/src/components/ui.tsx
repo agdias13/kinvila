@@ -10,25 +10,36 @@ export function RoundButton({
   active = false,
   children,
   small = false,
+  count = 0,
 }: {
   label: string;
   onClick: () => void;
   active?: boolean;
   small?: boolean;
+  /** How many things wait behind the button. Shown on its corner when there are any. */
+  count?: number;
   children: ReactNode;
 }) {
   return (
     <button
       type="button"
-      aria-label={label}
+      aria-label={count > 0 ? `${label}: ${count}` : label}
       aria-pressed={active}
       title={label}
       onClick={onClick}
-      className={`flex shrink-0 cursor-pointer items-center justify-center rounded-full text-ink ${outlined} ${
+      className={`relative flex shrink-0 cursor-pointer items-center justify-center rounded-full text-ink ${outlined} ${
         small ? "size-11" : "size-12"
       } ${active ? "bg-gold" : "bg-cream hover:bg-sand"}`}
     >
       {children}
+      {count > 0 ? (
+        <span
+          aria-hidden="true"
+          className="absolute -top-1.5 -right-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-full border-2 border-cream bg-ink px-1 text-xs leading-none font-extrabold text-cream"
+        >
+          {count > 99 ? "99+" : count}
+        </span>
+      ) : null}
     </button>
   );
 }

@@ -28,6 +28,7 @@ import { TodosPanel } from "./components/TodosPanel.tsx";
 import { outlined, RoundButton } from "./components/ui.tsx";
 import { farm, farmArt, type CastMember } from "./scenes/farm.ts";
 import { drawingOf, usePaintedSheets } from "./characters.ts";
+import { startPanelNow } from "./startPanel.ts";
 import { useLightEffects, watchFrames } from "./effects.ts";
 import { applyLanguage, startingLanguage, StringsContext, type Language } from "./i18n/index.ts";
 import { useDashboard } from "./useDashboard.ts";
@@ -73,6 +74,8 @@ export interface ExtraPanel {
   label: string;
   icon: ReactNode;
   content: ReactNode;
+  /** How many things wait in it, shown on the corner of its button. */
+  count?: number;
 }
 
 /**
@@ -117,9 +120,20 @@ export function App({
   // A device that cannot draw the full weather smoothly gets a lighter one.
   const lightEffects = useLightEffects();
   useEffect(() => watchFrames(), []);
-  const [open, setOpen] = useState<PanelId | null>(null);
+  // A wide screen can start with a panel already open: the one chosen for this device in Settings.
+  const [startPanel] = useState(startPanelNow);
+  const [open, setOpen] = useState<PanelId | null>(startPanel === "todos" || startPanel === "reminders" ? startPanel : null);
   // An added panel is open on its own, apart from the dashboard's.
   const [extraOpen, setExtraOpen] = useState<string | null>(null);
+  // When the chosen one is an added panel, it opens once it is there, unless something else was opened meanwhile.
+  const started = useRef(startPanel === null || startPanel === "todos" || startPanel === "reminders");
+  const startIsThere = extraPanels.some((panel) => panel.id === startPanel);
+  useEffect(() => {
+    if (started.current || !startIsThere) return;
+    started.current = true;
+    if (!open && !extraOpen) setExtraOpen(startPanel);
+  }, [startIsThere, startPanel, open, extraOpen]);
+  if (open || extraOpen) started.current = true;
   const extra = extraPanels.find((panel) => panel.id === extraOpen);
   const close = useCallback(() => (setOpen(null), setExtraOpen(null)), []);
   // One panel at a time: opening one of the dashboard's closes an added one.
@@ -127,6 +141,9 @@ export function App({
     if (open) setExtraOpen(null);
   }, [open]);
   const scene = farm;
+  // What waits behind the dock's buttons.
+  const todosLeft = state?.todos.filter((todo) => !todo.done).length ?? 0;
+  const remindersDue = state?.reminders.length ?? 0;
 
   // A short message about the scene, such as a newly unlocked object.
   const [notice, setNotice] = useState<string | null>(null);
@@ -274,6 +291,7 @@ export function App({
                     key={panel.id}
                     label={panel.label}
                     active={extra?.id === panel.id}
+                    count={panel.count ?? 0}
                     onClick={() => (setOpen(null), setExtraOpen(extra?.id === panel.id ? null : panel.id))}
                   >
                     {panel.icon}
@@ -284,6 +302,7 @@ export function App({
               <RoundButton
                 label={t.panels[item.id]}
                 active={open === item.id}
+                count={item.id === "todos" ? todosLeft : item.id === "reminders" ? remindersDue : 0}
                 onClick={() => setOpen(open === item.id ? null : item.id)}
               >
                 {item.icon}
@@ -318,6 +337,11 @@ export function App({
               maxFrogs={maxFrogs}
               extra={settingsExtra}
               lead={settingsLead}
+              startChoices={[
+                { id: "todos", label: t.panels.todos },
+                { id: "reminders", label: t.panels.reminders },
+                ...extraPanels.map((panel) => ({ id: panel.id, label: panel.label })),
+              ]}
               known={settings.value}
               onRestartFarm={complete && stayed && demoStage === null ? () => (setOpen(null), setRestartAsked(true)) : undefined}
             />
