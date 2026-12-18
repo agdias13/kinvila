@@ -108,10 +108,8 @@ export const pt: Strings = {
     outOf: (energy, max) => `${energy} de ${max}`,
     farmStars: (n) => `${plural(n, "estrela", "estrelas")} na fazenda`,
     farmLimit: "No plano grátis a fazenda cresce até aqui. O resto vem com a assinatura do Kinvila.",
-    goalFamily: (missing, object) => `${plural(missing, "falta", "faltam")} para: ${object.toLowerCase()}`,
-    goalOne: (missing, name, object) =>
-      `${missing === 1 ? "Falta 1 estrela" : `Faltam ${missing} estrelas`} de ${name} para: ${object.toLowerCase()}`,
-    goalMany: (object, behind) => `Para liberar ${object.toLowerCase()}: ${behind.map((b) => `${b.name} +${b.missing}`).join(", ")}`,
+    goal: (object, behind) => `Para liberar ${object.toLowerCase()}: ${behind.map((b) => `${b.name ? `${b.name} ` : ""}+${b.missing}`).join(", ")}`,
+    starsWord: "estrelas",
     someone: "Alguém",
     person: (name, energy, max, stars) => `${name}: energia ${energy} de ${max}, ${plural(stars, "estrela", "estrelas")}`,
     highLow: (high, low) => `máxima ${high}°, mínima ${low}°`,

@@ -19,13 +19,12 @@ function goalText(state: DayState, next: SceneObject | undefined, t: Strings): s
   const goal = next.unlockStars;
   if (state.farmLimit !== undefined && goal > state.farmLimit) return t.status.farmLimit;
   const name = t.scene.objects[next.id] ?? next.name;
-  if (state.people.length === 0) return t.status.goalFamily(goal - state.farmStars, name);
+  if (state.people.length === 0) return t.status.goal(name, [{ missing: goal - state.farmStars }]);
   const behind = state.people
     .filter((p) => p.stars < goal)
     .map((p) => ({ name: state.members.find((m) => m.id === p.memberId)?.name ?? t.status.someone, missing: goal - p.stars }));
   if (behind.length === 0) return null;
-  if (behind.length === 1) return t.status.goalOne(behind[0]!.missing, behind[0]!.name, name);
-  return t.status.goalMany(name, behind);
+  return t.status.goal(name, behind);
 }
 
 export function StatusPill({
@@ -131,6 +130,7 @@ export function StatusPill({
                     <span className="inline-flex text-gold [&_svg]:stroke-ink">
                       <StarIcon size={12} />
                     </span>
+                    <span className="sr-only"> {t.status.starsWord}</span>
                   </span>
                 ) : (
                   part

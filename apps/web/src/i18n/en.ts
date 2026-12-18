@@ -112,10 +112,10 @@ export const en = {
     outOf: (energy: number, max: number) => `${energy} of ${max}`,
     farmStars: (n: number) => `${plural(n, "star", "stars")} on the farm`,
     farmLimit: "On the free plan the farm grows up to here. The rest comes with a Kinvila subscription.",
-    goalFamily: (missing: number, object: string) => `${missing} more for the ${object.toLowerCase()}`,
-    goalOne: (missing: number, name: string, object: string) => `${plural(missing, "more star", "more stars")} from ${name} for the ${object.toLowerCase()}`,
-    goalMany: (object: string, behind: { name: string; missing: number }[]) =>
-      `For the ${object.toLowerCase()}: ${behind.map((b) => `${b.name} ${b.missing} more`).join(", ")}`,
+    // Each "+N" is followed by a star on screen, so the counts read as stars.
+    goal: (object: string, behind: { name?: string; missing: number }[]) =>
+      `For the ${object.toLowerCase()}: ${behind.map((b) => `${b.name ? `${b.name} ` : ""}+${b.missing}`).join(", ")}`,
+    starsWord: "stars",
     someone: "Someone",
     person: (name: string, energy: number, max: number, stars: number) => `${name}: energy ${energy} of ${max}, ${plural(stars, "star", "stars")}`,
     highLow: (high: number, low: number) => `high ${high}°, low ${low}°`,
