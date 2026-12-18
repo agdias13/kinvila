@@ -28,6 +28,7 @@ import { TodosPanel } from "./components/TodosPanel.tsx";
 import { outlined, RoundButton } from "./components/ui.tsx";
 import { farm, farmArt, type CastMember } from "./scenes/farm.ts";
 import { drawingOf, usePaintedSheets } from "./characters.ts";
+import { useLightEffects, watchFrames } from "./effects.ts";
 import { applyLanguage, startingLanguage, StringsContext, type Language } from "./i18n/index.ts";
 import { useDashboard } from "./useDashboard.ts";
 import { useLive, useNow } from "./useLive.ts";
@@ -101,6 +102,9 @@ export function App({
     [t, language],
   );
   const { state, error, run, dismissError } = useDashboard();
+  // A device that cannot draw the full weather smoothly gets a lighter one.
+  const lightEffects = useLightEffects();
+  useEffect(() => watchFrames(), []);
   const [open, setOpen] = useState<PanelId | null>(null);
   // An added panel is open on its own, apart from the dashboard's.
   const [extraOpen, setExtraOpen] = useState<string | null>(null);
@@ -226,7 +230,7 @@ export function App({
         onLockedExit={() => setNotice(t.notices.lockedExit)}
         onUnlocked={(objects) => setNotice(t.notices.newOnFarm(objects.map((o) => t.scene.objects[o.id] ?? o.name)))}
       >
-        <Atmosphere condition={condition} phase={phase} />
+        <Atmosphere condition={condition} phase={phase} light={lightEffects} />
       </SceneView>
 
       {state ? <StatusPill state={state} weather={live} night={livePhase === "night"} next={nextUnlock(scene, state.farmStars)} onPickPerson={openPerson} /> : null}

@@ -13,6 +13,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { chooseEffects, useEffectsChoice, useLightEffects, type EffectsChoice } from "../effects.ts";
 import { LANGUAGES, StringsContext, useT, type Language } from "../i18n/index.ts";
 
 export interface Preview {
@@ -153,6 +154,8 @@ export function SettingsPanel({
   onRestartFarm?: (() => void) | undefined;
 }) {
   const { t, language, setLanguage } = useContext(StringsContext);
+  const effects = useEffectsChoice();
+  const lightNow = useLightEffects();
   const [settings, setSettings] = useState<PublicSettings | null>(known);
   // Asked again all the same: another screen may have changed them since.
   useEffect(() => {
@@ -178,6 +181,16 @@ export function SettingsPanel({
             </option>
           ))}
         </select>
+      </label>
+
+      <label className="flex flex-col text-sm font-extrabold text-ink-soft">
+        {t.settings.effects}
+        <select value={effects} onChange={(e) => chooseEffects(e.target.value as EffectsChoice)} className={inputClass}>
+          <option value="auto">{t.settings.effectsAuto(lightNow)}</option>
+          <option value="full">{t.settings.effectsFull}</option>
+          <option value="light">{t.settings.effectsLight}</option>
+        </select>
+        <span className="mt-1 font-semibold">{t.settings.effectsHint}</span>
       </label>
 
       <Heading>{t.settings.weather}</Heading>

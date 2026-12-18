@@ -266,6 +266,11 @@ export const pt: Strings = {
   settings: {
     loading: "Carregando configurações…",
     language: "Idioma",
+    effects: "Efeitos visuais neste aparelho",
+    effectsAuto: (light) => `Automático (${light ? "leves" : "completos"} agora)`,
+    effectsFull: "Completos",
+    effectsLight: "Leves",
+    effectsHint: "Os leves mantêm o clima e a hora do dia com efeitos mais simples, para a família andar sem travar em aparelhos mais lentos.",
     weather: "Clima",
     locationUse: "Usado para o clima, o nascer e o pôr do sol",
     removeLocation: "Remover local",

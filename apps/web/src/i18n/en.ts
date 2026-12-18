@@ -270,6 +270,11 @@ export const en = {
   settings: {
     loading: "Loading settings…",
     language: "Language",
+    effects: "Visual effects on this device",
+    effectsAuto: (light: boolean) => `Automatic (${light ? "light" : "full"} now)`,
+    effectsFull: "Full",
+    effectsLight: "Light",
+    effectsHint: "Light keeps the weather and the time of day with simpler effects, so the family walks smoothly on slower devices.",
     weather: "Weather",
     locationUse: "Used for weather, sunrise and sunset",
     removeLocation: "Remove location",

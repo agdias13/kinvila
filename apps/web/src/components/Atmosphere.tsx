@@ -55,8 +55,12 @@ interface Dot {
   phase: number;
 }
 
-/** Rain, snow and fireflies, drawn on one canvas that covers the scene. */
-function ParticleLayer({ kind }: { kind: Exclude<Particles, null> }) {
+/**
+ * Rain, snow and fireflies, drawn on one canvas that covers the scene.
+ * `light` draws fewer of them, on a coarser canvas and every other frame,
+ * for devices that cannot afford more.
+ */
+function ParticleLayer({ kind, light }: { kind: Exclude<Particles, null>; light: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -67,10 +71,10 @@ function ParticleLayer({ kind }: { kind: Exclude<Particles, null> }) {
     let width = 0;
     let height = 0;
     let dots: Dot[] = [];
-    const perArea = { rain: 1 / 5200, drizzle: 1 / 11000, storm: 1 / 2600, snow: 1 / 6500, fireflies: 1 / 42000 }[kind];
+    const perArea = { rain: 1 / 5200, drizzle: 1 / 11000, storm: 1 / 2600, snow: 1 / 6500, fireflies: 1 / 42000 }[kind] * (light ? 0.5 : 1);
 
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = light ? 0.75 : Math.min(window.devicePixelRatio || 1, 2);
       width = canvas.clientWidth;
       height = canvas.clientHeight;
       canvas.width = Math.round(width * ratio);
@@ -91,8 +95,15 @@ function ParticleLayer({ kind }: { kind: Exclude<Particles, null> }) {
 
     let frame = 0;
     let last = performance.now();
+    let skip = false;
     const draw = (time: number) => {
-      const dt = Math.min(0.05, (time - last) / 1000);
+      // Half the frames are enough for falling rain, and leave the other half to the walking family.
+      skip = light && !skip;
+      if (skip) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+      const dt = Math.min(0.08, (time - last) / 1000);
       last = time;
       ctx.clearRect(0, 0, width, height);
 
@@ -115,12 +126,17 @@ function ParticleLayer({ kind }: { kind: Exclude<Particles, null> }) {
           d.x += Math.cos(time / 1700 + d.phase) * 9 * dt * d.speed;
           d.y += Math.sin(time / 2100 + d.phase * 1.7) * 7 * dt * d.speed;
           const glow = 0.35 + 0.65 * Math.max(0, Math.sin(time / 600 + d.phase * 3));
-          const radius = 7 + d.size * 5;
-          const light = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, radius);
-          light.addColorStop(0, `rgba(255, 244, 150, ${0.95 * glow})`);
-          light.addColorStop(0.3, `rgba(240, 232, 110, ${0.45 * glow})`);
-          light.addColorStop(1, "rgba(240, 232, 110, 0)");
-          ctx.fillStyle = light;
+          const radius = light ? 3 + d.size * 2 : 7 + d.size * 5;
+          if (light) {
+            // A plain dot: a soft glow is one gradient per firefly per frame.
+            ctx.fillStyle = `rgba(255, 244, 150, ${0.9 * glow})`;
+          } else {
+            const halo = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, radius);
+            halo.addColorStop(0, `rgba(255, 244, 150, ${0.95 * glow})`);
+            halo.addColorStop(0.3, `rgba(240, 232, 110, ${0.45 * glow})`);
+            halo.addColorStop(1, "rgba(240, 232, 110, 0)");
+            ctx.fillStyle = halo;
+          }
           ctx.beginPath();
           ctx.arc(d.x, d.y, radius, 0, Math.PI * 2);
           ctx.fill();
@@ -153,7 +169,7 @@ function ParticleLayer({ kind }: { kind: Exclude<Particles, null> }) {
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [kind]);
+  }, [kind, light]);
 
   return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />;
 }
@@ -199,12 +215,51 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /**
+ * The same weather and light for a device that cannot afford the full look.
+ * Nothing here blends with or filters what is underneath: each layer is a
+ * plain see-through color, so the browser only has to redraw the small part
+ * of the screen where something moved. The colors come out a little flatter.
+ */
+/**
+ * A plain see-through color that darkens about as much as multiplying by
+ * `color` at `opacity` would: the darker the tint, the more of a deep shade
+ * of it is laid over the scene.
+ */
+function wash(color: string, opacity: number): { backgroundColor: string; opacity: number } {
+  const [r = 255, g = 255, b = 255] = (color.match(/\d+/g) ?? []).map(Number);
+  const lightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const deep = (channel: number) => Math.round(channel * 0.35);
+  return { backgroundColor: `rgb(${deep(r)}, ${deep(g)}, ${deep(b)})`, opacity: opacity * (1 - lightness) + opacity * 0.1 };
+}
+
+function LightAtmosphere({ condition, phase, still }: { condition: WeatherCondition; phase: DayPhase; still: boolean }) {
+  const weather = WEATHER_LOOK[condition];
+  const time = PHASE_TINT[phase];
+  const particles = particlesFor(condition, phase);
+  return (
+    <div aria-hidden="true" data-weather={condition} data-phase={phase} data-effects="light" className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Gray stands in for the colors the full look drains away. */}
+      <div className="absolute inset-0 bg-[rgb(128,132,138)]" style={{ opacity: (1 - weather.saturate) * 0.3 }} />
+      <div className="absolute inset-0" style={wash(weather.color, weather.opacity)} />
+      <div className="absolute inset-0" style={wash(time.color, time.opacity)} />
+      {/* A little of the hour's own color, which the deep shade alone loses at dawn and dusk. */}
+      <div className="absolute inset-0" style={{ backgroundColor: time.color, opacity: time.opacity * 0.12 }} />
+      {condition === "snow" ? <div className="absolute inset-0 bg-white/10" /> : null}
+      {condition === "fog" ? <div className="absolute inset-0 bg-white/25" /> : null}
+      {particles && !still ? <ParticleLayer key={particles} kind={particles} light /> : null}
+    </div>
+  );
+}
+
+/**
  * Weather and time of day, drawn over the scene: color washes, drifting cloud
  * shadows, fog, rain, snow, lightning and fireflies. With reduced motion
- * turned on, only the still color washes are shown.
+ * turned on, only the still color washes are shown. `light` is for a device
+ * that cannot keep up with all of it.
  */
-export function Atmosphere({ condition, phase }: { condition: WeatherCondition; phase: DayPhase }) {
+export function Atmosphere({ condition, phase, light = false }: { condition: WeatherCondition; phase: DayPhase; light?: boolean }) {
   const still = usePrefersReducedMotion();
+  if (light) return <LightAtmosphere condition={condition} phase={phase} still={still} />;
   const weather = WEATHER_LOOK[condition];
   const time = PHASE_TINT[phase];
   const particles = particlesFor(condition, phase);
@@ -243,7 +298,7 @@ export function Atmosphere({ condition, phase }: { condition: WeatherCondition; 
         style={{ backgroundColor: time.color, opacity: time.opacity }}
       />
 
-      {particles && !still ? <ParticleLayer key={particles} kind={particles} /> : null}
+      {particles && !still ? <ParticleLayer key={particles} kind={particles} light={false} /> : null}
 
       {condition === "fog" ? (
         <>
