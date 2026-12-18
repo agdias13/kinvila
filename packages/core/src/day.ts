@@ -80,9 +80,11 @@ export function awardMemberStar(progress: Progress, memberId: string, day: IsoDa
   return { ...progress, members: { ...progress.members, [memberId]: { stars: mine.stars + 1, starDays: [...mine.starDays, day], starOn: day } } };
 }
 
-/** Whether this person earned a star on `day`: they wear it until the day turns. */
+/** Whether this person earned a star on `day`, from a full bar or a full routine card: they wear it until the day turns. */
 export function hasStarOn(progress: Progress, memberId: string, day: IsoDate): boolean {
-  return progress.members?.[memberId]?.starOn === day;
+  const mine = progress.members?.[memberId];
+  // The day's own star is also in `starDays`, which was kept before `starOn` existed.
+  return mine?.starOn === day || (mine?.starDays.includes(day) ?? false);
 }
 
 /** A star outside the daily one, such as for a full routine card: for one person, or for every star earner. `day` is when it was earned. */

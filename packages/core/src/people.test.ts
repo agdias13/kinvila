@@ -55,6 +55,8 @@ describe("energy and stars per person", () => {
     expect(hasStarOn(once, "ana", day)).toBe(true);
     expect(hasStarOn(once, "ana", "2026-12-18")).toBe(false);
     expect(hasStarOn(once, "leo", day)).toBe(false);
+    // A day's star recorded before `starOn` was kept still shows.
+    expect(hasStarOn({ ...emptyProgress(), members: { ana: { stars: 1, starDays: [day] } } }, "ana", day)).toBe(true);
     // A star for a full routine card counts the same way.
     expect(hasStarOn(addStar(once, [{ id: "leo", name: "Leo", kind: "adult", earnsStars: true }], "leo", day), "leo", day)).toBe(true);
     expect(awardMemberStar(once, "ana", day, full)).toBe(once);
