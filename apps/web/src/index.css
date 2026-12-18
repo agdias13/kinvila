@@ -33,6 +33,13 @@ body {
   outline-offset: 2px;
 }
 
+/* A text box keeps its ring inside its own edge: the panels scroll, and a ring drawn outside is cut off at their sides. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-offset: -2px;
+}
+
 /* Weather drawn over the scene (see components/Atmosphere.tsx). */
 @keyframes atmo-cloud {
   from {
