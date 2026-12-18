@@ -34,12 +34,12 @@ export function RoundButton({
 }
 
 /** One line of a panel list: main content on the left, actions on the right. */
-export function Row({ children, done = false }: { children: ReactNode; done?: boolean }) {
+export function Row({ children, done = false, className = "" }: { children: ReactNode; done?: boolean; className?: string }) {
   return (
     <li
       className={`flex items-center gap-2 rounded-[14px] border-2 border-ink px-3 py-2 ${
         done ? "bg-sand-deep" : "bg-sand"
-      }`}
+      } ${className}`}
     >
       {children}
     </li>

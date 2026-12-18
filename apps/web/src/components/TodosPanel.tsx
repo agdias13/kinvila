@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DayState } from "@kinvila/core";
 import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
@@ -8,7 +8,12 @@ import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
 import { AddLine, AddMore, DeleteButton, Empty, Row, RowText } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
-export function Checkbox({ checked, label, onChange }: { checked: boolean; label: string; onChange: () => void }) {
+/** How long a todo that was just ticked stays where it is, so that the tick is seen before it joins the done ones. */
+const SHOWN_DONE_MS = 1200;
+const LANDING_MS = 400;
+
+/** `celebrate` plays the tick: for the moment right after it was checked. */
+export function Checkbox({ checked, label, onChange, celebrate = false }: { checked: boolean; label: string; onChange: () => void; celebrate?: boolean }) {
   return (
     <button
       type="button"
@@ -18,7 +23,7 @@ export function Checkbox({ checked, label, onChange }: { checked: boolean; label
       onClick={onChange}
       className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[12px] border-2 border-ink ${
         checked ? "bg-leaf text-white" : "bg-white text-transparent hover:text-ink/30"
-      }`}
+      } ${celebrate ? "todo-pop" : ""}`}
     >
       <CheckIcon size={20} />
     </button>
@@ -29,19 +34,46 @@ export function Checkbox({ checked, label, onChange }: { checked: boolean; label
 export function TodosPanel({ state, run, person }: { state: DayState; run: Dashboard["run"]; person?: string | undefined }) {
   const t = useT();
   const [owner, setOwner] = useState<string | undefined>(person);
-  const todos = state.todos.filter((t) => showsFor(t, person));
+  // What was just tapped shows at once, before the server answers.
+  const [tapped, setTapped] = useState<Record<string, boolean>>({});
+  // A todo just ticked stays in its place for a moment ("fresh"), then joins the done ones ("landed").
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
+  const [landed, setLanded] = useState<ReadonlySet<string>>(new Set());
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (ms: number, then: () => void) => void timers.current.push(setTimeout(then, ms));
+  const without = (set: ReadonlySet<string>, id: string) => new Set([...set].filter((other) => other !== id));
+
+  const isDone = (todo: { id: string; done: boolean }) => tapped[todo.id] ?? todo.done;
+  const toggle = (todo: { id: string; done: boolean }) => {
+    const done = !isDone(todo);
+    setTapped((all) => ({ ...all, [todo.id]: done }));
+    if (done) {
+      setFresh((set) => new Set(set).add(todo.id));
+      later(SHOWN_DONE_MS, () => {
+        setFresh((set) => without(set, todo.id));
+        setLanded((set) => new Set(set).add(todo.id));
+        later(LANDING_MS, () => setLanded((set) => without(set, todo.id)));
+      });
+    } else {
+      setFresh((set) => without(set, todo.id));
+    }
+    // Once the server has answered, what it says is what shows (also when it said no).
+    void run(() => api.setTodoDone(todo.id, done)).then(() => setTapped(({ [todo.id]: _answered, ...rest }) => rest));
+  };
+
+  // Still to do first, then the done ones; one just ticked keeps its place for a moment.
+  const settled = (todo: { id: string; done: boolean }) => isDone(todo) && !fresh.has(todo.id);
+  const shown = state.todos.filter((t) => showsFor(t, person));
+  const todos = [...shown.filter((todo) => !settled(todo)), ...shown.filter(settled)];
   return (
     <>
       {todos.length === 0 ? <Empty>{t.todos.empty}</Empty> : null}
       <List>
         {todos.map((todo) => (
-          <Row key={todo.id} done={todo.done}>
-            <Checkbox
-              checked={todo.done}
-              label={todo.text}
-              onChange={() => run(() => api.setTodoDone(todo.id, !todo.done))}
-            />
-            <RowText done={todo.done}>{todo.text}</RowText>
+          <Row key={todo.id} done={isDone(todo)} className={landed.has(todo.id) ? "todo-landed" : ""}>
+            <Checkbox checked={isDone(todo)} label={todo.text} celebrate={fresh.has(todo.id)} onChange={() => toggle(todo)} />
+            <RowText done={isDone(todo)}>{todo.text}</RowText>
             {person === undefined ? <OwnerBadge memberId={todo.memberId} /> : null}
             <DeleteButton label={t.common.remove(todo.text)} onClick={() => run(() => api.deleteTodo(todo.id))} />
           </Row>
