@@ -98,6 +98,26 @@ describe("API", () => {
     expect((await send("PATCH", `/api/todos/${id}`, { done: false })).status).toBe(404);
   });
 
+  it("keeps a todo until it is done or deleted, and counts it on the day it is done", async () => {
+    const left = await post("/api/todos", { text: "call the plumber" });
+    const dropped = await post("/api/todos", { text: "never mind" });
+    expect((await state()).energy).toBe(0);
+
+    clock = new Date("2026-12-17T18:00:00Z"); // two days later
+    expect((await state()).todos.map((t: { text: string }) => t.text)).toEqual(["call the plumber", "never mind"]);
+    expect((await send("DELETE", `/api/todos/${dropped.id}`)).status).toBe(204);
+    const done = (await (await send("PATCH", `/api/todos/${left.id}`, { done: true })).json()) as any;
+    expect(done.todo).toMatchObject({ done: true, day: "2026-12-17" });
+    // The energy is for the day it was finished, and it can still be undone that day.
+    expect(await state()).toMatchObject({ energy: 25, todos: [{ id: left.id, done: true }] });
+    await send("PATCH", `/api/todos/${left.id}`, { done: false });
+    expect(await state()).toMatchObject({ energy: 0, todos: [{ id: left.id, done: false }] });
+    await send("PATCH", `/api/todos/${left.id}`, { done: true });
+
+    clock = new Date("2026-12-18T18:00:00Z");
+    expect((await state()).todos).toEqual([]);
+  });
+
   it("handles one-off and recurring reminders", async () => {
     const later = await post("/api/reminders", { text: "Renew passport", dueOn: "2026-12-20", effort: "hard" });
     const chore = await post("/api/reminders", { text: "Recycling", everyDays: 7 });

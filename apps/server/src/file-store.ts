@@ -116,7 +116,7 @@ export class FileStore implements DataStore {
   getMembers = () => this.members.read();
   saveMembers = (members: Member[]) => this.members.update(() => members);
 
-  getTodos = async (day: IsoDate) => (await this.todos.read()).filter((t) => t.day === day);
+  getTodos = async (day: IsoDate) => (await this.todos.read()).filter((t) => !t.done || t.day === day);
   saveTodo = (todo: Todo) => this.todos.update((all) => upsert(all, todo));
   deleteTodo = (id: string) => this.todos.update((all) => without(all, id));
 

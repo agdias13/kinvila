@@ -20,6 +20,7 @@ export interface DataStore {
   getMembers(): Promise<Member[]>;
   saveMembers(members: Member[]): Promise<void>;
 
+  /** Everything still to do, whichever day it was added, and what was finished on `day`. A todo stays until it is done or deleted. */
   getTodos(day: IsoDate): Promise<Todo[]>;
   saveTodo(todo: Todo): Promise<void>;
   deleteTodo(id: string): Promise<void>;

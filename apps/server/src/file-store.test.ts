@@ -24,7 +24,7 @@ describe("FileStore", () => {
   it("keeps data across reopen, updates in place and deletes", async () => {
     const store = await FileStore.open(dir);
     await store.saveTodo({ id: "a", text: "Water plants", done: false, day: "2026-12-15" });
-    await store.saveTodo({ id: "b", text: "Other day", done: false, day: "2026-12-16" });
+    await store.saveTodo({ id: "b", text: "Other day", done: true, day: "2026-12-16" });
     await store.saveTodo({ id: "a", text: "Water plants", done: true, day: "2026-12-15" });
 
     const reopened = await FileStore.open(dir);
@@ -34,6 +34,10 @@ describe("FileStore", () => {
     await reopened.deleteTodo("a");
     expect(await reopened.getTodos("2026-12-15")).toEqual([]);
     expect(await reopened.getTodos("2026-12-16")).toHaveLength(1);
+    // One that is not done yet is there on every day, until it is.
+    await reopened.saveTodo({ id: "c", text: "Still to do", done: false, day: "2026-12-10" });
+    expect((await reopened.getTodos("2026-12-15")).map((t) => t.id)).toEqual(["c"]);
+    expect((await reopened.getTodos("2026-12-16")).map((t) => t.id)).toEqual(["b", "c"]);
   });
 
   it("does not lose writes that happen at the same time", async () => {

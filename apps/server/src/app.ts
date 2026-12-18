@@ -428,7 +428,7 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     return c.json(members);
   });
 
-  // ----- todos (always today's) -----
+  // ----- todos (what is still to do, and what was finished today) -----
   app.get("/api/todos", async (c) => c.json(await store.getTodos(today())));
   app.post("/api/todos", async (c) => {
     const input = await body(c, schemas.newTodo);
@@ -447,6 +447,8 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
       ...current,
       ...(patch.text !== undefined ? { text: patch.text } : {}),
       ...(patch.done !== undefined ? { done: patch.done } : {}),
+      // A todo left from an earlier day belongs to the day it is finished on.
+      ...(patch.done === true ? { day } : {}),
     };
     await store.saveTodo(todo);
     if (todo.done !== current.done) {

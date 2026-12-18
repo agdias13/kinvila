@@ -24,6 +24,7 @@ export interface Todo {
   id: string;
   text: string;
   done: boolean;
+  /** The day it was added and, once done, the day it was finished: that is the day its energy counts for. */
   day: IsoDate;
   memberId?: string;
 }
