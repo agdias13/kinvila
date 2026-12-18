@@ -1,7 +1,7 @@
 import type { DayState, SceneObject, Weather } from "@kinvila/core";
 import { StarIcon, WeatherIcon } from "./icons.tsx";
 import { Face } from "./People.tsx";
-import { outlined } from "./ui.tsx";
+import { EnergyMark, outlined } from "./ui.tsx";
 import { useT, type Strings } from "../i18n/index.ts";
 
 function formatDay(day: string, t: Strings): string {
@@ -54,6 +54,8 @@ export function StatusPill({
       <div className={`flex items-center gap-3 rounded-full bg-cream px-4 py-2 ${outlined}`}>
         <span className="text-sm font-extrabold whitespace-nowrap">{formatDay(state.day, t)}</span>
         {everyone ? null : (
+          <span className="flex items-center gap-1">
+          <EnergyMark size={16} />
           <div
             role="progressbar"
             aria-label={t.status.energy}
@@ -65,6 +67,7 @@ export function StatusPill({
           >
             <div className="h-full bg-leaf transition-[width] duration-500" style={{ width: `${percent}%` }} />
           </div>
+          </span>
         )}
         {weather ? (
           <span
@@ -100,8 +103,11 @@ export function StatusPill({
                   <button type="button" aria-label={label} title={label} onClick={() => onPickPerson(member.id)} className="flex min-h-11 w-full cursor-pointer items-center gap-1.5 rounded-full pr-1 hover:bg-sand">
                     <Face member={member} size={34} />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="h-2.5 w-full min-w-12 overflow-hidden rounded-full border-2 border-ink bg-sand-deep">
-                        <span className="block h-full bg-leaf transition-[width] duration-500" style={{ width: `${(person.energy / state.energyMax) * 100}%` }} />
+                      <span className="flex items-center gap-0.5">
+                        <EnergyMark size={12} />
+                        <span className="h-2.5 min-w-10 flex-1 overflow-hidden rounded-full border-2 border-ink bg-sand-deep">
+                          <span className="block h-full bg-leaf transition-[width] duration-500" style={{ width: `${(person.energy / state.energyMax) * 100}%` }} />
+                        </span>
                       </span>
                       <span className="flex items-center gap-0.5 text-xs leading-none font-extrabold">
                         <span className="text-gold [&_svg]:stroke-ink">

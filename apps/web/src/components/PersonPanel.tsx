@@ -6,6 +6,7 @@ import { Face } from "./People.tsx";
 import { RemindersPanel } from "./RemindersPanel.tsx";
 import { RoutinesPanel } from "./RoutinesPanel.tsx";
 import { TodosPanel } from "./TodosPanel.tsx";
+import { EnergyMark } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
 function Heading({ children }: { children: string }) {
@@ -33,7 +34,11 @@ export function PersonPanel({ member, state, run }: { member: Member; state: Day
               <div className="h-full bg-leaf transition-[width] duration-500" style={{ width: `${(status.energy / state.energyMax) * 100}%` }} />
             </div>
             <span className="flex items-center gap-1 text-sm font-extrabold">
-              {t.status.energyOf(status.energy, state.energyMax)}
+              <span className="flex items-center gap-0.5" title={t.status.energyOf(status.energy, state.energyMax)}>
+                <EnergyMark size={16} />
+                <span className="sr-only">{t.status.energy}</span>
+                {t.status.outOf(status.energy, state.energyMax)}
+              </span>
               <span className="ml-auto flex items-center gap-1">
                 <span className="text-gold [&_svg]:stroke-ink">
                   <StarIcon />

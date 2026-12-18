@@ -8,6 +8,7 @@ export const pt: Strings = {
   languageName: "Português",
 
   common: {
+    energy: "de energia",
     add: "Adicionar",
     save: "Salvar",
     cancel: "Cancelar",
@@ -103,6 +104,7 @@ export const pt: Strings = {
   status: {
     energy: "Energia",
     energyOf: (energy, max) => `Energia ${energy} de ${max}`,
+    outOf: (energy, max) => `${energy} de ${max}`,
     farmStars: (n) => `${plural(n, "estrela", "estrelas")} na fazenda`,
     farmLimit: "No plano grátis a fazenda cresce até aqui. O resto vem com a assinatura do Kinvila.",
     goalFamily: (missing, object) => `${plural(missing, "falta", "faltam")} para: ${object.toLowerCase()}`,
@@ -159,7 +161,6 @@ export const pt: Strings = {
     weekdayLong: ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"],
     everyDay: "todo dia",
     add: "Adicionar lembrete",
-    energy: (n) => `+${n} de energia`,
     every: (days) => `a cada ${days} dias`,
   },
 
@@ -176,7 +177,7 @@ export const pt: Strings = {
     cardsDone: (n) => plural(n, "cartão completo", "cartões completos"),
     fullCard: "O cartão cheio vale uma estrela",
     punchedToday: "Furado hoje",
-    punch: (energy) => `Furar +${energy}`,
+    punch: "Furar",
   },
 
   books: {

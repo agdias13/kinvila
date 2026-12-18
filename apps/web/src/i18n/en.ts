@@ -11,6 +11,7 @@ export const en = {
   languageName: "English",
 
   common: {
+    energy: "energy",
     add: "Add",
     save: "Save",
     cancel: "Cancel",
@@ -107,6 +108,7 @@ export const en = {
   status: {
     energy: "Energy",
     energyOf: (energy: number, max: number) => `Energy ${energy} of ${max}`,
+    outOf: (energy: number, max: number) => `${energy} of ${max}`,
     farmStars: (n: number) => `${plural(n, "star", "stars")} on the farm`,
     farmLimit: "On the free plan the farm grows up to here. The rest comes with a Kinvila subscription.",
     goalFamily: (missing: number, object: string) => `${missing} more for the ${object.toLowerCase()}`,
@@ -163,7 +165,6 @@ export const en = {
     weekdayLong: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
     everyDay: "every day",
     add: "Add reminder",
-    energy: (n: number) => `+${n} energy`,
     every: (days: number) => `every ${days} days`,
   },
 
@@ -180,7 +181,7 @@ export const en = {
     cardsDone: (n: number) => `${plural(n, "card", "cards")} done`,
     fullCard: "A full card earns a star",
     punchedToday: "Punched today",
-    punch: (energy: number) => `Punch +${energy}`,
+    punch: "Punch",
   },
 
   books: {

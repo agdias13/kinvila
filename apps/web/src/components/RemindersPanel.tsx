@@ -5,7 +5,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
-import { AddMore, DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { AddMore, DeleteButton, Empty, EnergyGain, inputClass, PillButton, Row, RowText } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
 const EFFORTS: Effort[] = ["easy", "medium", "hard"];
@@ -134,14 +134,17 @@ export function RemindersPanel({ state, run, person }: { state: DayState; run: D
         {reminders.map((reminder) => (
           <Row key={reminder.id}>
             <RowText
-              meta={[
-                t.reminders.efforts[reminder.effort],
-                t.reminders.energy(EFFORT_ENERGY[reminder.effort]),
-                ...(reminder.everyDays ? [t.reminders.every(reminder.everyDays)] : []),
-                ...(reminder.weekdays
-                  ? [reminder.weekdays.length === 7 ? t.reminders.everyDay : reminder.weekdays.map((day) => t.reminders.weekdayShort[day]).join(", ")]
-                  : []),
-              ].join(" · ")}
+              meta={
+                <>
+                  {t.reminders.efforts[reminder.effort]} · <EnergyGain amount={EFFORT_ENERGY[reminder.effort]} />
+                  {[
+                    ...(reminder.everyDays ? [t.reminders.every(reminder.everyDays)] : []),
+                    ...(reminder.weekdays
+                      ? [reminder.weekdays.length === 7 ? t.reminders.everyDay : reminder.weekdays.map((day) => t.reminders.weekdayShort[day]).join(", ")]
+                      : []),
+                  ].map((part) => ` · ${part}`)}
+                </>
+              }
             >
               {reminder.text}
             </RowText>

@@ -11,7 +11,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor, useSingleOwner } from "./People.tsx";
-import { AddMore, DeleteButton, Empty, inputClass, PillButton } from "./ui.tsx";
+import { EnergyGain, AddMore, DeleteButton, Empty, inputClass, PillButton } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
 type RoutineCard = DayState["routines"][number];
@@ -80,12 +80,12 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
           className="flex shrink-0 items-center gap-0.5 text-gold [&_svg]:stroke-ink"
           title={routine.cardsCompleted > 0 ? t.routines.cardsDone(routine.cardsCompleted) : t.routines.fullCard}
         >
+          <StarIcon size={20} />
           {routine.cardsCompleted > 0 ? (
             <span data-cards-done className="text-sm font-extrabold text-ink-soft">
               {routine.cardsCompleted}×
             </span>
           ) : null}
-          <StarIcon size={20} />
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -95,7 +95,7 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
           <span className="flex min-h-11 items-center px-2 text-sm font-extrabold text-ink-soft">{t.routines.punchedToday}</span>
         ) : (
           <PillButton onClick={() => act("punch", () => api.punchRoutine(routine.id))}>
-            {t.routines.punch(ENERGY_GAIN.routinePunch)}
+            {t.routines.punch} <EnergyGain amount={ENERGY_GAIN.routinePunch} />
           </PillButton>
         )}
       </div>

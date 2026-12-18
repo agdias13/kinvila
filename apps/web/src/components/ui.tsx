@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { PlusIcon, TrashIcon } from "./icons.tsx";
+import { EnergyIcon, PlusIcon, TrashIcon } from "./icons.tsx";
 import { useT } from "../i18n/index.ts";
 
 export const outlined = "border-[3px] border-ink shadow-[0_3px_0_var(--color-ink)]";
@@ -62,6 +62,27 @@ export function RowText({ children, meta, done = false }: { children: ReactNode;
     <span className="flex min-w-0 flex-1 flex-col">
       <span className={`font-bold break-words ${done ? "line-through opacity-70" : ""}`}>{children}</span>
       {meta ? <span className="text-sm font-bold text-ink-soft">{meta}</span> : null}
+    </span>
+  );
+}
+
+/** The energy sign, in the green of the bars it fills. */
+export function EnergyMark({ size = 14 }: { size?: number }) {
+  return (
+    <span data-energy className="inline-flex shrink-0 text-leaf [&_svg]:stroke-ink">
+      <EnergyIcon size={size} />
+    </span>
+  );
+}
+
+/** "+10" and the energy sign: how much energy something gives, without spelling the word out each time. */
+export function EnergyGain({ amount }: { amount: number }) {
+  const t = useT();
+  return (
+    <span className="inline-flex items-center gap-0.5 align-bottom whitespace-nowrap">
+      +{amount}
+      <EnergyMark />
+      <span className="sr-only">{t.common.energy}</span>
     </span>
   );
 }
