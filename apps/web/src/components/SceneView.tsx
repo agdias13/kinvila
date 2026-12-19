@@ -464,6 +464,8 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, b
               }
             >
               <div className="scene-swim-bob relative size-full">
+                <img src={object.image} alt="" draggable={false} className="absolute inset-0 size-full" />
+                {/* The spout comes after the swimmer, so it is drawn in front, rising out of it. */}
                 {object.swims.spout ? (
                   <img
                     src={object.swims.spout.image}
@@ -473,7 +475,6 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, b
                     style={{ left: object.swims.spout.x, top: object.swims.spout.y, width: object.swims.spout.w, height: object.swims.spout.h }}
                   />
                 ) : null}
-                <img src={object.image} alt="" draggable={false} className="absolute inset-0 size-full" />
               </div>
             </div>
           ) : (
