@@ -91,6 +91,7 @@ export const en = {
     names: { farm: "The farm" } as Record<string, string>,
     label: (name: string) => `${name}. Drag or use the arrow keys to look around, plus and minus to zoom.`,
     lockedExit: "Another scene, for subscribers",
+    openExit: (name: string) => `Go to ${name.toLowerCase()}`,
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     objects: {

@@ -141,6 +141,32 @@ select:focus-visible {
     translate: 0 112%;
   }
 }
+/* Something that swims, such as a whale: drifts slowly sideways and back, bobbing, and spouts now and then. */
+@keyframes scene-swim {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--swim)); }
+}
+@keyframes scene-swim-bob {
+  from { transform: translateY(0) rotate(-1deg); }
+  to { transform: translateY(10px) rotate(1deg); }
+}
+@keyframes scene-spout {
+  0%, 62% { opacity: 0; transform: scaleY(0.1); }
+  68% { opacity: 1; transform: scaleY(1.05); }
+  82% { opacity: 1; transform: scaleY(0.95); }
+  92%, 100% { opacity: 0; transform: scaleY(0.3); }
+}
+.scene-swim {
+  animation: scene-swim 28s ease-in-out infinite alternate;
+}
+.scene-swim-bob {
+  animation: scene-swim-bob 3.2s ease-in-out infinite alternate;
+}
+.scene-spout {
+  opacity: 0;
+  transform-origin: 50% 100%;
+  animation: scene-spout 7s ease-out infinite;
+}
 .scene-carp {
   translate: 0 112%;
   animation: scene-carp-rise var(--carp) ease-in-out var(--carp-delay) infinite;
@@ -250,6 +276,9 @@ select:focus-visible {
   .scene-bee-y,
   .scene-bee-turn,
   .scene-bee-wing,
+  .scene-swim,
+  .scene-swim-bob,
+  .scene-spout,
   .scene-late {
     animation: none;
   }

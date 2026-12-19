@@ -12,6 +12,7 @@ import {
   visibleObjects,
   type Point,
   type SceneDef,
+  type SceneExit,
   type SceneObject,
 } from "@kinvila/core";
 import type { CastMember, SceneArt } from "../scenes/farm.ts";
@@ -215,7 +216,11 @@ export interface SceneViewProps {
   /** Called when the family taps one of the characters. */
   onPickMember?: (id: string) => void;
   /** Called when the family taps an exit that leads nowhere yet. */
-  onLockedExit: () => void;
+  onLockedExit: (exit: SceneExit) => void;
+  /** The exits that lead somewhere now, by id: they show the way instead of a lock. */
+  openExits?: ReadonlySet<string>;
+  /** Called when the family taps an open exit. */
+  onExit?: (exit: SceneExit) => void;
   /** Called with objects that appeared since the last visit. */
   onUnlocked: (objects: SceneObject[]) => void;
   /** Drawn over the scene but under the controls, such as the weather. */
@@ -238,7 +243,7 @@ const SPARKS: [number, number, number][] = [
   [26, -60, 600],
 ];
 
-export function SceneView({ scene, cast, art, castSheets, starred, starredNow, badges, stars, tasksDone, ready, demo = false, mailbox, onPickMember, onLockedExit, onUnlocked, children }: SceneViewProps) {
+export function SceneView({ scene, cast, art, castSheets, starred, starredNow, badges, stars, tasksDone, ready, demo = false, mailbox, onPickMember, onLockedExit, openExits, onExit, onUnlocked, children }: SceneViewProps) {
   const t = useT();
   const viewport = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
@@ -441,7 +446,37 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, b
 
         {hasFish && scene.fishSpots ? <Carp spots={scene.fishSpots} art={art.carp} /> : null}
 
-        {visible.map((object) => (
+        {visible.map((object) =>
+          object.swims ? (
+            <div
+              key={object.id}
+              data-object={object.id}
+              className={`scene-swim absolute ${fresh.includes(object.id) ? "scene-pop" : ""}`}
+              style={
+                {
+                  left: object.x - object.w / 2,
+                  top: object.y - object.h,
+                  width: object.w,
+                  height: object.h,
+                  zIndex: 4000,
+                  "--swim": `${-object.swims.distance}px`,
+                } as CSSProperties
+              }
+            >
+              <div className="scene-swim-bob relative size-full">
+                {object.swims.spout ? (
+                  <img
+                    src={object.swims.spout.image}
+                    alt=""
+                    draggable={false}
+                    className="scene-spout absolute max-w-none"
+                    style={{ left: object.swims.spout.x, top: object.swims.spout.y, width: object.swims.spout.w, height: object.swims.spout.h }}
+                  />
+                ) : null}
+                <img src={object.image} alt="" draggable={false} className="absolute inset-0 size-full" />
+              </div>
+            </div>
+          ) : (
           <img
             key={object.id}
             src={object.image}
@@ -457,7 +492,8 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, b
               zIndex: object.flat ? 2 : Math.round(object.y),
             }}
           />
-        ))}
+          ),
+        )}
 
         {visible.map((object) => (
           <ResidentsOf key={object.id} object={object} art={art} fresh={fresh.includes(object.id)} />
@@ -542,22 +578,33 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, b
           </div>
         ))}
 
-        {scene.exits.map((exit) => (
+        {scene.exits.map((exit) => {
+          const open = openExits?.has(exit.id) === true;
+          const label = open ? t.scene.openExit(t.scene.names[exit.to ?? ""] ?? exit.to ?? "") : t.scene.lockedExit;
+          return (
           <button
             key={exit.id}
             type="button"
-            onClick={onLockedExit}
-            aria-label={t.scene.lockedExit}
-            title={t.scene.lockedExit}
+            data-exit={exit.id}
+            onClick={open ? () => onExit?.(exit) : () => onLockedExit(exit)}
+            aria-label={label}
+            title={label}
             className={`absolute flex size-12 cursor-pointer items-center justify-center rounded-full bg-cream text-ink ${outlined}`}
             style={{ left: exit.x, top: exit.y, zIndex: 5000, transform: "translate(-50%, -50%) scale(var(--unscale, 1))" }}
           >
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="5" y="11" width="14" height="9" rx="2" />
-              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-            </svg>
+            {open ? (
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            ) : (
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="11" width="14" height="9" rx="2" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+              </svg>
+            )}
           </button>
-        ))}
+          );
+        })}
 
         {mailbox && scene.mailbox ? (
           <div className="absolute" style={{ left: scene.mailbox.x, top: scene.mailbox.y, zIndex: 5001, ...unscaled }}>

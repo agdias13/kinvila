@@ -87,6 +87,7 @@ export const pt: Strings = {
     names: { farm: "A fazenda" },
     label: (name) => `${name}. Arraste ou use as setas para olhar em volta, mais e menos para o zoom.`,
     lockedExit: "Outro cenário, para assinantes",
+    openExit: (name) => `Ir para ${name.toLowerCase()}`,
     zoomIn: "Aproximar",
     zoomOut: "Afastar",
     objects: {
