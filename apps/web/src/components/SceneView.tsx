@@ -508,7 +508,7 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, b
               key={i}
               data-frog={i + 1}
               className="absolute"
-              style={{ left: spot.x, top: spot.y, width: special ? (art.frogs.specialWidth ?? 84) : (art.frogs.width ?? 68), zIndex: Math.round(spot.y), transform: "translate(-50%, -100%)" }}
+              style={{ left: spot.x, top: spot.y, width: special ? (art.frogs.specialWidth ?? 84) : (art.frogs.width ?? 68), zIndex: art.frogs.flat ? 3 : Math.round(spot.y), transform: "translate(-50%, -100%)" }}
             >
               <div className={hopping.current.has(i) ? "scene-hop" : undefined}>
                 <img
