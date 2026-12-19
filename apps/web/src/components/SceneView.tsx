@@ -464,6 +464,8 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, b
               }
             >
               <div className="scene-swim-bob relative size-full">
+                <img src={object.image} alt="" draggable={false} className="absolute inset-0 size-full" />
+                {/* The spout comes after the swimmer, so it is drawn in front, rising out of it. */}
                 {object.swims.spout ? (
                   <img
                     src={object.swims.spout.image}
@@ -473,7 +475,6 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, b
                     style={{ left: object.swims.spout.x, top: object.swims.spout.y, width: object.swims.spout.w, height: object.swims.spout.h }}
                   />
                 ) : null}
-                <img src={object.image} alt="" draggable={false} className="absolute inset-0 size-full" />
               </div>
             </div>
           ) : (
@@ -507,7 +508,7 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, b
               key={i}
               data-frog={i + 1}
               className="absolute"
-              style={{ left: spot.x, top: spot.y, width: special ? (art.frogs.specialWidth ?? 84) : (art.frogs.width ?? 68), zIndex: Math.round(spot.y), transform: "translate(-50%, -100%)" }}
+              style={{ left: spot.x, top: spot.y, width: special ? (art.frogs.specialWidth ?? 84) : (art.frogs.width ?? 68), zIndex: art.frogs.flat ? 3 : Math.round(spot.y), transform: "translate(-50%, -100%)" }}
             >
               <div className={hopping.current.has(i) ? "scene-hop" : undefined}>
                 <img
