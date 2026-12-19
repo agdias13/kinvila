@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
-import { EFFORT_ENERGY, type DayState, type Effort } from "@kinvila/core";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { EFFORT_ENERGY, type DayState, type Effort, type Reminder } from "@kinvila/core";
 import { api, type NewReminder } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
-import { PlusIcon } from "./icons.tsx";
+import { CheckIcon, PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
 import { AddMore, DeleteButton, Empty, EnergyGain, inputClass, PillButton, Row, RowText } from "./ui.tsx";
@@ -124,15 +124,69 @@ function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string |
   );
 }
 
+/** How long a reminder just done shows its tick before it folds away, and how long the folding takes. */
+const SHOWN_DONE_MS = 1000;
+const LEAVING_MS = 380;
+
 export function RemindersPanel({ state, run, person }: { state: DayState; run: Dashboard["run"]; person?: string | undefined }) {
   const t = useT();
-  const reminders = state.reminders.filter((r) => showsFor(r, person));
+  // What was just done shows at once, before the server answers: a tick, then the reminder folds away.
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (ms: number, then: () => void) => void timers.current.push(setTimeout(then, ms));
+  const without = (set: ReadonlySet<string>, id: string) => new Set([...set].filter((other) => other !== id));
+  // A reminder just done is kept in its place until it has folded away, even once the server no longer lists it.
+  const held = useRef(new Map<string, { reminder: Reminder; at: number }>());
+  const complete = (id: string) => {
+    if (ticked.has(id)) return;
+    const at = state.reminders.findIndex((r) => r.id === id);
+    const reminder = state.reminders[at];
+    if (reminder) held.current.set(id, { reminder, at });
+    setTicked((set) => new Set(set).add(id));
+    later(SHOWN_DONE_MS, () => {
+      setLeaving((set) => new Set(set).add(id));
+      later(LEAVING_MS, () => {
+        // Folded away. If the server still lists it (it has not answered yet), it stays hidden until it does.
+        held.current.delete(id);
+        setTicked((set) => without(set, id));
+        setLeaving((set) => without(set, id));
+        if (listedNow.current.some((r) => r.id === id)) setGone((set) => new Set(set).add(id));
+        else setGone((set) => new Set(set));
+      });
+    });
+    void run(() => api.completeReminder(id)).then((ok) => {
+      if (ok) return;
+      // The server said no: the reminder comes back as it was.
+      held.current.delete(id);
+      setTicked((set) => without(set, id));
+      setLeaving((set) => without(set, id));
+      setGone((set) => without(set, id));
+    });
+  };
+  // Once the server no longer lists a reminder that folded away, it is forgotten here, so a repeating one shows again when it is next due.
+  const listedNow = useRef(state.reminders);
+  listedNow.current = state.reminders;
+  useEffect(() => {
+    const listed = (id: string) => state.reminders.some((r) => r.id === id);
+    const keep = (set: ReadonlySet<string>) => (set.size === 0 ? set : new Set([...set].filter((id) => listed(id) || held.current.has(id))));
+    setGone((set) => (set.size === 0 ? set : new Set([...set].filter(listed))));
+    setTicked(keep);
+    setLeaving(keep);
+  }, [state.reminders]);
+  const listed = [...state.reminders];
+  for (const [id, { reminder, at }] of held.current) {
+    if (!listed.some((r) => r.id === id)) listed.splice(Math.min(at, listed.length), 0, reminder);
+  }
+  const reminders = listed.filter((r) => showsFor(r, person) && !gone.has(r.id));
   return (
     <>
       {reminders.length === 0 ? <Empty>{t.reminders.empty}</Empty> : null}
       <List>
         {reminders.map((reminder) => (
-          <Row key={reminder.id}>
+          <Row key={reminder.id} done={ticked.has(reminder.id)} className={leaving.has(reminder.id) ? "row-leave" : ""}>
             <RowText
               meta={
                 <>
@@ -149,7 +203,13 @@ export function RemindersPanel({ state, run, person }: { state: DayState; run: D
               {reminder.text}
             </RowText>
             {person === undefined ? <OwnerBadge memberId={reminder.memberId} /> : null}
-            <PillButton onClick={() => run(() => api.completeReminder(reminder.id))}>{t.common.done}</PillButton>
+            {ticked.has(reminder.id) ? (
+              <span role="status" aria-label={t.common.done} className="todo-pop flex size-11 shrink-0 items-center justify-center rounded-[12px] border-2 border-ink bg-leaf text-white">
+                <CheckIcon size={20} />
+              </span>
+            ) : (
+              <PillButton onClick={() => complete(reminder.id)}>{t.common.done}</PillButton>
+            )}
             <DeleteButton
               label={t.common.remove(reminder.text)}
               onClick={() => run(() => api.deleteReminder(reminder.id))}

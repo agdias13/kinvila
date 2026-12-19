@@ -462,6 +462,26 @@ select:focus-visible {
   pointer-events: none;
   animation: todo-ring 600ms ease-out forwards;
 }
+/* A reminder just done: it shows its tick for a moment, then folds away. */
+@keyframes row-leave {
+  from { opacity: 1; max-height: 120px; }
+  to { opacity: 0; max-height: 0; margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; border-width: 0; }
+}
+.row-leave {
+  overflow: hidden;
+  animation: row-leave 380ms ease-in forwards;
+}
+/* A chapter just read: the count bumps up. */
+@keyframes chapter-bump {
+  0% { transform: scale(1); color: inherit; }
+  40% { transform: scale(1.18); color: var(--color-leaf); }
+  100% { transform: scale(1); }
+}
+.chapter-bump {
+  display: inline-block;
+  transform-origin: left center;
+  animation: chapter-bump 520ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
 /* The finished todo arriving among the done ones. */
 .todo-landed {
   animation: todo-land 320ms ease-out;
@@ -470,6 +490,8 @@ select:focus-visible {
   .todo-pop,
   .todo-pop svg path,
   .todo-landed,
+  .row-leave,
+  .chapter-bump,
   .punch-new {
     animation: none;
   }
