@@ -593,7 +593,18 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, b
             style={{ left: exit.x, top: exit.y, zIndex: 5000, transform: "translate(-50%, -50%) scale(var(--unscale, 1))" }}
           >
             {open ? (
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{ transform: `rotate(${{ right: 0, down: 90, left: 180, up: -90 }[exit.arrow ?? "right"]}deg)` }}
+              >
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             ) : (

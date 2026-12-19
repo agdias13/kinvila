@@ -56,6 +56,8 @@ export interface SceneExit {
   y: number;
   /** The scene it leads to, once one exists. */
   to?: string;
+  /** Which way an open exit's arrow points, the way the path goes. Right when left out. */
+  arrow?: "up" | "down" | "left" | "right";
 }
 
 /** A scene described entirely as data: the engine draws whatever this says. */
