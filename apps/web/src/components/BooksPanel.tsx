@@ -100,19 +100,40 @@ export function BooksPanel({ state, run, person }: { state: DayState; run: Dashb
   // The latest read comes first; the shelf of finished books only grows, so it stays folded until asked for.
   const finished = books.filter((b) => b.finishedOn).sort((a, b) => (b.finishedOn ?? "").localeCompare(a.finishedOn ?? ""));
   const [showFinished, setShowFinished] = useState(false);
+  // A chapter read shows at once, before the server answers: the count goes up with a little bump.
+  const [read, setRead] = useState<Record<string, number>>({});
+  const [bumped, setBumped] = useState<Record<string, number>>({});
+  const chapter = (book: Book) => {
+    setRead((all) => ({ ...all, [book.id]: (all[book.id] ?? 0) + 1 }));
+    setBumped((all) => ({ ...all, [book.id]: (all[book.id] ?? 0) + 1 }));
+    // Once the server has answered, what it says is what shows (also when it said no).
+    void run(() => api.readChapter(book.id)).then(() =>
+      setRead(({ [book.id]: pending = 0, ...rest }) => (pending > 1 ? { ...rest, [book.id]: pending - 1 } : rest)),
+    );
+  };
+  const shown = (book: Book): Book => (read[book.id] ? { ...book, chapterCurrent: book.chapterCurrent + read[book.id]! } : book);
   return (
     <>
       {reading.length === 0 ? <Empty>{t.books.empty}</Empty> : null}
       <List>
-        {reading.map((book) => {
+        {reading.map((given) => {
+          const book = shown(given);
           const allRead = book.chaptersTotal !== undefined && book.chapterCurrent >= book.chaptersTotal;
           return (
             <li key={book.id} className="flex flex-col gap-1 rounded-[14px] border-2 border-ink bg-sand px-3 py-2">
               <div className="flex items-center gap-2">
-                <RowText meta={progressText(book, t)}>{book.title}</RowText>
+                <RowText
+                  meta={
+                    <span key={bumped[book.id] ?? 0} className={bumped[book.id] ? "chapter-bump" : undefined}>
+                      {progressText(book, t)}
+                    </span>
+                  }
+                >
+                  {book.title}
+                </RowText>
                 {person === undefined ? <OwnerBadge memberId={book.memberId} /> : null}
                 {allRead ? null : (
-                  <PillButton onClick={() => run(() => api.readChapter(book.id))}>
+                  <PillButton onClick={() => chapter(given)}>
                     <PlusIcon size={16} />
                     {t.books.chapter}
                   </PillButton>
