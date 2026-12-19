@@ -1,7 +1,7 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { StarIcon } from "./icons.tsx";
 import { outlined, PillButton } from "./ui.tsx";
-import { useT } from "../i18n/index.ts";
+import { useT, type Strings } from "../i18n/index.ts";
 
 /** Where each falling star starts, how big it is and how long it takes. Fixed, so the screen looks the same each time. */
 const STARS = [
@@ -22,7 +22,13 @@ export function FarmComplete({
   onChoose,
   onClose,
   more = false,
+  extra,
+  texts,
 }: {
+  /** More to offer at the celebration, such as going on to another scene. */
+  extra?: ReactNode;
+  /** Words of the embedder's own for this scene, in place of the farm's. */
+  texts?: Partial<Strings["farmDone"]> | undefined;
   /** Whether to say that the farm grows further in the hosted Kinvila. */
   more?: boolean;
   /** How many times the family already started over. */
@@ -31,7 +37,8 @@ export function FarmComplete({
   onChoose?: ((choice: "keep" | "restart") => Promise<boolean>) | undefined;
   onClose: () => void;
 }) {
-  const t = useT();
+  const base = useT();
+  const t = texts ? { ...base, farmDone: { ...base.farmDone, ...texts } } : base;
   const [sure, setSure] = useState(ask === "restart");
   const [busy, setBusy] = useState(false);
   const demo = onChoose === undefined;
@@ -96,6 +103,7 @@ export function FarmComplete({
             <p className="m-0 font-bold text-ink-soft">{t.farmDone.body}</p>
             {more ? <p className="m-0 text-sm font-extrabold text-ink-soft">{t.farmDone.more}</p> : null}
             {laps > 0 ? <p className="m-0 text-sm font-extrabold text-ink-soft">{t.farmDone.laps(laps + 1)}</p> : null}
+            {extra}
             <div className="flex flex-col gap-1 rounded-[14px] border-2 border-ink/40 p-3">
               <PillButton onClick={() => void choose("keep")} disabled={busy}>
                 {t.farmDone.keep}

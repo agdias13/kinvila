@@ -111,7 +111,7 @@ export interface Sprite {
 /** The animals' pictures. Hens and carp face right in theirs. */
 export interface SceneArt {
   /** Frog pictures, in the order frogs arrive. Milestone frogs get their own picture. */
-  frogs: { regular: string[]; king: string; banjo: string };
+  frogs: { regular: string[]; king: string; banjo: string; /** Drawn widths in map units, for scenes whose finds are smaller than frogs. */ width?: number; specialWidth?: number };
   hens: Record<"stand" | "walkA" | "walkB" | "peckA" | "peckB" | "sit", Sprite>;
   carp: Sprite[];
 }

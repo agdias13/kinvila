@@ -29,6 +29,12 @@ export interface SceneObject {
   flat?: boolean;
   /** Total stars the family needs before this object appears. Always there when left out. */
   unlockStars?: number;
+  /**
+   * The object swims, such as a whale: it drifts slowly sideways by `distance` map units and back,
+   * bobbing as it goes, and now and then sends up `spout`, a picture placed from the object's
+   * top-left corner. Always drawn over characters, since it is out at sea.
+   */
+  swims?: { distance: number; spout?: { image: string; x: number; y: number; w: number; h: number } };
   /** Small animals that live in the object. The engine knows how each kind moves; the art comes with the scene. */
   residents?: Residents;
   /**
@@ -50,6 +56,8 @@ export interface SceneExit {
   y: number;
   /** The scene it leads to, once one exists. */
   to?: string;
+  /** Which way an open exit's arrow points, the way the path goes. Right when left out. */
+  arrow?: "up" | "down" | "left" | "right";
 }
 
 /** A scene described entirely as data: the engine draws whatever this says. */

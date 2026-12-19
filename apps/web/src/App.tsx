@@ -9,6 +9,7 @@ import {
   type DayPhase,
   type Member,
   type SceneDef,
+  type SceneExit,
   type WeatherCondition,
 } from "@kinvila/core";
 import { api, pace, watchChanges } from "./api.ts";
@@ -32,7 +33,7 @@ import { farm, farmArt, type CastMember, type SceneArt } from "./scenes/farm.ts"
 import { drawingOf, usePaintedSheets } from "./characters.ts";
 import { startPanelNow } from "./startPanel.ts";
 import { useLightEffects, watchFrames } from "./effects.ts";
-import { applyLanguage, startingLanguage, StringsContext, type Language } from "./i18n/index.ts";
+import { applyLanguage, startingLanguage, StringsContext, type Language, type Strings } from "./i18n/index.ts";
 import { useDashboard } from "./useDashboard.ts";
 import { useLive, useNow } from "./useLive.ts";
 
@@ -94,6 +95,11 @@ export function App({
   memberExtra,
   memberBadge,
   personExtra,
+  openExits,
+  onExit,
+  lockedExitNotice,
+  sceneTexts,
+  completeExtra,
   addPersonWay,
   newcomer,
   scene: sceneGiven,
@@ -111,6 +117,15 @@ export function App({
   memberBadge?: (member: Member) => ReactNode;
   /** Drawn in the card that opens for a member, under their energy. */
   personExtra?: (member: Member) => ReactNode;
+  /** The scene's exits that lead somewhere now, by id, and what happens when one is tapped. */
+  openExits?: ReadonlySet<string> | undefined;
+  onExit?: ((exit: SceneExit) => void) | undefined;
+  /** What to say about an exit that is still locked, in place of the invitation to subscribe. */
+  lockedExitNotice?: ((exit: SceneExit) => string) | undefined;
+  /** Words of the embedder's own for its scene: the news when something appears, and the celebration at the end. */
+  sceneTexts?: { newOnScene?: (names: string[]) => string; done?: Partial<Strings["farmDone"]> } | undefined;
+  /** More to offer when the scene is complete, such as going on to another scene. */
+  completeExtra?: ReactNode;
   /** Another way to add a person to the family, offered next to creating a character. */
   addPersonWay?: AddPersonWay | undefined;
   /** Set while the person looking has no character yet: the family panel opens for them to make one. */
@@ -119,7 +134,10 @@ export function App({
   const [language, setLanguage] = useState<Language>(startingLanguage);
   // The browser's language is only a starting point; a choice made in Settings is remembered.
   const chosen = useRef(false);
-  const t = applyLanguage(language, chosen.current);
+  const plain = applyLanguage(language, chosen.current);
+  // The embedder's scene may have words of its own for the end of the scene: every panel then uses them.
+  const done = sceneTexts?.done;
+  const t = useMemo(() => (done ? { ...plain, farmDone: { ...plain.farmDone, ...done } } : plain), [plain, done]);
   const speech = useMemo(
     () => ({
       t,
@@ -313,8 +331,13 @@ export function App({
             />
           ) : null
         }
-        onLockedExit={() => setNotice(t.notices.lockedExit)}
-        onUnlocked={(objects) => setNotice(t.notices.newOnFarm(objects.map((o) => t.scene.objects[o.id] ?? o.name)))}
+        onLockedExit={(exit) => setNotice(lockedExitNotice ? lockedExitNotice(exit) : t.notices.lockedExit)}
+        openExits={openExits}
+        onExit={onExit}
+        onUnlocked={(objects) => {
+          const names = objects.map((o) => t.scene.objects[o.id] ?? o.name);
+          setNotice(sceneTexts?.newOnScene ? sceneTexts.newOnScene(names) : t.notices.newOnFarm(names));
+        }}
       >
         <Atmosphere condition={condition} phase={phase} light={lightEffects} />
       </SceneView>
@@ -405,6 +428,8 @@ export function App({
           ask={farmAsk}
           laps={state.progress.farmLaps ?? 0}
           more={sceneGiven === undefined}
+          extra={demoStage === null ? completeExtra : undefined}
+
           onChoose={demoStage === null && goal !== undefined ? (choice) => run(() => api.finishFarm(choice, goal)) : undefined}
           onClose={() => (setRestartAsked(false), setDemoSeen(true))}
         />
