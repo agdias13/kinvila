@@ -5,7 +5,6 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import {
   activityFor,
-  addStar,
   awardMemberStar,
   awardStar,
   completeReminder,
@@ -520,10 +519,8 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     if (punchedToday(current, day)) throw new HttpError(400, "routine_already_punched", "This routine is already punched today");
     const { routine, completedCard } = punch(current, day);
     await store.saveRoutine(routine);
-    if (completedCard) {
-      // The card's star goes to whoever the routine belongs to, or to everyone when it is shared.
-      await store.saveProgress(addStar(await store.getProgress(), await store.getMembers(), routine.memberId, day));
-    }
+    // A full card fills the day's energy bar for whoever the routine belongs to (everyone, when it is shared),
+    // which earns the day's star if it was not earned yet.
     return c.json({ routine: withToday(routine, day), completedCard, ...(await energyToday(day)) });
   });
   /** Takes back today's punch, unless it completed a card. */

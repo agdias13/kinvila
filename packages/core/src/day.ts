@@ -33,6 +33,9 @@ export function activityFor(
     routinePunches: routines
       .filter((r) => countsFor(r.memberId, memberId))
       .reduce((sum, r) => sum + r.punchDates.filter((d) => d === day).length, 0),
+    cardsCompleted: routines
+      .filter((r) => countsFor(r.memberId, memberId))
+      .reduce((sum, r) => sum + (r.completedDates ?? []).filter((d) => d === day).length, 0),
     chaptersRead: Array.from({ length: log.chaptersRead }, (_, i) => log.chapterOwners?.[i]).filter((owner) => countsFor(owner, memberId)).length,
     remindersDone: log.remindersDone.filter((_, i) => countsFor(log.reminderOwners?.[i], memberId)),
   };

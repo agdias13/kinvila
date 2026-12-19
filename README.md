@@ -110,7 +110,7 @@ late-night tasks still count for "today".
 | `GET /api/places?q=` | City search, used to pick the location |
 | `GET` `POST /api/todos`, `PATCH` `DELETE /api/todos/:id` | The todos still to do, and the ones finished today. A todo stays until it is done or deleted |
 | `GET` `POST /api/reminders`, `POST /api/reminders/:id/complete`, `DELETE /api/reminders/:id` | One-off (`dueOn`) and recurring reminders: every few days counted from the day it was done (`everyDays`), or on fixed days of the week (`weekdays`, 0 for Sunday to 6 for Saturday) |
-| `GET` `POST /api/routines`, `POST /api/routines/:id/punch`, `POST /api/routines/:id/unpunch`, `DELETE /api/routines/:id` | Routines as punch cards: one punch a day gives energy, a full card (5 holes or more) earns a star |
+| `GET` `POST /api/routines`, `POST /api/routines/:id/punch`, `POST /api/routines/:id/unpunch`, `DELETE /api/routines/:id` | Routines as punch cards: one punch a day gives energy, a full card (5 holes or more) fills the day's energy bar |
 | `GET` `POST /api/birthdays`, `DELETE /api/birthdays/:id` | Birthdays |
 | `GET` `POST /api/books`, `POST /api/books/:id/chapter`, `POST /api/books/:id/finish`, `DELETE /api/books/:id` | Books and reading progress |
 | `POST /api/farm/finish` | What a family that unlocked the whole farm does next: `keep` (stay, stars keep counting) or `restart` (stars and frogs back to zero) |
@@ -131,13 +131,13 @@ frogs sit, the exits, and how many stars unlock each object.
   Tapping a character, or a face at the top, opens it: their todos, reminders, routines and books.
 - **Energy and stars:** each person who takes part has an energy bar. What is
   theirs fills their bar, and what belongs to everyone fills every bar. A
-  full bar earns that person a star for the day; a full routine card earns
-  one for its owner.
+  full bar earns that person a star for the day, and that is the most
+  anyone earns in a day. A full routine card fills its owner's bar for the day.
 - **Growing the farm:** objects appear when every person with stars has
   reached the threshold, so the farm grows at the pace of whoever has the
   fewest, and never loses anything. Someone who joins later starts where the
-  farm already is. Thresholds: vegetable garden (3), chicken coop
-  (7), orchard (12). The farm here ends at the orchard; the hosted Kinvila at
+  farm already is. Thresholds: vegetable garden (2), chicken coop
+  (4), orchard (6). The farm here ends at the orchard; the hosted Kinvila at
   kinvila.theritasproject.com carries on with more of it.
 - **The pond:** every three finished todos or reminders bring a new frog. The
   tenth wears a crown and the twenty-fifth plays the banjo.

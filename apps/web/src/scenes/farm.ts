@@ -30,7 +30,7 @@ export const farm: SceneDef = {
   objects: [
     { id: "cottage", name: "Cottage", image: art("cottage"), x: 1450, y: 660, w: 560, h: 503, footprint: { w: 500, h: 210 } },
     { id: "mailbox", name: "Mailbox", image: art("mailbox"), x: 1330, y: 1680, w: 100, h: 178, footprint: { w: 60, h: 30 } },
-    { id: "garden", name: "Vegetable garden", image: art("garden"), x: 2260, y: 672, w: 520, h: 320, footprint: { w: 510, h: 290 }, unlockStars: 3 },
+    { id: "garden", name: "Vegetable garden", image: art("garden"), x: 2260, y: 672, w: 520, h: 320, footprint: { w: 510, h: 290 }, unlockStars: 2 },
     {
       id: "coop",
       name: "Chicken coop",
@@ -40,7 +40,7 @@ export const farm: SceneDef = {
       w: 430,
       h: 405,
       footprint: { w: 420, h: 300 },
-      unlockStars: 7,
+      unlockStars: 4,
       // The open straw in front of the house, clear of the ramp, the crate and the fence posts.
       residents: {
         kind: "hens",
@@ -61,7 +61,7 @@ export const farm: SceneDef = {
       },
     },
     // Stands behind the coop, in front of the forest's own trees.
-    { id: "orchard", name: "Orchard", image: art("orchard"), x: 600, y: 610, w: 760, h: 451, footprint: { w: 620, h: 90 }, unlockStars: 12 },
+    { id: "orchard", name: "Orchard", image: art("orchard"), x: 600, y: 610, w: 760, h: 451, footprint: { w: 620, h: 90 }, unlockStars: 6 },
   ],
   // Each spot is the top of a rock or a lily pad in the ground art, picked by hand, so every frog
   // sits on something. Ordered so the first frogs are far apart, with the tenth (the king) on a lily

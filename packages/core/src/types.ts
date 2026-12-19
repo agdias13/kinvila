@@ -64,6 +64,8 @@ export interface Routine {
   cardsCompleted: number;
   /** The day of each recent punch, oldest first. One entry per punch. */
   punchDates: IsoDate[];
+  /** The days recent cards were completed, oldest first. A full card fills that day's energy bar. */
+  completedDates?: IsoDate[];
 }
 
 export interface Birthday {
@@ -98,6 +100,8 @@ export interface DayActivity {
   chaptersRead: number;
   /** Punches made on routine cards. */
   routinePunches: number;
+  /** Routine cards completed that day. Any one fills the energy bar. */
+  cardsCompleted?: number;
   remindersDone: Effort[];
 }
 

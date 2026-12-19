@@ -3,6 +3,7 @@ import { isValidMonthDay } from "./birthdays.ts";
 import { daysBetween, isIsoDate } from "./dates.ts";
 import { activityFor, awardStar, emptyDayLog, emptyProgress } from "./day.ts";
 import { completeReminder, isDue } from "./reminders.ts";
+import { earnsStar, energyFor, ENERGY_MAX } from "./energy.ts";
 import type { Reminder, Routine, Todo } from "./types.ts";
 
 describe("dates", () => {
@@ -96,7 +97,17 @@ describe("day activity and stars", () => {
       [card("walk", ["2026-12-14", day]), card("stretch", [day]), card("other", ["2026-12-14"])],
       { day, chaptersRead: 2, remindersDone: ["hard"] },
     );
-    expect(activity).toEqual({ todosDone: 1, routinePunches: 2, chaptersRead: 2, remindersDone: ["hard"] });
+    expect(activity).toEqual({ todosDone: 1, routinePunches: 2, cardsCompleted: 0, chaptersRead: 2, remindersDone: ["hard"] });
+  });
+
+  it("fills the bar with a routine card completed that day, and only that day", () => {
+    const full = { ...card("walk", [day]), completedDates: ["2026-12-14", day] };
+    const activity = activityFor(day, [], [full], { day, chaptersRead: 0, remindersDone: [] });
+    expect(activity.cardsCompleted).toBe(1);
+    expect(energyFor(activity)).toBe(ENERGY_MAX);
+    expect(earnsStar(activity)).toBe(true);
+    const before = activityFor("2026-12-13", [], [full], { day: "2026-12-13", chaptersRead: 0, remindersDone: [] });
+    expect(before.cardsCompleted).toBe(0);
   });
 
   it("awards one star per full day and never removes it", () => {
