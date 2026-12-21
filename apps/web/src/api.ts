@@ -86,10 +86,21 @@ export function configureApi(next: { base?: string; headers?: () => Promise<Reco
   };
 }
 
+/** Who hears the day's state that comes back with a change (see `request`). */
+let hearState: ((state: DayState) => void) | null = null;
+export function onDayState(listener: ((state: DayState) => void) | null): void {
+  hearState = listener;
+}
+
+/**
+ * A change asks for the day's state back with it (`?with=state`), so the dashboard shows it without a second
+ * request. A server that does not know how answers as before, and the dashboard asks again.
+ */
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
+  const change = method !== "GET";
   try {
-    response = await fetch(connection.base + path, {
+    response = await fetch(connection.base + (change ? `${path}${path.includes("?") ? "&" : "?"}with=state` : path), {
       method,
       headers: { ...(await connection.headers()), ...(body === undefined ? {} : { "content-type": "application/json" }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -103,6 +114,11 @@ export async function request<T>(method: string, path: string, body?: unknown): 
     // The server names what went wrong with a code; the text comes from the language files.
     const known = data?.code ? strings().errors.codes[data.code] : undefined;
     throw new Error(known ? known(data?.params ?? {}) : (data?.error ?? strings().errors.server(response.status)));
+  }
+  const both = data as { result?: unknown; dayState?: DayState } | null;
+  if (change && both && typeof both === "object" && "dayState" in both && "result" in both) {
+    hearState?.(both.dayState!);
+    return both.result as T;
   }
   return data as T;
 }
