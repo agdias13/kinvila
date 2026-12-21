@@ -67,7 +67,7 @@ describe("API", () => {
   });
 
   it("sends the day back with a change, when asked, so the dashboard need not ask again", async () => {
-    const added = await (await send("POST", "/api/todos?with=state", { text: "Milk" })).json();
+    const added = (await (await send("POST", "/api/todos?with=state", { text: "Milk" })).json()) as any;
     expect(added.result).toMatchObject({ text: "Milk", done: false });
     expect(added.dayState).toEqual(await state());
     // A change that answers with nothing (a removal) still brings the day.
