@@ -26,6 +26,8 @@ export interface Todo {
   done: boolean;
   /** The day it was added and, once done, the day it was finished: that is the day its energy counts for. */
   day: IsoDate;
+  /** When it was added, so the newest show first. Todos added before this existed have none. */
+  addedAt?: string;
   memberId?: string;
 }
 

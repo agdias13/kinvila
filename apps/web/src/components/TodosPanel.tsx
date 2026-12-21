@@ -66,7 +66,12 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
 
   // Still to do first, then the done ones; one just ticked keeps its place for a moment.
   const settled = (todo: { id: string; done: boolean }) => isDone(todo) && !fresh.has(todo.id);
-  const shown = state.todos.filter((t) => showsFor(t, person));
+  // Newest first: by when it was added, and by its day for todos from before that was kept.
+  const shown = state.todos
+    .filter((t) => showsFor(t, person))
+    .map((todo, at) => ({ todo, at }))
+    .sort((a, b) => (b.todo.addedAt ?? b.todo.day).localeCompare(a.todo.addedAt ?? a.todo.day) || b.at - a.at)
+    .map(({ todo }) => todo);
   const todos = [...shown.filter((todo) => !settled(todo)), ...shown.filter(settled)];
   // A person's card also holds their reminders, routines and books: a long list of todos does not push them out of sight.
   const [unfolded, setUnfolded] = useState(false);
@@ -74,6 +79,13 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
   const visible = foldable && !unfolded ? todos.slice(0, FOLDED) : todos;
   return (
     <>
+      {person === undefined ? (
+        // In the panel, whose and the line to add come first, above the list.
+        <>
+          <OwnerPicker label={t.todos.whose} value={owner} onChange={setOwner} />
+          <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={(text) => run(() => api.addTodo(text, owner))} />
+        </>
+      ) : null}
       {todos.length === 0 ? <Empty>{t.todos.empty}</Empty> : null}
       <List>
         {visible.map((todo) => (
@@ -95,17 +107,12 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
           {unfolded ? t.todos.seeLess : t.todos.seeMore(todos.length - FOLDED)}
         </button>
       ) : null}
-      {person === undefined ? (
-        <>
-          <OwnerPicker label={t.todos.whose} value={owner} onChange={setOwner} />
-          <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={(text) => run(() => api.addTodo(text, owner))} />
-        </>
-      ) : (
+      {person !== undefined ? (
         // On a person's card the list comes first; adding waits behind a button.
         <AddMore label={t.todos.addOne}>
           <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={(text) => run(() => api.addTodo(text, owner))} />
         </AddMore>
-      )}
+      ) : null}
     </>
   );
 }
