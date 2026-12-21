@@ -24,6 +24,8 @@ export const en = {
     dismiss: "Dismiss",
     remove: (what: string) => `Delete "${what}"`,
     belongsTo: (name: string) => `${name}'s`,
+    whose: "Whose it is",
+    changeOwner: (item: string, owner: string) => `${item}: ${owner}'s. Change whose it is`,
     stars: (n: number) => plural(n, "star", "stars"),
   },
 

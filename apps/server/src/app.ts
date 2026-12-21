@@ -98,7 +98,9 @@ const schemas = {
     )
     .max(20),
   newTodo: z.object({ text, memberId }),
-  todoPatch: z.object({ text: text.optional(), done: z.boolean().optional() }),
+  // `memberId` null makes it everyone's.
+  todoPatch: z.object({ text: text.optional(), done: z.boolean().optional(), memberId: memberId.unwrap().nullable().optional() }),
+  reminderPatch: z.object({ memberId: memberId.unwrap().nullable() }),
   newReminder: z
     .object({
       text,
@@ -218,6 +220,19 @@ async function body<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
     throw new HttpError(400, "invalid_input", `${where}${issue?.message ?? "Invalid request"}`, { field: issue?.path.join(".") ?? "" });
   }
   return parsed.data;
+}
+
+/** A new owner for a todo or a reminder: one of the people (not a pet), or nobody, which makes it everyone's. */
+async function ownerFor(store: DataStore, memberId: string | null): Promise<string | null> {
+  if (memberId === null) return null;
+  const member = (await store.getMembers()).find((m) => m.id === memberId && m.kind !== "pet");
+  return found(member, "Member").id;
+}
+
+/** The item with its owner set; without one it is everyone's. */
+function ownedBy<T extends { memberId?: string | undefined }>(item: T, memberId: string | null): T {
+  const { memberId: _, ...rest } = item;
+  return (memberId === null ? rest : { ...rest, memberId }) as T;
 }
 
 function found<T>(item: T | undefined, what: string): T {
@@ -467,8 +482,9 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
       (await store.getTodos(day)).find((t) => t.id === c.req.param("id")),
       "Todo",
     );
+    const owned = patch.memberId === undefined ? current : ownedBy(current, await ownerFor(store, patch.memberId));
     const todo: Todo = {
-      ...current,
+      ...owned,
       ...(patch.text !== undefined ? { text: patch.text } : {}),
       ...(patch.done !== undefined ? { done: patch.done } : {}),
       // A todo left from an earlier day belongs to the day it is finished on.
@@ -512,6 +528,17 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     });
     await store.saveProgress(countTask(await store.getProgress(), 1));
     return c.json(await energyToday(day));
+  });
+  // Whose a reminder is can change after it is made.
+  app.patch("/api/reminders/:id", async (c) => {
+    const patch = await body(c, schemas.reminderPatch);
+    const current = found(
+      (await store.getReminders()).find((r) => r.id === c.req.param("id")),
+      "Reminder",
+    );
+    const reminder = ownedBy(current, await ownerFor(store, patch.memberId));
+    await store.saveReminder(reminder);
+    return c.json(reminder);
   });
   app.delete("/api/reminders/:id", async (c) => {
     await store.deleteReminder(c.req.param("id"));

@@ -151,11 +151,14 @@ export const api = {
 
   addTodo: (text: string, memberId?: string) => request("POST", "/api/todos", { text, memberId }),
   setTodoDone: (id: string, done: boolean) => request("PATCH", `/api/todos/${id}`, { done }),
+  /** `memberId` undefined makes it everyone's. */
+  setTodoOwner: (id: string, memberId: string | undefined) => request("PATCH", `/api/todos/${id}`, { memberId: memberId ?? null }),
   deleteTodo: (id: string) => request("DELETE", `/api/todos/${id}`),
 
   addReminder: (reminder: NewReminder) => request("POST", "/api/reminders", reminder),
   completeReminder: (id: string) => request("POST", `/api/reminders/${id}/complete`),
   deleteReminder: (id: string) => request("DELETE", `/api/reminders/${id}`),
+  setReminderOwner: (id: string, memberId: string | undefined) => request("PATCH", `/api/reminders/${id}`, { memberId: memberId ?? null }),
 
   addRoutine: (text: string, punchesToComplete: number, memberId?: string) =>
     request("POST", "/api/routines", { text, punchesToComplete, memberId }),
