@@ -4,7 +4,7 @@ import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { GiftIcon, PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { AddLine, AddMore, DeleteButton, Empty, inputClass, PillButton, RowText } from "./ui.tsx";
+import { AddLine, AddMore, DeleteButton, Empty, inputClass, PillButton, useOneAtATime, RowText } from "./ui.tsx";
 import { useT, type Strings } from "../i18n/index.ts";
 
 export function whenText(o: BirthdayOccurrence, t: Strings): string {
@@ -24,18 +24,21 @@ function AddBirthday({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => v
   const validYear = year === "" || (Number.isInteger(yearNumber) && yearNumber >= 1900 && yearNumber <= 2100);
   const ready = name.trim() !== "" && day !== "" && isValidMonthDay(month, dayNumber) && validYear;
 
-  const submit = async (e: FormEvent) => {
+  const [busy, once] = useOneAtATime();
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!ready) return;
-    const ok = await run(() =>
-      api.addBirthday({ name: name.trim(), month, day: dayNumber, ...(year === "" ? {} : { year: yearNumber }) }),
-    );
-    if (ok) {
-      setName("");
-      setDay("");
-      setYear("");
-      onAdded();
-    }
+    void once(async () => {
+      const ok = await run(() =>
+        api.addBirthday({ name: name.trim(), month, day: dayNumber, ...(year === "" ? {} : { year: yearNumber }) }),
+      );
+      if (ok) {
+        setName("");
+        setDay("");
+        setYear("");
+        onAdded();
+      }
+    });
   };
 
   return (
@@ -75,7 +78,7 @@ function AddBirthday({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => v
           className={inputClass}
         />
       </label>
-      <PillButton type="submit" disabled={!ready}>
+      <PillButton type="submit" disabled={!ready || busy}>
         <PlusIcon size={16} />
         {t.birthdays.add}
       </PillButton>

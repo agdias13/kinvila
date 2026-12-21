@@ -5,7 +5,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor, useSingleOwner } from "./People.tsx";
-import { AddMore, DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { AddMore, DeleteButton, Empty, inputClass, PillButton, useOneAtATime, Row, RowText } from "./ui.tsx";
 import { useT, type Strings } from "../i18n/index.ts";
 
 function progressText(book: Book, t: Strings): string {
@@ -43,16 +43,19 @@ function AddBook({ run, person }: { run: Dashboard["run"]; person?: string | und
   const validTotal = chapters === "" || (Number.isInteger(total) && total >= 1);
   const ready = title.trim() !== "" && validTotal;
 
-  const submit = async (e: FormEvent) => {
+  const [busy, once] = useOneAtATime();
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!ready) return;
-    const ok = await run(() =>
-      api.addBook({ title: title.trim(), ...(chapters === "" ? {} : { chaptersTotal: total }), ...(owner ? { memberId: owner } : {}) }),
-    );
-    if (ok) {
-      setTitle("");
-      setChapters("");
-    }
+    void once(async () => {
+      const ok = await run(() =>
+        api.addBook({ title: title.trim(), ...(chapters === "" ? {} : { chaptersTotal: total }), ...(owner ? { memberId: owner } : {}) }),
+      );
+      if (ok) {
+        setTitle("");
+        setChapters("");
+      }
+    });
   };
 
   return (
@@ -78,7 +81,7 @@ function AddBook({ run, person }: { run: Dashboard["run"]; person?: string | und
             className={inputClass}
           />
         </label>
-        <PillButton type="submit" disabled={!ready}>
+        <PillButton type="submit" disabled={!ready || busy}>
           <PlusIcon size={16} />
           {t.common.add}
         </PillButton>

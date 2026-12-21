@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { EnergyIcon, PlusIcon, TrashIcon } from "./icons.tsx";
 import { useT } from "../i18n/index.ts";
 
@@ -128,6 +128,27 @@ export const inputClass =
   "min-h-11 w-full min-w-0 rounded-[12px] border-2 border-ink bg-white px-3 font-bold placeholder:font-semibold placeholder:text-ink-soft/70";
 
 /** A single text box with an add button; the commonest way to add something. */
+/**
+ * For a form that adds something: `once(work)` runs `work` unless the last one is still on its way, so tapping
+ * "add" twice while the server answers adds it once. `busy` is for greying the button meanwhile.
+ */
+export function useOneAtATime(): [busy: boolean, once: (work: () => Promise<unknown>) => Promise<void>] {
+  const going = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const once = useCallback(async (work: () => Promise<unknown>) => {
+    if (going.current) return;
+    going.current = true;
+    setBusy(true);
+    try {
+      await work();
+    } finally {
+      going.current = false;
+      setBusy(false);
+    }
+  }, []);
+  return [busy, once];
+}
+
 export function AddLine({
   label,
   placeholder,
@@ -139,11 +160,14 @@ export function AddLine({
 }) {
   const t = useT();
   const [text, setText] = useState("");
+  // The line empties the moment it is sent, so a second tap while the server answers adds nothing; if the
+  // server says no, what was typed comes back (unless something new was typed meanwhile).
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const value = text.trim();
     if (!value) return;
-    if (await onAdd(value)) setText("");
+    setText("");
+    if (!(await onAdd(value))) setText((now) => (now === "" ? value : now));
   };
   return (
     <form onSubmit={submit} className="flex gap-2">

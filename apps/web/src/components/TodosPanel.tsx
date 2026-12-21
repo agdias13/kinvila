@@ -46,6 +46,17 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
   const later = (ms: number, then: () => void) => void timers.current.push(setTimeout(then, ms));
   const without = (set: ReadonlySet<string>, id: string) => new Set([...set].filter((other) => other !== id));
 
+  // A todo just added shows at once, greyed, until the server has it and it takes its place.
+  const [adding, setAdding] = useState<{ key: number; text: string }[]>([]);
+  const counter = useRef(0);
+  const add = async (text: string) => {
+    const key = ++counter.current;
+    setAdding((all) => [{ key, text }, ...all]);
+    const ok = await run(() => api.addTodo(text, owner));
+    setAdding((all) => all.filter((one) => one.key !== key));
+    return ok;
+  };
+
   const isDone = (todo: { id: string; done: boolean }) => tapped[todo.id] ?? todo.done;
   const toggle = (todo: { id: string; done: boolean }) => {
     const done = !isDone(todo);
@@ -84,11 +95,17 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
         // In the panel, whose and the line to add come first, above the list.
         <>
           <OwnerPicker label={t.todos.showFor} value={owner} onChange={setOwner} />
-          <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={(text) => run(() => api.addTodo(text, owner))} />
+          <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={add} />
         </>
       ) : null}
-      {todos.length === 0 ? <Empty>{t.todos.empty}</Empty> : null}
+      {todos.length === 0 && adding.length === 0 ? <Empty>{t.todos.empty}</Empty> : null}
       <List>
+        {adding.map((one) => (
+          <Row key={`adding-${one.key}`} done={false} className="opacity-60">
+            <span aria-hidden="true" className="size-11 shrink-0 rounded-[12px] border-2 border-ink/40 bg-white" />
+            <RowText done={false}>{one.text}</RowText>
+          </Row>
+        ))}
         {visible.map((todo) => (
           <Row key={todo.id} done={isDone(todo)} className={landed.has(todo.id) ? "todo-landed" : ""}>
             <Checkbox checked={isDone(todo)} label={todo.text} celebrate={fresh.has(todo.id)} onChange={() => toggle(todo)} />
@@ -111,7 +128,7 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
       {person !== undefined ? (
         // On a person's card the list comes first; adding waits behind a button.
         <AddMore label={t.todos.addOne}>
-          <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={(text) => run(() => api.addTodo(text, owner))} />
+          <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={add} />
         </AddMore>
       ) : null}
     </>
