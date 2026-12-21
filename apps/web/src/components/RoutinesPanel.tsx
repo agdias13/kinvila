@@ -11,7 +11,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor, useSingleOwner } from "./People.tsx";
-import { EnergyGain, EnergyMark, AddMore, DeleteButton, Empty, inputClass, PillButton } from "./ui.tsx";
+import { EnergyGain, EnergyMark, AddMore, DeleteButton, Empty, inputClass, PillButton, useOneAtATime } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
 type RoutineCard = DayState["routines"][number];
@@ -112,10 +112,13 @@ function AddRoutine({ run, person }: { run: Dashboard["run"]; person?: string | 
   const count = Number(holes);
   const ready = text.trim() !== "" && Number.isInteger(count) && count >= MIN_PUNCHES_TO_COMPLETE && count <= MAX_PUNCHES_TO_COMPLETE;
 
-  const submit = async (e: FormEvent) => {
+  const [busy, once] = useOneAtATime();
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!ready) return;
-    if (await run(() => api.addRoutine(text.trim(), count, owner))) setText("");
+    void once(async () => {
+      if (await run(() => api.addRoutine(text.trim(), count, owner))) setText("");
+    });
   };
 
   return (
@@ -141,7 +144,7 @@ function AddRoutine({ run, person }: { run: Dashboard["run"]; person?: string | 
             className={inputClass}
           />
         </label>
-        <PillButton type="submit" disabled={!ready}>
+        <PillButton type="submit" disabled={!ready || busy}>
           <PlusIcon size={16} />
           {t.common.add}
         </PillButton>

@@ -331,10 +331,26 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     await mine;
   });
 
+  /**
+   * A change sent with `?with=state` gets back what it would have, as `result`, together with everything the
+   * dashboard needs for today, as `dayState`: the dashboard then shows the change without asking again. It is read
+   * in the same turn as the change, so nothing slips in between.
+   */
+  app.use("/api/*", async (c, next) => {
+    await next();
+    if (c.req.method === "GET" || c.req.query("with") !== "state" || !c.res.ok) return;
+    const json = (c.res.headers.get("content-type") ?? "").includes("application/json");
+    if (c.res.status !== 204 && !json) return;
+    const result: unknown = c.res.status === 204 ? null : await c.res.clone().json();
+    c.res = c.json({ result, dayState: await dayState() }, c.res.status === 204 ? 200 : (c.res.status as 200 | 201));
+  });
+
   app.get("/api/health", (c) => c.json({ ok: true, name: "kinvila" }));
 
   /** Everything the dashboard needs for today, in one request. */
-  app.get("/api/state", async (c) => {
+  app.get("/api/state", async (c) => c.json(await dayState()));
+
+  async function dayState(): Promise<DayState> {
     const day = today();
     const [members, todos, reminders, routines, birthdays, books, status] = await Promise.all([
       store.getMembers(),
@@ -355,8 +371,8 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
       books,
       ...status,
     };
-    return c.json(state);
-  });
+    return state;
+  }
 
   // ----- settings -----
   app.get("/api/settings", async (c) => c.json(publicSettings(await store.getSettings())));

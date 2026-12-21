@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DayState } from "@kinvila/core";
-import { api, pace, watchChanges } from "./api.ts";
+import { api, onDayState, pace, watchChanges } from "./api.ts";
 
 export interface Dashboard {
   state: DayState | null;
@@ -48,6 +48,23 @@ export function useDashboard(): Dashboard {
     if (!document.hidden) timer.current = setTimeout(() => void reload(), wait.current);
   }, []);
 
+  /** The day's state that came back with a change: shown at once, and any older look still on its way is dropped. */
+  const heard = useRef(0);
+  useEffect(() => {
+    onDayState((next) => {
+      latest.current++;
+      heard.current++;
+      seen.current = JSON.stringify(next);
+      setState(next);
+      setError(null);
+      // Something just happened: keep looking often.
+      wait.current = pace().day;
+      clearTimeout(timer.current);
+      if (!document.hidden) timer.current = setTimeout(() => void reload(), wait.current);
+    });
+    return () => onDayState(null);
+  }, [reload]);
+
   /** Someone is here, or something just happened: look now, and keep looking often. */
   const lookNow = useCallback(() => {
     wait.current = pace().day;
@@ -83,8 +100,10 @@ export function useDashboard(): Dashboard {
   const run = useCallback(
     async (change: () => Promise<unknown>) => {
       try {
+        const before = heard.current;
         await change();
-        await lookNow();
+        // The change brought the day back with it; a server that does not send it is asked again.
+        if (heard.current === before) await lookNow();
         return true;
       } catch (e) {
         setError((e as Error).message);

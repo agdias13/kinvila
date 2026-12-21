@@ -6,7 +6,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { Face, SheetFace, SheetPicture } from "./People.tsx";
-import { DeleteButton, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { DeleteButton, inputClass, PillButton, Row, RowText, useOneAtATime } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
 function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (color: string) => void }) {
@@ -63,6 +63,7 @@ function MemberForm({
   draft,
   onChange,
   onSave,
+  saving = false,
   onCancel,
   hint,
   adultsOnly = false,
@@ -70,6 +71,8 @@ function MemberForm({
   draft: Draft;
   onChange: (draft: Draft) => void;
   onSave: () => void;
+  /** The last save is still on its way: the button waits. */
+  saving?: boolean;
   onCancel: () => void;
   /** Said above the form, when there is something to explain. */
   hint?: string | undefined;
@@ -137,7 +140,7 @@ function MemberForm({
         </>
       )}
       <div className="flex gap-2">
-        <PillButton type="submit" disabled={!draft.name.trim()}>
+        <PillButton type="submit" disabled={!draft.name.trim() || saving}>
           {t.common.save}
         </PillButton>
         <PillButton onClick={onCancel}>{t.common.cancel}</PillButton>
@@ -169,7 +172,9 @@ export function FamilyPanel({
   const [adding, setAdding] = useState<"ask" | "other" | null>(null);
   const members = state.members;
 
-  const save = async () => {
+  // Saving twice while the server answers would add the new person twice (each save makes up its own id).
+  const [saving, once] = useOneAtATime();
+  const save = () => once(async () => {
     if (!draft) return;
     const person = PEOPLE.find((p) => p.id === draft.character);
     const member: Member = draft.pet
@@ -181,7 +186,7 @@ export function FamilyPanel({
     // The character a newcomer made is theirs: whoever wraps the dashboard hears about it.
     if (forNewcomer && newcomer && !draft.id) await run(() => newcomer.onSaved(member));
     setForNewcomer(false);
-  };
+  });
   const closeDraft = () => (setDraft(null), setForNewcomer(false));
 
   return (
@@ -208,7 +213,7 @@ export function FamilyPanel({
         )}
       </List>
       {draft ? (
-        <MemberForm draft={draft} onChange={setDraft} onSave={save} onCancel={closeDraft} hint={forNewcomer ? newcomer?.hint : undefined} adultsOnly={forNewcomer} />
+        <MemberForm draft={draft} onChange={setDraft} onSave={() => void save()} saving={saving} onCancel={closeDraft} hint={forNewcomer ? newcomer?.hint : undefined} adultsOnly={forNewcomer} />
       ) : adding === "ask" && addPersonWay ? (
         <div className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
           <p className="m-0 text-sm font-extrabold text-ink-soft">{t.family.addHow}</p>

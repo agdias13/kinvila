@@ -12,7 +12,7 @@ import { api, type SettingsInput } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { DeleteButton, Empty, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { DeleteButton, Empty, inputClass, PillButton, useOneAtATime, Row, RowText } from "./ui.tsx";
 import { chooseStartPanel, useStartPanel } from "../startPanel.ts";
 import { chooseEffects, useEffectsChoice, useLightEffects, type EffectsChoice } from "../effects.ts";
 import { LANGUAGES, StringsContext, useT, type Language } from "../i18n/index.ts";
@@ -103,13 +103,16 @@ function AddCalendar({ onAdd }: { onAdd: (name: string, url: string) => Promise<
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const ready = name.trim() !== "" && url.trim() !== "";
-  const submit = async (e: FormEvent) => {
+  const [busy, once] = useOneAtATime();
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!ready) return;
-    if (await onAdd(name.trim(), url.trim())) {
-      setName("");
-      setUrl("");
-    }
+    void once(async () => {
+      if (await onAdd(name.trim(), url.trim())) {
+        setName("");
+        setUrl("");
+      }
+    });
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
@@ -121,7 +124,7 @@ function AddCalendar({ onAdd }: { onAdd: (name: string, url: string) => Promise<
       <p className="m-0 text-sm font-semibold text-ink-soft">
         {t.settings.icalHelp}
       </p>
-      <PillButton type="submit" disabled={!ready}>
+      <PillButton type="submit" disabled={!ready || busy}>
         <PlusIcon size={16} />
         {t.settings.addCalendar}
       </PillButton>

@@ -5,7 +5,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { CheckIcon, PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
-import { AddMore, DeleteButton, Empty, EnergyGain, inputClass, PillButton, Row, RowText } from "./ui.tsx";
+import { AddMore, DeleteButton, Empty, EnergyGain, inputClass, PillButton, useOneAtATime, Row, RowText } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
 const EFFORTS: Effort[] = ["easy", "medium", "hard"];
@@ -27,7 +27,8 @@ function AddReminder({ run, owner }: { run: Dashboard["run"]; owner?: string | u
     text.trim() !== "" &&
     (kind === "now" || (kind === "date" && dueOn !== "") || (kind === "repeat" && Number.isInteger(days) && days >= 1) || (kind === "weekly" && weekdays.length > 0));
 
-  const submit = async (e: FormEvent) => {
+  const [busy, once] = useOneAtATime();
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!ready) return;
     const reminder: NewReminder = {
@@ -38,7 +39,9 @@ function AddReminder({ run, owner }: { run: Dashboard["run"]; owner?: string | u
       ...(kind === "repeat" ? { everyDays: days } : {}),
       ...(kind === "weekly" ? { weekdays } : {}),
     };
-    if (await run(() => api.addReminder(reminder))) setText("");
+    void once(async () => {
+      if (await run(() => api.addReminder(reminder))) setText("");
+    });
   };
 
   return (
@@ -115,7 +118,7 @@ function AddReminder({ run, owner }: { run: Dashboard["run"]; owner?: string | u
           <span className="font-semibold">{t.reminders.weekdaysHint}</span>
         </div>
       ) : null}
-      <PillButton type="submit" disabled={!ready}>
+      <PillButton type="submit" disabled={!ready || busy}>
         <PlusIcon size={16} />
         {t.reminders.add}
       </PillButton>

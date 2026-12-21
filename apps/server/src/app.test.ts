@@ -66,6 +66,21 @@ describe("API", () => {
     });
   });
 
+  it("sends the day back with a change, when asked, so the dashboard need not ask again", async () => {
+    const added = (await (await send("POST", "/api/todos?with=state", { text: "Milk" })).json()) as any;
+    expect(added.result).toMatchObject({ text: "Milk", done: false });
+    expect(added.dayState).toEqual(await state());
+    // A change that answers with nothing (a removal) still brings the day.
+    const removed = await send("DELETE", `/api/todos/${added.result.id}?with=state`);
+    expect(removed.status).toBe(200);
+    expect(await removed.json()).toMatchObject({ result: null, dayState: { todos: [] } });
+    // Without asking, and when the change fails, nothing changes in the answer.
+    expect(await post("/api/todos", { text: "Eggs" })).toMatchObject({ text: "Eggs" });
+    const refused = await send("POST", "/api/todos?with=state", { text: "" });
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).not.toHaveProperty("dayState");
+  });
+
   it("fills the bar with four todos and awards one star that stays", async () => {
     const ids: string[] = [];
     for (const text of ["a", "b", "c", "d"]) ids.push((await post("/api/todos", { text })).id);
