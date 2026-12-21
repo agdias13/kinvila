@@ -1,7 +1,9 @@
-import { createContext, useContext, useState, type CSSProperties } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import type { Member } from "@kinvila/core";
 import { drawingOf, type CharacterSheet } from "../characters.ts";
 import { useT } from "../i18n/index.ts";
+import { PeopleIcon } from "./icons.tsx";
 
 /** The family and each member's repainted sheet, for anything that draws a face. */
 export const PeopleContext = createContext<{ members: Member[]; sheets: Record<string, string> }>({ members: [], sheets: {} });
@@ -63,6 +65,104 @@ export function OwnerBadge({ memberId }: { memberId?: string | undefined }) {
       <Face member={member} size={30} />
       <span className="sr-only">{t.common.belongsTo(member.name)}</span>
     </span>
+  );
+}
+
+/**
+ * Whose an item is, as a button: the owner's face, or the family icon for one that is everyone's. Tapping it opens
+ * the people to choose from; choosing one gives the item to them. Draws nothing for a family without people.
+ */
+export function OwnerButton({ memberId, item, onChange }: { memberId?: string | undefined; item: string; onChange: (memberId: string | undefined) => void }) {
+  const t = useT();
+  const { people } = usePeople();
+  // Where the list opens: under the button, or over it when there is no room below. It is drawn over everything
+  // (fixed, in the page's body), so a panel that scrolls does not cut it.
+  const [open, setOpen] = useState<{ top: number; right: number } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const toggle = () => {
+    if (open || !button.current) return setOpen(null);
+    const at = button.current.getBoundingClientRect();
+    const height = 56 + people.length * 48;
+    const below = at.bottom + 4 + height <= window.innerHeight;
+    setOpen({ top: below ? at.bottom + 4 : Math.max(8, at.top - 4 - height), right: Math.max(8, window.innerWidth - at.right) });
+  };
+  // A tap anywhere else, Escape, or the page moving closes the list.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!list.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) setOpen(null);
+    };
+    const moved = () => setOpen(null);
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(null);
+      }
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", escape, true);
+    window.addEventListener("resize", moved);
+    document.addEventListener("scroll", moved, true);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", escape, true);
+      window.removeEventListener("resize", moved);
+      document.removeEventListener("scroll", moved, true);
+    };
+  }, [open]);
+  if (people.length === 0) return null;
+  const owner = people.find((m) => m.id === memberId);
+  const choose = (next: string | undefined) => {
+    setOpen(null);
+    if (next !== owner?.id) onChange(next);
+  };
+  const option = (selected: boolean) =>
+    `flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[12px] px-2 text-left text-sm font-extrabold ${selected ? "bg-gold" : "hover:bg-sand"}`;
+  return (
+    <div className="shrink-0">
+      <button
+        ref={button}
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={open !== null}
+        aria-label={t.common.changeOwner(item, owner ? owner.name : t.common.everyone)}
+        title={owner ? owner.name : t.common.everyone}
+        onClick={toggle}
+        className="flex size-11 cursor-pointer items-center justify-center rounded-full hover:bg-sand"
+      >
+        {owner ? (
+          <Face member={owner} size={30} />
+        ) : (
+          <span aria-hidden="true" className="flex size-[30px] items-center justify-center rounded-full border-2 border-ink bg-cream text-ink">
+            <PeopleIcon size={16} />
+          </span>
+        )}
+      </button>
+      {open ? createPortal(
+        <div
+          ref={list}
+          role="radiogroup"
+          aria-label={t.common.whose}
+          style={{ top: open.top, right: open.right }}
+          className="fixed z-[1000] flex w-48 flex-col gap-1 rounded-[16px] border-2 border-ink bg-cream p-1.5 shadow-[3px_3px_0_var(--color-ink)]"
+        >
+          <button type="button" role="radio" aria-checked={owner === undefined} onClick={() => choose(undefined)} className={option(owner === undefined)}>
+            <span aria-hidden="true" className="flex size-[30px] shrink-0 items-center justify-center rounded-full border-2 border-ink bg-cream">
+              <PeopleIcon size={16} />
+            </span>
+            {t.common.everyone}
+          </button>
+          {people.map((member) => (
+            <button key={member.id} type="button" role="radio" aria-checked={owner?.id === member.id} onClick={() => choose(member.id)} className={option(owner?.id === member.id)}>
+              <Face member={member} size={30} />
+              {member.name}
+            </button>
+          ))}
+        </div>,
+        document.body,
+      ) : null}
+    </div>
   );
 }
 

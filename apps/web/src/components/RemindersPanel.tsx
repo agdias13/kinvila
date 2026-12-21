@@ -4,7 +4,7 @@ import { api, type NewReminder } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { CheckIcon, PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
+import { OwnerButton, OwnerPicker, showsFor } from "./People.tsx";
 import { AddMore, DeleteButton, Empty, EnergyGain, inputClass, PillButton, useOneAtATime, Row, RowText } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
@@ -212,7 +212,9 @@ export function RemindersPanel({ state, run, person }: { state: DayState; run: D
             >
               {reminder.text}
             </RowText>
-            {person === undefined ? <OwnerBadge memberId={reminder.memberId} /> : null}
+            {person === undefined ? (
+              <OwnerButton memberId={reminder.memberId} item={reminder.text} onChange={(memberId) => void run(() => api.setReminderOwner(reminder.id, memberId))} />
+            ) : null}
             {ticked.has(reminder.id) ? (
               <span role="status" aria-label={t.common.done} className="todo-pop flex size-11 shrink-0 items-center justify-center rounded-[12px] border-2 border-ink bg-leaf text-white">
                 <CheckIcon size={20} />

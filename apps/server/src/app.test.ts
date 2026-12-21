@@ -66,6 +66,27 @@ describe("API", () => {
     });
   });
 
+  it("changes whose a todo or a reminder is, to a person or to everyone, never to a pet", async () => {
+    const family = [
+      { id: "ana", name: "Ana", kind: "adult" },
+      { id: "leo", name: "Leo", kind: "child" },
+      { id: "rex", name: "Rex", kind: "pet", character: "dog" },
+    ];
+    expect((await send("PUT", "/api/members", family)).status).toBe(200);
+    const todo = await post("/api/todos", { text: "Feed the fish", memberId: "ana" });
+    expect(((await (await send("PATCH", `/api/todos/${todo.id}`, { memberId: "leo" })).json()) as any).todo).toMatchObject({ memberId: "leo", done: false });
+    const shared = ((await (await send("PATCH", `/api/todos/${todo.id}`, { memberId: null })).json()) as any).todo;
+    expect(shared).not.toHaveProperty("memberId");
+    expect((await send("PATCH", `/api/todos/${todo.id}`, { memberId: "rex" })).status).toBe(404);
+    expect((await send("PATCH", `/api/todos/${todo.id}`, { memberId: "nobody" })).status).toBe(404);
+
+    const reminder = await post("/api/reminders", { text: "Water the plants" });
+    expect(await (await send("PATCH", `/api/reminders/${reminder.id}`, { memberId: "ana" })).json()).toMatchObject({ text: "Water the plants", memberId: "ana" });
+    expect(await (await send("PATCH", `/api/reminders/${reminder.id}`, { memberId: null })).json()).not.toHaveProperty("memberId");
+    expect((await send("PATCH", "/api/reminders/missing", { memberId: null })).status).toBe(404);
+    expect((await send("PATCH", `/api/reminders/${reminder.id}`, { text: "Other" })).status).toBe(400);
+  });
+
   it("sends the day back with a change, when asked, so the dashboard need not ask again", async () => {
     const added = (await (await send("POST", "/api/todos?with=state", { text: "Milk" })).json()) as any;
     expect(added.result).toMatchObject({ text: "Milk", done: false });

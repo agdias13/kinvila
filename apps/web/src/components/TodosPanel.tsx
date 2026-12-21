@@ -4,7 +4,7 @@ import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { CheckIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { OwnerBadge, OwnerPicker, showsFor } from "./People.tsx";
+import { OwnerButton, OwnerPicker, showsFor } from "./People.tsx";
 import { AddLine, AddMore, DeleteButton, Empty, Row, RowText } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
@@ -110,7 +110,9 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
           <Row key={todo.id} done={isDone(todo)} className={landed.has(todo.id) ? "todo-landed" : ""}>
             <Checkbox checked={isDone(todo)} label={todo.text} celebrate={fresh.has(todo.id)} onChange={() => toggle(todo)} />
             <RowText done={isDone(todo)}>{todo.text}</RowText>
-            {person === undefined ? <OwnerBadge memberId={todo.memberId} /> : null}
+            {person === undefined ? (
+              <OwnerButton memberId={todo.memberId} item={todo.text} onChange={(memberId) => void run(() => api.setTodoOwner(todo.id, memberId))} />
+            ) : null}
             <DeleteButton label={t.common.remove(todo.text)} onClick={() => run(() => api.deleteTodo(todo.id))} />
           </Row>
         ))}

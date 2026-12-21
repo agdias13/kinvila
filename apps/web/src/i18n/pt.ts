@@ -21,6 +21,8 @@ export const pt: Strings = {
     dismiss: "Dispensar",
     remove: (what) => `Excluir "${what}"`,
     belongsTo: (name) => `De ${name}`,
+    whose: "De quem é",
+    changeOwner: (item, owner) => `${item}: de ${owner}. Trocar de quem é`,
     stars: (n) => plural(n, "estrela", "estrelas"),
   },
 
