@@ -132,6 +132,7 @@ export const pt: Strings = {
   todos: {
     empty: "Nenhuma tarefa por fazer.",
     whose: "De quem é a tarefa",
+    showFor: "Ver e adicionar tarefas de",
     label: "Nova tarefa",
     placeholder: "Adicionar uma tarefa",
     addOne: "Adicionar tarefa",
@@ -142,6 +143,7 @@ export const pt: Strings = {
   reminders: {
     empty: "Nenhum lembrete para hoje.",
     whose: "De quem é o lembrete",
+    showFor: "Ver e adicionar lembretes de",
     label: "Novo lembrete",
     placeholder: "Adicionar um lembrete",
     addOne: "Adicionar lembrete",

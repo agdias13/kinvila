@@ -12,10 +12,10 @@ const EFFORTS: Effort[] = ["easy", "medium", "hard"];
 type Kind = "now" | "date" | "repeat" | "weekly";
 const WEEK = [0, 1, 2, 3, 4, 5, 6];
 
-function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string | undefined }) {
+/** `owner` is whose a new reminder is: the person of the card, or the one picked above the panel's list. */
+function AddReminder({ run, owner }: { run: Dashboard["run"]; owner?: string | undefined }) {
   const t = useT();
   const [text, setText] = useState("");
-  const [owner, setOwner] = useState<string | undefined>(person);
   const [effort, setEffort] = useState<Effort>("easy");
   const [kind, setKind] = useState<Kind>("now");
   const [dueOn, setDueOn] = useState("");
@@ -51,7 +51,6 @@ function AddReminder({ run, person }: { run: Dashboard["run"]; person?: string |
         onChange={(e) => setText(e.target.value)}
         className={inputClass}
       />
-      {person === undefined ? <OwnerPicker label={t.reminders.whose} value={owner} onChange={setOwner} /> : null}
       <div className="flex flex-wrap gap-2">
         <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
           {t.reminders.effort}
@@ -130,6 +129,7 @@ const LEAVING_MS = 380;
 
 export function RemindersPanel({ state, run, person }: { state: DayState; run: Dashboard["run"]; person?: string | undefined }) {
   const t = useT();
+  const [owner, setOwner] = useState<string | undefined>(undefined);
   // What was just done shows at once, before the server answers: a tick, then the reminder folds away.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
@@ -180,9 +180,16 @@ export function RemindersPanel({ state, run, person }: { state: DayState; run: D
   for (const [id, { reminder, at }] of held.current) {
     if (!listed.some((r) => r.id === id)) listed.splice(Math.min(at, listed.length), 0, reminder);
   }
-  const reminders = listed.filter((r) => showsFor(r, person) && !gone.has(r.id));
+  // In the panel, the person picked above is whose reminders show (with the shared ones) and whose a new one is.
+  const reminders = listed.filter((r) => showsFor(r, person ?? owner) && !gone.has(r.id));
   return (
     <>
+      {person === undefined ? (
+        <>
+          <OwnerPicker label={t.reminders.showFor} value={owner} onChange={setOwner} />
+          <AddReminder run={run} owner={owner} />
+        </>
+      ) : null}
       {reminders.length === 0 ? <Empty>{t.reminders.empty}</Empty> : null}
       <List>
         {reminders.map((reminder) => (
@@ -217,13 +224,11 @@ export function RemindersPanel({ state, run, person }: { state: DayState; run: D
           </Row>
         ))}
       </List>
-      {person === undefined ? (
-        <AddReminder run={run} />
-      ) : (
+      {person !== undefined ? (
         <AddMore label={t.reminders.addOne}>
-          <AddReminder run={run} person={person} />
+          <AddReminder run={run} owner={person} />
         </AddMore>
-      )}
+      ) : null}
     </>
   );
 }

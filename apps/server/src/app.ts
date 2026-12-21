@@ -440,7 +440,7 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
   app.get("/api/todos", async (c) => c.json(await store.getTodos(today())));
   app.post("/api/todos", async (c) => {
     const input = await body(c, schemas.newTodo);
-    const todo: Todo = { id: randomUUID(), done: false, day: today(), ...input };
+    const todo: Todo = { id: randomUUID(), done: false, day: today(), addedAt: new Date().toISOString(), ...input };
     await store.saveTodo(todo);
     return c.json(todo, 201);
   });
