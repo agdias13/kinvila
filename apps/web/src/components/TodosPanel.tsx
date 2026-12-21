@@ -67,8 +67,9 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
   // Still to do first, then the done ones; one just ticked keeps its place for a moment.
   const settled = (todo: { id: string; done: boolean }) => isDone(todo) && !fresh.has(todo.id);
   // Newest first: by when it was added, and by its day for todos from before that was kept.
+  // In the panel, the person picked above is also whose todos show (with the shared ones).
   const shown = state.todos
-    .filter((t) => showsFor(t, person))
+    .filter((t) => showsFor(t, person ?? owner))
     .map((todo, at) => ({ todo, at }))
     .sort((a, b) => (b.todo.addedAt ?? b.todo.day).localeCompare(a.todo.addedAt ?? a.todo.day) || b.at - a.at)
     .map(({ todo }) => todo);
@@ -82,7 +83,7 @@ export function TodosPanel({ state, run, person }: { state: DayState; run: Dashb
       {person === undefined ? (
         // In the panel, whose and the line to add come first, above the list.
         <>
-          <OwnerPicker label={t.todos.whose} value={owner} onChange={setOwner} />
+          <OwnerPicker label={t.todos.showFor} value={owner} onChange={setOwner} />
           <AddLine label={t.todos.label} placeholder={t.todos.placeholder} onAdd={(text) => run(() => api.addTodo(text, owner))} />
         </>
       ) : null}

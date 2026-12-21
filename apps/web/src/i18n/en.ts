@@ -138,6 +138,7 @@ export const en = {
   todos: {
     empty: "Nothing left to do.",
     whose: "Whose todo",
+    showFor: "See and add todos for",
     label: "New todo",
     placeholder: "Add a todo",
     addOne: "Add a todo",
@@ -148,6 +149,7 @@ export const en = {
   reminders: {
     empty: "No reminders due today.",
     whose: "Whose reminder",
+    showFor: "See and add reminders for",
     label: "New reminder",
     placeholder: "Add a reminder",
     addOne: "Add a reminder",
