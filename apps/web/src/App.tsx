@@ -88,7 +88,8 @@ export interface ExtraPanel {
  * member in the family panel, `memberBadge` over a member's head in the
  * scene, and `personExtra` in the card that opens for a member. `memberSheet`
  * draws a member in the scene with another sheet of the same grid (such as
- * other clothes), and `sceneOverlay` is drawn over the scene, given the family.
+ * other clothes, or a pet drawn from a photo), and `sceneOverlay` is drawn
+ * over the scene, given the family.
  */
 export function App({
   settingsExtra,
@@ -242,7 +243,7 @@ export function App({
   // The embedder may dress someone differently in this scene; the grid, size and pace stay theirs.
   const drawn = (m: Member) => {
     const own = drawingOf(m);
-    const other = m.kind === "pet" ? undefined : memberSheet?.(m);
+    const other = memberSheet?.(m);
     return other ? { ...own, sheet: other } : own;
   };
   const sheetsKey = (members ?? []).map((m) => `${m.id}:${drawn(m).sheet.image}`).join("|");
