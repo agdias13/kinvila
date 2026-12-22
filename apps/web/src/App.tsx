@@ -16,7 +16,7 @@ import { api, pace, watchChanges } from "./api.ts";
 import { Atmosphere } from "./components/Atmosphere.tsx";
 import { BirthdaysPanel } from "./components/BirthdaysPanel.tsx";
 import { EventsCard, EventsPanel, UPCOMING_DAYS } from "./components/Events.tsx";
-import { FamilyPanel, type AddPersonWay, type Newcomer } from "./components/FamilyPanel.tsx";
+import { FamilyPanel, type AddPersonWay, type Newcomer, type PetFormExtra } from "./components/FamilyPanel.tsx";
 import { FarmComplete } from "./components/FarmComplete.tsx";
 import { BellIcon, CalendarIcon, CloseIcon, PeopleIcon, SettingsIcon, TodoIcon } from "./components/icons.tsx";
 import { MailboxBalloon } from "./components/MailboxBalloon.tsx";
@@ -96,6 +96,7 @@ export function App({
   settingsLead,
   extraPanels = [],
   memberExtra,
+  petFormExtra,
   memberBadge,
   personExtra,
   memberSheet,
@@ -118,6 +119,8 @@ export function App({
   settingsLead?: ReactNode;
   extraPanels?: ExtraPanel[];
   memberExtra?: (member: Member) => ReactNode;
+  /** More in a pet's form in the Family panel, such as drawing it from a photo (see PetFormExtra). */
+  petFormExtra?: PetFormExtra | undefined;
   /** Something over a member's head in the scene, such as a sign that they are busy; nothing for most. */
   memberBadge?: (member: Member) => ReactNode;
   /** Drawn in the card that opens for a member, under their energy. */
@@ -411,7 +414,7 @@ export function App({
 
       {state && open ? (
         <Panel title={open === "person" ? (person?.name ?? "") : t.panels[open]} onClose={close}>
-          {open === "family" ? <FamilyPanel state={state} run={run} memberExtra={memberExtra} addPersonWay={addPersonWay} newcomer={newcomer} /> : null}
+          {open === "family" ? <FamilyPanel state={state} run={run} memberExtra={memberExtra} addPersonWay={addPersonWay} newcomer={newcomer} petExtra={petFormExtra} /> : null}
           {open === "person" && person ? <PersonPanel key={person.id} member={person} state={state} run={run} extra={personExtra?.(person)} /> : null}
           {open === "todos" ? <TodosPanel state={state} run={run} /> : null}
           {open === "reminders" ? <RemindersPanel state={state} run={run} /> : null}
