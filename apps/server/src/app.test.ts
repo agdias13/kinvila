@@ -84,7 +84,27 @@ describe("API", () => {
     expect(await (await send("PATCH", `/api/reminders/${reminder.id}`, { memberId: "ana" })).json()).toMatchObject({ text: "Water the plants", memberId: "ana" });
     expect(await (await send("PATCH", `/api/reminders/${reminder.id}`, { memberId: null })).json()).not.toHaveProperty("memberId");
     expect((await send("PATCH", "/api/reminders/missing", { memberId: null })).status).toBe(404);
-    expect((await send("PATCH", `/api/reminders/${reminder.id}`, { text: "Other" })).status).toBe(400);
+  });
+
+  it("edits a todo's words, and a reminder's words, effort and when it comes back", async () => {
+    const todo = await post("/api/todos", { text: "Feed the fsh" });
+    expect(((await (await send("PATCH", `/api/todos/${todo.id}`, { text: "Feed the fish" })).json()) as any).todo).toMatchObject({ text: "Feed the fish", done: false });
+    expect((await send("PATCH", `/api/todos/${todo.id}`, { text: "" })).status).toBe(400);
+
+    // The 15th is a Tuesday.
+    const reminder = await post("/api/reminders", { text: "Water plants", effort: "easy" });
+    const edit = async (change: unknown) => (await (await send("PATCH", `/api/reminders/${reminder.id}`, change)).json()) as any;
+    expect(await edit({ text: "Water the plants", effort: "medium" })).toMatchObject({ text: "Water the plants", effort: "medium" });
+    expect(await edit({ when: { weekdays: [5, 2] } })).toEqual({ id: reminder.id, text: "Water the plants", effort: "medium", weekdays: [2, 5], startsOn: "2026-12-15" });
+    expect(await edit({ when: { everyDays: 3 } })).toEqual({ id: reminder.id, text: "Water the plants", effort: "medium", everyDays: 3 });
+    expect(await edit({ when: { dueOn: "2026-12-20" } })).toEqual({ id: reminder.id, text: "Water the plants", effort: "medium", dueOn: "2026-12-20" });
+    expect((await state()).reminders).toEqual([]);
+    expect(await edit({ when: { once: true } })).toEqual({ id: reminder.id, text: "Water the plants", effort: "medium" });
+    expect((await state()).reminders.map((r: any) => r.text)).toEqual(["Water the plants"]);
+    // One way at a time, and only ways there are.
+    expect((await send("PATCH", `/api/reminders/${reminder.id}`, { when: { dueOn: "2026-12-20", everyDays: 3 } })).status).toBe(400);
+    expect((await send("PATCH", `/api/reminders/${reminder.id}`, { when: { weekdays: [] } })).status).toBe(400);
+    expect((await send("PATCH", `/api/reminders/${reminder.id}`, { effort: "huge" })).status).toBe(400);
   });
 
   it("sends the day back with a change, when asked, so the dashboard need not ask again", async () => {

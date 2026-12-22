@@ -37,3 +37,22 @@ export function completeReminder(reminder: Reminder, today: IsoDate): Reminder |
   if (!recurs(reminder)) return null;
   return { ...reminder, lastCompleted: today };
 }
+
+/**
+ * The next day a reminder shows up: today when it is due now (or overdue),
+ * otherwise the first day ahead on which it will be.
+ */
+export function nextDue(reminder: Reminder, today: IsoDate): IsoDate {
+  if (isDue(reminder, today)) return today;
+  if (reminder.dueOn !== undefined) return reminder.dueOn;
+  if (reminder.weekdays !== undefined && reminder.weekdays.length > 0) {
+    for (let ahead = 1; ahead <= 7; ahead++) {
+      const day = addDays(today, ahead);
+      if (reminder.startsOn !== undefined && day < reminder.startsOn) continue;
+      if (reminder.weekdays.includes(weekdayOf(day))) return day;
+    }
+    return addDays(today, 1);
+  }
+  if (reminder.everyDays !== undefined && reminder.lastCompleted !== undefined) return addDays(reminder.lastCompleted, reminder.everyDays);
+  return today;
+}

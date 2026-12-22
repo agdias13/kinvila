@@ -87,6 +87,12 @@ export const TrashIcon = (p: P) => (
     <path d="M6 6l1 14h10l1-14" />
   </Icon>
 );
+export const PencilIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 20l4-1 11-11-3-3L5 16z" />
+    <path d="M14 7l3 3" />
+  </Icon>
+);
 /** Energy: what a done thing gives, and what fills a person's bar. */
 export const EnergyIcon = ({ size = 16 }: P) => (
   <Icon size={size} filled>
