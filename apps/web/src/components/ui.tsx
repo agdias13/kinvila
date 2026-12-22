@@ -117,6 +117,55 @@ export function EditButton({ label, onClick, open = false }: { label: string; on
   );
 }
 
+/**
+ * A row opened for changes: its fields, then Save, Cancel and, apart from them, Delete.
+ * `onSave` and `onDelete` say whether it went through; then the row closes.
+ */
+export function EditBox({
+  children,
+  canSave,
+  onSave,
+  onDelete,
+  onClose,
+}: {
+  children: ReactNode;
+  canSave: boolean;
+  onSave: () => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const [busy, once] = useOneAtATime();
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!canSave) return;
+    void once(async () => void ((await onSave()) && onClose()));
+  };
+  return (
+    <li data-editing className="flex flex-col rounded-[14px] border-2 border-ink bg-sand p-3">
+      <form onSubmit={submit} className="flex flex-col gap-2">
+        {children}
+        <div className="flex flex-wrap gap-2">
+          <PillButton type="submit" disabled={busy || !canSave}>
+            {t.common.save}
+          </PillButton>
+          <PillButton onClick={onClose} disabled={busy}>
+            {t.common.cancel}
+          </PillButton>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void once(async () => void ((await onDelete()) && onClose()))}
+            className="ml-auto min-h-11 cursor-pointer rounded-full px-4 text-sm font-extrabold text-berry hover:bg-sand-deep disabled:opacity-50"
+          >
+            {t.common.delete}
+          </button>
+        </div>
+      </form>
+    </li>
+  );
+}
+
 export function PillButton({
   children,
   onClick,

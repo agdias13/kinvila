@@ -5,7 +5,7 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon, StarIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor, useSingleOwner } from "./People.tsx";
-import { AddMore, DeleteButton, Empty, inputClass, PillButton, useOneAtATime, Row, RowText } from "./ui.tsx";
+import { AddMore, EditBox, EditButton, Empty, inputClass, PillButton, useOneAtATime, Row, RowText } from "./ui.tsx";
 import { useT, type Strings } from "../i18n/index.ts";
 
 function progressText(book: Book, t: Strings): string {
@@ -30,6 +30,39 @@ function Rate({ book, run }: { book: Book; run: Dashboard["run"] }) {
         </button>
       ))}
     </div>
+  );
+}
+
+/** A book opened for changes: title, author and chapters (never fewer than are read); or removing it. */
+function EditBook({ book, run, onClose }: { book: Book; run: Dashboard["run"]; onClose: () => void }) {
+  const t = useT();
+  const [title, setTitle] = useState(book.title);
+  const [author, setAuthor] = useState(book.author ?? "");
+  const [chapters, setChapters] = useState(book.chaptersTotal ? String(book.chaptersTotal) : "");
+  const fewest = Math.max(1, book.chapterCurrent);
+  const total = Number(chapters);
+  const canSave = title.trim() !== "" && (chapters === "" || (Number.isInteger(total) && total >= fewest && total <= 2000));
+  return (
+    <EditBox
+      canSave={canSave}
+      onClose={onClose}
+      onSave={() =>
+        run(() => api.editBook(book.id, { title: title.trim(), author: author.trim() || null, chaptersTotal: chapters === "" ? null : total }))
+      }
+      onDelete={() => run(() => api.deleteBook(book.id))}
+    >
+      <input aria-label={t.books.label} value={title} maxLength={200} autoFocus onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+      <label className="flex flex-col text-sm font-extrabold text-ink-soft">
+        {t.books.author}
+        <input value={author} maxLength={200} onChange={(e) => setAuthor(e.target.value)} className={inputClass} />
+      </label>
+      {book.finishedOn ? null : (
+        <label className="flex flex-col text-sm font-extrabold text-ink-soft">
+          {t.books.chapters}
+          <input type="number" min={fewest} max={2000} value={chapters} onChange={(e) => setChapters(e.target.value)} className={inputClass} />
+        </label>
+      )}
+    </EditBox>
   );
 }
 
@@ -103,6 +136,7 @@ export function BooksPanel({ state, run, person }: { state: DayState; run: Dashb
   // The latest read comes first; the shelf of finished books only grows, so it stays folded until asked for.
   const finished = books.filter((b) => b.finishedOn).sort((a, b) => (b.finishedOn ?? "").localeCompare(a.finishedOn ?? ""));
   const [showFinished, setShowFinished] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   // A chapter read shows at once, before the server answers: the count goes up with a little bump.
   const [read, setRead] = useState<Record<string, number>>({});
   const [bumped, setBumped] = useState<Record<string, number>>({});
@@ -121,6 +155,7 @@ export function BooksPanel({ state, run, person }: { state: DayState; run: Dashb
       <List>
         {reading.map((given) => {
           const book = shown(given);
+          if (editing === book.id) return <EditBook key={book.id} book={given} run={run} onClose={() => setEditing(null)} />;
           const allRead = book.chaptersTotal !== undefined && book.chapterCurrent >= book.chaptersTotal;
           return (
             <li key={book.id} className="flex flex-col gap-1 rounded-[14px] border-2 border-ink bg-sand px-3 py-2">
@@ -141,7 +176,7 @@ export function BooksPanel({ state, run, person }: { state: DayState; run: Dashb
                     {t.books.chapter}
                   </PillButton>
                 )}
-                <DeleteButton label={t.common.remove(book.title)} onClick={() => run(() => api.deleteBook(book.id))} />
+                <EditButton label={t.common.editWhat(book.title)} onClick={() => setEditing(book.id)} />
               </div>
               {allRead || book.chaptersTotal === undefined ? (
                 <div className="flex flex-wrap items-center gap-x-2">
@@ -172,7 +207,10 @@ export function BooksPanel({ state, run, person }: { state: DayState; run: Dashb
           </button>
           {showFinished ? (
           <List>
-            {finished.map((book) => (
+            {finished.map((book) =>
+              editing === book.id ? (
+                <EditBook key={book.id} book={book} run={run} onClose={() => setEditing(null)} />
+              ) : (
               <Row key={book.id} done>
                 <RowText meta={book.finishedOn ? t.books.finishedOn(finishedDay(book.finishedOn, t)) : undefined}>{book.title}</RowText>
                 <span
@@ -184,9 +222,10 @@ export function BooksPanel({ state, run, person }: { state: DayState; run: Dashb
                     <StarIcon key={i} size={14} />
                   ))}
                 </span>
-                <DeleteButton label={t.common.remove(book.title)} onClick={() => run(() => api.deleteBook(book.id))} />
+                <EditButton label={t.common.editWhat(book.title)} onClick={() => setEditing(book.id)} />
               </Row>
-            ))}
+              ),
+            )}
           </List>
           ) : null}
         </>

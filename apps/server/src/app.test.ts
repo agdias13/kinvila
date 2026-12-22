@@ -107,6 +107,40 @@ describe("API", () => {
     expect((await send("PATCH", `/api/reminders/${reminder.id}`, { effort: "huge" })).status).toBe(400);
   });
 
+  it("edits a routine, a book and a birthday", async () => {
+    const routine = await post("/api/routines", { text: "Strech", punchesToComplete: 10 });
+    await post(`/api/routines/${routine.id}/punch`);
+    const edited = (await (await send("PATCH", `/api/routines/${routine.id}`, { text: "Stretch", punchesToComplete: 8 })).json()) as any;
+    expect(edited).toMatchObject({ text: "Stretch", punchesToComplete: 8, punches: 1, punchedToday: true });
+    // Never as few holes as are already punched.
+    expect((await send("PATCH", `/api/routines/${routine.id}`, { punchesToComplete: 5 })).status).toBe(200);
+    expect((await send("PATCH", `/api/routines/${routine.id}`, { punchesToComplete: 4 })).status).toBe(400);
+
+    const book = await post("/api/books", { title: "Dune", chaptersTotal: 10, author: "Frank" });
+    await post(`/api/books/${book.id}/chapter`);
+    await post(`/api/books/${book.id}/chapter`);
+    expect(await (await send("PATCH", `/api/books/${book.id}`, { title: "Dune Messiah", author: null, chaptersTotal: 20 })).json()).toEqual({
+      id: book.id,
+      title: "Dune Messiah",
+      chaptersTotal: 20,
+      chapterCurrent: 2,
+    });
+    expect((await send("PATCH", `/api/books/${book.id}`, { chaptersTotal: 1 })).status).toBe(400);
+    expect(await (await send("PATCH", `/api/books/${book.id}`, { chaptersTotal: null })).json()).not.toHaveProperty("chaptersTotal");
+
+    const birthday = await post("/api/birthdays", { name: "Vó", month: 2, day: 30 - 2, year: 1950 });
+    await send("PATCH", `/api/birthdays/${birthday.id}`, { ideas: ["Scarf"] });
+    expect(await (await send("PATCH", `/api/birthdays/${birthday.id}`, { name: "Vovó", month: 3, day: 1, year: null })).json()).toEqual({
+      id: birthday.id,
+      name: "Vovó",
+      month: 3,
+      day: 1,
+      ideas: ["Scarf"],
+    });
+    expect((await send("PATCH", `/api/birthdays/${birthday.id}`, { month: 2, day: 30 })).status).toBe(400);
+    expect((await send("PATCH", `/api/birthdays/${birthday.id}`, { month: 2 })).status).toBe(400);
+  });
+
   it("sends the day back with a change, when asked, so the dashboard need not ask again", async () => {
     const added = (await (await send("POST", "/api/todos?with=state", { text: "Milk" })).json()) as any;
     expect(added.result).toMatchObject({ text: "Milk", done: false });

@@ -178,6 +178,7 @@ export const api = {
   punchRoutine: (id: string) => request("POST", `/api/routines/${id}/punch`),
   unpunchRoutine: (id: string) => request("POST", `/api/routines/${id}/unpunch`),
   deleteRoutine: (id: string) => request("DELETE", `/api/routines/${id}`),
+  editRoutine: (id: string, edit: { text?: string; punchesToComplete?: number }) => request("PATCH", `/api/routines/${id}`, edit),
 
   addBirthday: (birthday: { name: string; month: number; day: number; year?: number }) =>
     request("POST", "/api/birthdays", birthday),
@@ -185,6 +186,8 @@ export const api = {
     request<{ id: string; name: string; month: number; day: number; year?: number; ideas?: string[] }[]>("GET", "/api/birthdays"),
   setGiftIdeas: (id: string, ideas: string[]) => request("PATCH", `/api/birthdays/${id}`, { ideas }),
   deleteBirthday: (id: string) => request("DELETE", `/api/birthdays/${id}`),
+  /** `year` null forgets the year. */
+  editBirthday: (id: string, edit: { name: string; month: number; day: number; year: number | null }) => request("PATCH", `/api/birthdays/${id}`, edit),
 
   addBook: (book: { title: string; author?: string; chaptersTotal?: number; memberId?: string }) =>
     request("POST", "/api/books", book),
@@ -193,4 +196,6 @@ export const api = {
   /** What a family that finished the farm does next. `goal` is the stars it took, as the scene says. */
   finishFarm: (choice: "keep" | "restart", goal: number) => request("POST", "/api/farm/finish", { choice, goal }),
   deleteBook: (id: string) => request("DELETE", `/api/books/${id}`),
+  /** `null` forgets the author or the number of chapters. */
+  editBook: (id: string, edit: { title: string; author: string | null; chaptersTotal: number | null }) => request("PATCH", `/api/books/${id}`, edit),
 };

@@ -4,7 +4,7 @@ import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { GiftIcon, PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
-import { AddLine, AddMore, DeleteButton, Empty, inputClass, PillButton, useOneAtATime, RowText } from "./ui.tsx";
+import { AddLine, AddMore, DeleteButton, EditBox, EditButton, Empty, inputClass, PillButton, useOneAtATime, RowText } from "./ui.tsx";
 import { useT, type Strings } from "../i18n/index.ts";
 
 export function whenText(o: BirthdayOccurrence, t: Strings): string {
@@ -86,15 +86,63 @@ function AddBirthday({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => v
   );
 }
 
+/** A birthday opened for changes: the name and the date; or removing it. */
+function EditBirthday({ birthday, run, onDone, onClose }: { birthday: Birthday; run: Dashboard["run"]; onDone: () => void; onClose: () => void }) {
+  const t = useT();
+  const [name, setName] = useState(birthday.name);
+  const [month, setMonth] = useState(birthday.month);
+  const [day, setDay] = useState(String(birthday.day));
+  const [year, setYear] = useState(birthday.year ? String(birthday.year) : "");
+  const dayNumber = Number(day);
+  const yearNumber = Number(year);
+  const validYear = year === "" || (Number.isInteger(yearNumber) && yearNumber >= 1900 && yearNumber <= 2100);
+  const canSave = name.trim() !== "" && day !== "" && isValidMonthDay(month, dayNumber) && validYear;
+  const after = async (work: () => Promise<unknown>) => {
+    const ok = await run(work);
+    if (ok) onDone();
+    return ok;
+  };
+  return (
+    <EditBox
+      canSave={canSave}
+      onClose={onClose}
+      onSave={() => after(() => api.editBirthday(birthday.id, { name: name.trim(), month, day: dayNumber, year: year === "" ? null : yearNumber }))}
+      onDelete={() => after(() => api.deleteBirthday(birthday.id))}
+    >
+      <input aria-label={t.birthdays.name} value={name} maxLength={200} autoFocus onChange={(e) => setName(e.target.value)} className={inputClass} />
+      <div className="flex items-end gap-2">
+        <label className="flex min-w-0 flex-[2] flex-col text-sm font-extrabold text-ink-soft">
+          {t.birthdays.month}
+          <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className={inputClass}>
+            {t.birthdays.months.map((label, i) => (
+              <option key={label} value={i + 1}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex min-w-0 flex-1 flex-col text-sm font-extrabold text-ink-soft">
+          {t.birthdays.day}
+          <input type="number" min={1} max={31} value={day} onChange={(e) => setDay(e.target.value)} className={inputClass} />
+        </label>
+      </div>
+      <label className="flex flex-col text-sm font-extrabold text-ink-soft">
+        {t.birthdays.year}
+        <input type="number" min={1900} max={2100} value={year} onChange={(e) => setYear(e.target.value)} className={inputClass} />
+      </label>
+    </EditBox>
+  );
+}
+
 /** One person's birthday, with their gift ideas behind the gift button. */
 function BirthdayRow({
   occurrence: o,
   onIdeas,
-  onRemove,
+  onEdit,
 }: {
   occurrence: BirthdayOccurrence;
   onIdeas: (ideas: string[]) => void;
-  onRemove: () => void;
+  onEdit: () => void;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -126,7 +174,7 @@ function BirthdayRow({
             </span>
           ) : null}
         </button>
-        <DeleteButton label={t.birthdays.remove(o.birthday.name)} onClick={onRemove} />
+        <EditButton label={t.common.editWhat(o.birthday.name)} onClick={onEdit} />
       </div>
       {open ? (
         <div className="flex flex-col gap-2 rounded-[12px] border-2 border-dashed border-ink/50 bg-cream p-2">
@@ -162,6 +210,7 @@ export function BirthdaysPanel({ state, run }: { state: DayState; run: Dashboard
   useEffect(load, []);
 
   const upcoming = upcomingBirthdays(all ?? [], state.day, 366);
+  const [editing, setEditing] = useState<string | null>(null);
   // The ones the mailbox is announcing come first, under their own heading: they are what its "+1" counts.
   const announced = new Set(state.birthdays.map((o) => o.birthday.id));
   const soon = upcoming.filter((o) => announced.has(o.birthday.id));
@@ -173,17 +222,13 @@ export function BirthdaysPanel({ state, run }: { state: DayState; run: Dashboard
   };
   const rows = (list: BirthdayOccurrence[]) => (
     <List>
-      {list.map((o) => (
-        <BirthdayRow
-          key={o.birthday.id}
-          occurrence={o}
-          onIdeas={(ideas) => setIdeas(o.birthday.id, ideas)}
-          onRemove={async () => {
-            await run(() => api.deleteBirthday(o.birthday.id));
-            load();
-          }}
-        />
-      ))}
+      {list.map((o) =>
+        editing === o.birthday.id ? (
+          <EditBirthday key={o.birthday.id} birthday={o.birthday} run={run} onDone={load} onClose={() => setEditing(null)} />
+        ) : (
+          <BirthdayRow key={o.birthday.id} occurrence={o} onIdeas={(ideas) => setIdeas(o.birthday.id, ideas)} onEdit={() => setEditing(o.birthday.id)} />
+        ),
+      )}
     </List>
   );
   const heading = "m-0 text-sm font-extrabold tracking-wide text-ink-soft uppercase";
