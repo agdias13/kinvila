@@ -200,6 +200,7 @@ export const en = {
   },
 
   books: {
+    author: "Author",
     empty: "No book in progress.",
     whose: "Whose book",
     label: "Book title",

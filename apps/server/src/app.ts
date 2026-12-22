@@ -140,7 +140,19 @@ const schemas = {
       year: z.number().int().min(1900).max(2100).optional(),
     })
     .refine((b) => isValidMonthDay(b.month, b.day), "That month and day do not exist"),
-  birthdayIdeas: z.object({ ideas: z.array(text).max(50) }),
+  /** The gift ideas, and anything else about the birthday, can change after it is added. */
+  birthdayPatch: z
+    .object({
+      ideas: z.array(text).max(50).optional(),
+      name: text.optional(),
+      month: z.number().int().optional(),
+      day: z.number().int().optional(),
+      year: z.number().int().min(1900).max(2100).nullable().optional(),
+    })
+    .refine((b) => (b.month === undefined) === (b.day === undefined), "Month and day go together")
+    .refine((b) => b.month === undefined || isValidMonthDay(b.month, b.day!), "That month and day do not exist"),
+  routinePatch: z.object({ text: text.optional(), punchesToComplete: z.number().int().min(MIN_PUNCHES_TO_COMPLETE).max(MAX_PUNCHES_TO_COMPLETE).optional() }),
+  bookPatch: z.object({ title: text.optional(), author: text.nullable().optional(), chaptersTotal: z.number().int().min(1).max(2000).nullable().optional() }),
   newBook: z.object({
     title: text,
     author: text.optional(),
@@ -607,6 +619,24 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     await store.saveRoutine(routine);
     return c.json({ routine: withToday(routine, day), ...(await energyToday(day)) });
   });
+  /** A routine's words, and how many holes its card has (never as few as are already punched). */
+  app.patch("/api/routines/:id", async (c) => {
+    const patch = await body(c, schemas.routinePatch);
+    const current = found(
+      (await store.getRoutines()).find((r) => r.id === c.req.param("id")),
+      "Routine",
+    );
+    if (patch.punchesToComplete !== undefined && patch.punchesToComplete <= current.punches) {
+      throw new HttpError(400, "invalid_input", "The card already has that many holes punched", { field: "punchesToComplete" });
+    }
+    const routine = {
+      ...current,
+      ...(patch.text !== undefined ? { text: patch.text } : {}),
+      ...(patch.punchesToComplete !== undefined ? { punchesToComplete: patch.punchesToComplete } : {}),
+    };
+    await store.saveRoutine(routine);
+    return c.json(withToday(routine, today()));
+  });
   app.delete("/api/routines/:id", async (c) => {
     await store.deleteRoutine(c.req.param("id"));
     return c.body(null, 204);
@@ -620,10 +650,17 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     return c.json(birthday, 201);
   });
   app.patch("/api/birthdays/:id", async (c) => {
-    const { ideas } = await body(c, schemas.birthdayIdeas);
+    const { ideas, name, month, day, year } = await body(c, schemas.birthdayPatch);
     const birthday = found((await store.getBirthdays()).find((b) => b.id === c.req.param("id")), "Birthday");
-    const next: Birthday = { ...birthday, ideas };
-    if (ideas.length === 0) delete next.ideas;
+    const next: Birthday = {
+      ...birthday,
+      ...(ideas !== undefined ? { ideas } : {}),
+      ...(name !== undefined ? { name } : {}),
+      ...(month !== undefined && day !== undefined ? { month, day } : {}),
+      ...(year !== undefined && year !== null ? { year } : {}),
+    };
+    if (year === null) delete next.year;
+    if (next.ideas?.length === 0) delete next.ideas;
     await store.saveBirthday(next);
     return c.json(next);
   });
@@ -667,6 +704,27 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
       "Book",
     );
     const book: Book = { ...current, rating, finishedOn: current.finishedOn ?? today() };
+    await store.saveBook(book);
+    return c.json(book);
+  });
+  /** A book's title, author and how many chapters it has (never fewer than are already read). */
+  app.patch("/api/books/:id", async (c) => {
+    const patch = await body(c, schemas.bookPatch);
+    const current = found(
+      (await store.getBooks()).find((b) => b.id === c.req.param("id")),
+      "Book",
+    );
+    if (patch.chaptersTotal != null && patch.chaptersTotal < current.chapterCurrent) {
+      throw new HttpError(400, "invalid_input", "More chapters are already read", { field: "chaptersTotal" });
+    }
+    const book: Book = {
+      ...current,
+      ...(patch.title !== undefined ? { title: patch.title } : {}),
+      ...(patch.author != null ? { author: patch.author } : {}),
+      ...(patch.chaptersTotal != null ? { chaptersTotal: patch.chaptersTotal } : {}),
+    };
+    if (patch.author === null) delete book.author;
+    if (patch.chaptersTotal === null) delete book.chaptersTotal;
     await store.saveBook(book);
     return c.json(book);
   });

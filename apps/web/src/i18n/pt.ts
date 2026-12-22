@@ -194,6 +194,7 @@ export const pt: Strings = {
   },
 
   books: {
+    author: "Autor",
     empty: "Nenhum livro em andamento.",
     whose: "De quem é o livro",
     label: "Título do livro",

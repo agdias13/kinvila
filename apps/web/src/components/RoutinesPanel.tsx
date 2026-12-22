@@ -11,13 +11,13 @@ import type { Dashboard } from "../useDashboard.ts";
 import { PlusIcon } from "./icons.tsx";
 import { List } from "./Panel.tsx";
 import { OwnerBadge, OwnerPicker, showsFor, useSingleOwner } from "./People.tsx";
-import { EnergyGain, EnergyMark, AddMore, DeleteButton, Empty, inputClass, PillButton, useOneAtATime } from "./ui.tsx";
+import { EnergyGain, EnergyMark, AddMore, EditBox, EditButton, Empty, inputClass, PillButton, useOneAtATime } from "./ui.tsx";
 import { useT } from "../i18n/index.ts";
 
 type RoutineCard = DayState["routines"][number];
 
 /** One routine as a punch card: a hole for each time it was done. */
-function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboard["run"]; badge: boolean }) {
+function PunchCard({ routine, run, badge, onEdit }: { routine: RoutineCard; run: Dashboard["run"]; badge: boolean; onEdit: () => void }) {
   const t = useT();
   // What was just tapped shows at once, before the server answers: the hole is punched (or mended) right away.
   const [tapped, setTapped] = useState<"punch" | "undo" | null>(null);
@@ -52,7 +52,7 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 font-bold break-words">{routine.text}</span>
         {badge ? <OwnerBadge memberId={routine.memberId} /> : null}
-        <DeleteButton label={t.common.remove(routine.text)} onClick={() => run(() => api.deleteRoutine(routine.id))} />
+        <EditButton label={t.common.editWhat(routine.text)} onClick={onEdit} />
       </div>
       <div
         role="img"
@@ -100,6 +100,31 @@ function PunchCard({ routine, run, badge }: { routine: RoutineCard; run: Dashboa
         )}
       </div>
     </li>
+  );
+}
+
+/** A routine opened for changes: its words and how many holes its card has; or removing it. */
+function EditRoutine({ routine, run, onClose }: { routine: RoutineCard; run: Dashboard["run"]; onClose: () => void }) {
+  const t = useT();
+  const [text, setText] = useState(routine.text);
+  const [holes, setHoles] = useState(String(routine.punchesToComplete));
+  // Never as few holes as are already punched on this card.
+  const fewest = Math.max(MIN_PUNCHES_TO_COMPLETE, routine.punches + 1);
+  const count = Number(holes);
+  const canSave = text.trim() !== "" && Number.isInteger(count) && count >= fewest && count <= MAX_PUNCHES_TO_COMPLETE;
+  return (
+    <EditBox
+      canSave={canSave}
+      onClose={onClose}
+      onSave={() => run(() => api.editRoutine(routine.id, { text: text.trim(), punchesToComplete: count }))}
+      onDelete={() => run(() => api.deleteRoutine(routine.id))}
+    >
+      <input aria-label={t.routines.label} value={text} maxLength={200} autoFocus onChange={(e) => setText(e.target.value)} className={inputClass} />
+      <label className="flex flex-col text-sm font-extrabold text-ink-soft">
+        {t.routines.holes(fewest, MAX_PUNCHES_TO_COMPLETE)}
+        <input type="number" min={fewest} max={MAX_PUNCHES_TO_COMPLETE} value={holes} onChange={(e) => setHoles(e.target.value)} className={inputClass} />
+      </label>
+    </EditBox>
   );
 }
 
@@ -156,6 +181,7 @@ function AddRoutine({ run, person }: { run: Dashboard["run"]; person?: string | 
 export function RoutinesPanel({ state, run, person }: { state: DayState; run: Dashboard["run"]; person?: string | undefined }) {
   const t = useT();
   const routines = state.routines.filter((r) => showsFor(r, person));
+  const [editing, setEditing] = useState<string | null>(null);
   return (
     <>
       {routines.length === 0 ? (
@@ -163,7 +189,11 @@ export function RoutinesPanel({ state, run, person }: { state: DayState; run: Da
       ) : null}
       <List>
         {routines.map((routine) => (
-          <PunchCard key={routine.id} routine={routine} run={run} badge={person === undefined} />
+          editing === routine.id ? (
+            <EditRoutine key={routine.id} routine={routine} run={run} onClose={() => setEditing(null)} />
+          ) : (
+            <PunchCard key={routine.id} routine={routine} run={run} badge={person === undefined} onEdit={() => setEditing(routine.id)} />
+          )
         ))}
       </List>
       {person === undefined ? (
