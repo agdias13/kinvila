@@ -8,6 +8,8 @@ export const pt: Strings = {
   languageName: "Português",
 
   common: {
+    editWhat: (what) => `Editar "${what}"`,
+    delete: "Excluir",
     energy: "de energia",
     add: "Adicionar",
     save: "Salvar",
@@ -132,6 +134,7 @@ export const pt: Strings = {
   phases: { dawn: "Amanhecer", day: "Dia", dusk: "Entardecer", night: "Noite" },
 
   todos: {
+    text: "Tarefa",
     empty: "Nenhuma tarefa por fazer.",
     whose: "De quem é a tarefa",
     showFor: "Ver e adicionar tarefas de",
@@ -143,6 +146,12 @@ export const pt: Strings = {
   },
 
   reminders: {
+    today: "Hoje",
+    all: "Todos os lembretes",
+    allEmpty: "Nenhum lembrete ainda.",
+    next: (day) => `próximo: ${day}`,
+    dueToday: "para hoje",
+    save: "Salvar mudanças",
     empty: "Nenhum lembrete para hoje.",
     whose: "De quem é o lembrete",
     showFor: "Ver e adicionar lembretes de",

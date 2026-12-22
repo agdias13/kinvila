@@ -11,6 +11,8 @@ export const en = {
   languageName: "English",
 
   common: {
+    editWhat: (what: string) => `Edit "${what}"`,
+    delete: "Delete",
     energy: "energy",
     add: "Add",
     save: "Save",
@@ -138,6 +140,7 @@ export const en = {
   phases: { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" },
 
   todos: {
+    text: "Todo",
     empty: "Nothing left to do.",
     whose: "Whose todo",
     showFor: "See and add todos for",
@@ -149,6 +152,12 @@ export const en = {
   },
 
   reminders: {
+    today: "Today",
+    all: "All reminders",
+    allEmpty: "No reminders yet.",
+    next: (day: string) => `next: ${day}`,
+    dueToday: "due today",
+    save: "Save changes",
     empty: "No reminders due today.",
     whose: "Whose reminder",
     showFor: "See and add reminders for",

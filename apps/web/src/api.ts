@@ -5,6 +5,7 @@ import type {
   Location,
   Member,
   PublicSettings,
+  Reminder,
   TemperatureUnit,
   Weather,
 } from "@kinvila/core";
@@ -133,6 +134,14 @@ export interface NewReminder {
   weekdays?: number[];
 }
 
+/** How a reminder comes back, when it is changed: once, on a date, every few days, or on days of the week. */
+export type ReminderWhen = { once: true } | { dueOn: string } | { everyDays: number } | { weekdays: number[] };
+export interface ReminderEdit {
+  text?: string;
+  effort?: Effort;
+  when?: ReminderWhen;
+}
+
 export interface SettingsInput {
   location: Location | null;
   temperatureUnit: TemperatureUnit;
@@ -153,11 +162,15 @@ export const api = {
   setTodoDone: (id: string, done: boolean) => request("PATCH", `/api/todos/${id}`, { done }),
   /** `memberId` undefined makes it everyone's. */
   setTodoOwner: (id: string, memberId: string | undefined) => request("PATCH", `/api/todos/${id}`, { memberId: memberId ?? null }),
+  editTodo: (id: string, text: string) => request("PATCH", `/api/todos/${id}`, { text }),
   deleteTodo: (id: string) => request("DELETE", `/api/todos/${id}`),
 
   addReminder: (reminder: NewReminder) => request("POST", "/api/reminders", reminder),
   completeReminder: (id: string) => request("POST", `/api/reminders/${id}/complete`),
   deleteReminder: (id: string) => request("DELETE", `/api/reminders/${id}`),
+  editReminder: (id: string, edit: ReminderEdit) => request("PATCH", `/api/reminders/${id}`, edit),
+  /** Every reminder, not only today's: the ones still ahead too. */
+  allReminders: () => request<Reminder[]>("GET", "/api/reminders"),
   setReminderOwner: (id: string, memberId: string | undefined) => request("PATCH", `/api/reminders/${id}`, { memberId: memberId ?? null }),
 
   addRoutine: (text: string, punchesToComplete: number, memberId?: string) =>

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { EnergyIcon, PlusIcon, TrashIcon } from "./icons.tsx";
+import { EnergyIcon, PlusIcon, PencilIcon, TrashIcon } from "./icons.tsx";
 import { useT } from "../i18n/index.ts";
 
 export const outlined = "border-[3px] border-ink shadow-[0_3px_0_var(--color-ink)]";
@@ -97,6 +97,22 @@ export function DeleteButton({ label, onClick }: { label: string; onClick: () =>
       className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-sand-deep hover:text-berry"
     >
       <TrashIcon size={18} />
+    </button>
+  );
+}
+
+/** Opens a row for changes; removing it is one of them. */
+export function EditButton({ label, onClick, open = false }: { label: string; onClick: () => void; open?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-expanded={open}
+      title={label}
+      onClick={onClick}
+      className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-sand-deep hover:text-ink aria-expanded:bg-gold aria-expanded:text-ink"
+    >
+      <PencilIcon size={18} />
     </button>
   );
 }

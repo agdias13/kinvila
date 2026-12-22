@@ -100,7 +100,20 @@ const schemas = {
   newTodo: z.object({ text, memberId }),
   // `memberId` null makes it everyone's.
   todoPatch: z.object({ text: text.optional(), done: z.boolean().optional(), memberId: memberId.unwrap().nullable().optional() }),
-  reminderPatch: z.object({ memberId: memberId.unwrap().nullable() }),
+  /** Anything about a reminder can change after it is made; `when` replaces how it comes back. */
+  reminderPatch: z.object({
+    text: text.optional(),
+    effort: z.enum(["easy", "medium", "hard"]).optional(),
+    memberId: memberId.unwrap().nullable().optional(),
+    when: z
+      .union([
+        z.object({ once: z.literal(true) }).strict(),
+        z.object({ dueOn: isoDate }).strict(),
+        z.object({ everyDays: z.number().int().min(1).max(366) }).strict(),
+        z.object({ weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7).refine((days) => new Set(days).size === days.length, "Each day of the week once").transform((days) => [...days].sort((a, b) => a - b)) }).strict(),
+      ])
+      .optional(),
+  }),
   newReminder: z
     .object({
       text,
@@ -529,14 +542,30 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     await store.saveProgress(countTask(await store.getProgress(), 1));
     return c.json(await energyToday(day));
   });
-  // Whose a reminder is can change after it is made.
+  // A reminder can be changed after it is made: its words, effort, whose it is and when it comes back.
   app.patch("/api/reminders/:id", async (c) => {
     const patch = await body(c, schemas.reminderPatch);
     const current = found(
       (await store.getReminders()).find((r) => r.id === c.req.param("id")),
       "Reminder",
     );
-    const reminder = ownedBy(current, await ownerFor(store, patch.memberId));
+    const owned = patch.memberId === undefined ? current : ownedBy(current, await ownerFor(store, patch.memberId));
+    let reminder: Reminder = {
+      ...owned,
+      ...(patch.text !== undefined ? { text: patch.text } : {}),
+      ...(patch.effort !== undefined ? { effort: patch.effort } : {}),
+    };
+    if (patch.when) {
+      const { dueOn: _dueOn, everyDays: _everyDays, weekdays: _weekdays, startsOn, ...rest } = reminder;
+      const when = patch.when;
+      reminder = {
+        ...rest,
+        ...("dueOn" in when ? { dueOn: when.dueOn } : {}),
+        ...("everyDays" in when ? { everyDays: when.everyDays } : {}),
+        // Days of the week count from the day they were first set, never from before.
+        ...("weekdays" in when ? { weekdays: when.weekdays, startsOn: current.weekdays && startsOn ? startsOn : today() } : {}),
+      };
+    }
     await store.saveReminder(reminder);
     return c.json(reminder);
   });
