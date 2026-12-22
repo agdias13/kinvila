@@ -129,9 +129,11 @@ function useStrollingCast(
       const picture = actor.el.firstElementChild as HTMLElement;
       actor.el.style.zIndex = String(Math.round(actor.at.y));
       if (actor.member.sheet) {
-        // Rows are directions; the first column stands still and the other two are steps.
-        const column = walking ? 1 + (Math.floor(time / 170) % 2) : 0;
-        const bob = walking && Math.floor(time / 170) % 2 ? -2 : 0;
+        // Rows are directions; the first column stands still and the other two are steps, one with each
+        // leg forward. Walking goes step, pass, other step, pass, with a little lift on each step.
+        const phase = Math.floor(time / 150) % 4;
+        const column = walking ? [1, 0, 2, 0][phase]! : 0;
+        const bob = walking && phase % 2 === 0 ? -2 : 0;
         actor.el.style.transform = `translate(${actor.at.x - actor.member.w / 2}px, ${actor.at.y - actor.member.h + bob}px)`;
         picture.style.backgroundPosition = `${-column * actor.member.w}px ${-actor.row * actor.member.h}px`;
         picture.style.transform = `scaleX(${actor.row === 2 ? actor.facing : 1})`;
