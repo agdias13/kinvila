@@ -30,7 +30,7 @@ import { StatusPill } from "./components/StatusPill.tsx";
 import { TodosPanel } from "./components/TodosPanel.tsx";
 import { outlined, RoundButton } from "./components/ui.tsx";
 import { farm, farmArt, type CastMember, type SceneArt } from "./scenes/farm.ts";
-import { drawingOf, usePaintedSheets } from "./characters.ts";
+import { drawingOf, usePaintedSheets, type CharacterSheet } from "./characters.ts";
 import { startPanelNow } from "./startPanel.ts";
 import { useLightEffects, watchFrames } from "./effects.ts";
 import { applyLanguage, startingLanguage, StringsContext, type Language, type Strings } from "./i18n/index.ts";
@@ -86,7 +86,9 @@ export interface ExtraPanel {
  * the end of the Settings panel and `settingsLead` at its start, each of `extraPanels` gets its own button
  * on the dock, before the family's, `memberExtra` is drawn under each
  * member in the family panel, `memberBadge` over a member's head in the
- * scene, and `personExtra` in the card that opens for a member.
+ * scene, and `personExtra` in the card that opens for a member. `memberSheet`
+ * draws a member in the scene with another sheet of the same grid (such as
+ * other clothes), and `sceneOverlay` is drawn over the scene, given the family.
  */
 export function App({
   settingsExtra,
@@ -95,6 +97,8 @@ export function App({
   memberExtra,
   memberBadge,
   personExtra,
+  memberSheet,
+  sceneOverlay,
   openExits,
   onExit,
   lockedExitNotice,
@@ -117,6 +121,10 @@ export function App({
   memberBadge?: (member: Member) => ReactNode;
   /** Drawn in the card that opens for a member, under their energy. */
   personExtra?: (member: Member) => ReactNode;
+  /** Another sheet to draw a member with in the scene, laid out like their own; nothing keeps their own. */
+  memberSheet?: ((member: Member) => CharacterSheet | undefined) | undefined;
+  /** Drawn over the scene, given the family as it is now. */
+  sceneOverlay?: ((members: Member[]) => ReactNode) | undefined;
   /** The scene's exits that lead somewhere now, by id, and what happens when one is tapped. */
   openExits?: ReadonlySet<string> | undefined;
   onExit?: ((exit: SceneExit) => void) | undefined;
@@ -231,13 +239,22 @@ export function App({
   const [preview, setPreview] = useState(previewFromAddress);
   // The family walks around the farm, each member in the colors they chose.
   const members = state?.members;
+  // The embedder may dress someone differently in this scene; the grid, size and pace stay theirs.
+  const drawn = (m: Member) => {
+    const own = drawingOf(m);
+    const other = m.kind === "pet" ? undefined : memberSheet?.(m);
+    return other ? { ...own, sheet: other } : own;
+  };
+  const sheetsKey = (members ?? []).map((m) => `${m.id}:${drawn(m).sheet.image}`).join("|");
   const sheets = usePaintedSheets(
-    useMemo(() => (members ?? []).map((m) => ({ key: m.id, sheet: drawingOf(m).sheet, look: m.kind === "pet" ? undefined : m.look })), [members]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useMemo(() => (members ?? []).map((m) => ({ key: m.id, sheet: drawn(m).sheet, look: m.kind === "pet" ? undefined : m.look })), [members, sheetsKey]),
   );
   const castKey = (members ?? []).map((m) => `${m.id}:${m.kind}:${m.character}:${m.name}`).join("|");
   // Rebuilt only when who is in the family changes, so a reload of the day does not restart their walks.
+  // Other clothes do not count: the new sheet arrives through `sheets`, and everyone keeps walking where they are.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const cast = useMemo<CastMember[]>(() => (members ?? []).map((m) => ({ id: m.id, name: m.name, ...drawingOf(m), image: drawingOf(m).sheet.image })), [castKey]);
+  const cast = useMemo<CastMember[]>(() => (members ?? []).map((m) => ({ id: m.id, name: m.name, ...drawn(m), image: drawn(m).sheet.image })), [castKey]);
   const people = useMemo(() => ({ members: members ?? [], sheets }), [members, sheets]);
   const [personId, setPersonId] = useState<string | null>(null);
   const person = members?.find((m) => m.id === personId);
@@ -434,6 +451,8 @@ export function App({
           onClose={() => (setRestartAsked(false), setDemoSeen(true))}
         />
       ) : null}
+
+      {state && sceneOverlay ? sceneOverlay(state.members) : null}
 
       {notice ? (
         <div
