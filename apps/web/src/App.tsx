@@ -250,8 +250,9 @@ export function App({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     useMemo(() => (members ?? []).map((m) => ({ key: m.id, sheet: drawn(m).sheet, look: m.kind === "pet" ? undefined : m.look })), [members, sheetsKey]),
   );
-  const castKey = (members ?? []).map((m) => `${m.id}:${m.kind}:${m.character}:${m.name}:${drawn(m).sheet.image}`).join("|");
+  const castKey = (members ?? []).map((m) => `${m.id}:${m.kind}:${m.character}:${m.name}`).join("|");
   // Rebuilt only when who is in the family changes, so a reload of the day does not restart their walks.
+  // Other clothes do not count: the new sheet arrives through `sheets`, and everyone keeps walking where they are.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cast = useMemo<CastMember[]>(() => (members ?? []).map((m) => ({ id: m.id, name: m.name, ...drawn(m), image: drawn(m).sheet.image })), [castKey]);
   const people = useMemo(() => ({ members: members ?? [], sheets }), [members, sheets]);
