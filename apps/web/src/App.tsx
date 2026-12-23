@@ -28,6 +28,7 @@ import { SceneView } from "./components/SceneView.tsx";
 import { SettingsPanel, type Preview } from "./components/SettingsPanel.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { TodosPanel } from "./components/TodosPanel.tsx";
+import { Tutorial, type TutorialOpen } from "./components/Tutorial.tsx";
 import { outlined, RoundButton } from "./components/ui.tsx";
 import { farm, farmArt, type CastMember, type SceneArt } from "./scenes/farm.ts";
 import { drawingOf, usePaintedSheets, type CharacterSheet } from "./characters.ts";
@@ -51,6 +52,35 @@ const DOCK: { id: DockId; icon: ReactNode; phoneOnly?: boolean }[] = [
 ];
 
 const loadEvents = () => api.events(UPCOMING_DAYS);
+
+/** Whether the first-time tutorial was seen, and how to say it was; here, kept on this device. */
+export interface TutorialSeen {
+  /** `null` while it is not known yet: the tutorial waits. */
+  seen: boolean | null;
+  onSeen: () => void;
+}
+
+const TUTORIAL_KEY = "kinvila.tutorialSeen";
+function useTutorialOnDevice(): TutorialSeen {
+  const [seen, setSeen] = useState(() => {
+    try {
+      return window.localStorage.getItem(TUTORIAL_KEY) !== null;
+    } catch {
+      return true;
+    }
+  });
+  return {
+    seen,
+    onSeen: () => {
+      setSeen(true);
+      try {
+        window.localStorage.setItem(TUTORIAL_KEY, new Date().toISOString());
+      } catch {
+        // Nothing to keep it in: it shows again next time, and can be skipped.
+      }
+    },
+  };
+}
 const loadWeather = () => api.weather();
 const loadSettings = () => api.settings();
 
@@ -110,7 +140,10 @@ export function App({
   newcomer,
   scene: sceneGiven,
   sceneArt,
+  tutorial: tutorialGiven,
 }: {
+  /** Whether the person looking has seen the first-time tutorial; without it, this device remembers. */
+  tutorial?: TutorialSeen | undefined;
   /** A scene of the embedder's own, in place of the farm here; it may grow further than this one does. */
   scene?: SceneDef | undefined;
   /** The animals' pictures for that scene. */
@@ -127,7 +160,7 @@ export function App({
   personExtra?: (member: Member) => ReactNode;
   /** Another sheet to draw a member with in the scene, laid out like their own; nothing keeps their own. */
   memberSheet?: ((member: Member) => CharacterSheet | undefined) | undefined;
-  /** Drawn over the scene, given the family as it is now. */
+  /** Drawn over the scene, given the family as it is now. Mark a question there with `data-asking`: the tutorial waits for it. */
   sceneOverlay?: ((members: Member[]) => ReactNode) | undefined;
   /** The scene's exits that lead somewhere now, by id, and what happens when one is tapped. */
   openExits?: ReadonlySet<string> | undefined;
@@ -284,6 +317,13 @@ export function App({
   }, [state, newcomer]);
   const now = useNow();
 
+  // The first-time tutorial, once the family has someone in it and nothing else is asking for attention.
+  const onDevice = useTutorialOnDevice();
+  const tutorial = tutorialGiven ?? onDevice;
+  const [tour, setTour] = useState<{ start: number; round: number } | null>(null);
+  const [tourResume, setTourResume] = useState<number | null>(null);
+  const toured = useRef(false);
+
   const live = weather.value?.weather ?? null;
   const local = new Date(now);
   const livePhase = dayPhase(now, live ?? {}, local.getHours() + local.getMinutes() / 60);
@@ -317,6 +357,38 @@ export function App({
     : (demoComplete && !demoSeen) || (demoStage === null && complete && !stayed)
       ? "celebrate"
       : null;
+
+  useEffect(() => {
+    if (toured.current || tutorial.seen !== false || !state || state.members.length === 0) return;
+    if (open || extraOpen || farmAsk || newcomer) return;
+    // Something the embedder put over the scene may be asking a question first (marked `data-asking`): it waits.
+    const tryNow = () => {
+      if (toured.current || document.querySelector("[data-asking]")) return;
+      toured.current = true;
+      setTour({ start: 0, round: 0 });
+    };
+    const timer = setInterval(tryNow, 800);
+    tryNow();
+    return () => clearInterval(timer);
+  }, [tutorial.seen, state, open, extraOpen, farmAsk, newcomer]);
+  // Back from the tasks it opened, the tutorial goes on where it was.
+  useEffect(() => {
+    if (tourResume === null || open || extraOpen) return;
+    setTour((now) => ({ start: tourResume, round: (now?.round ?? 0) + 1 }));
+    setTourResume(null);
+  }, [tourResume, open, extraOpen]);
+  const tourDone = useCallback(() => {
+    setTour(null);
+    setTourResume(null);
+    tutorial.onSeen();
+  }, [tutorial]);
+  const tourOpen = (what: TutorialOpen, resume?: number) => {
+    if (resume !== undefined) {
+      setTour(null);
+      setTourResume(resume);
+    }
+    setOpen(what);
+  };
 
   const hasCalendars = (settings.value?.calendars.length ?? 0) > 0;
   const refreshLive = () => {
@@ -391,7 +463,10 @@ export function App({
                   </RoundButton>
                 ))
               : null}
-            <span className={item.phoneOnly ? "md:hidden" : undefined}>
+            <span
+              className={item.phoneOnly ? "md:hidden" : undefined}
+              data-tour={item.id === "todos" || item.id === "reminders" ? item.id : undefined}
+            >
               <RoundButton
                 label={t.panels[item.id]}
                 active={open === item.id}
@@ -438,6 +513,7 @@ export function App({
               ]}
               known={settings.value}
               onRestartFarm={complete && stayed && demoStage === null ? () => (setOpen(null), setRestartAsked(true)) : undefined}
+              onTutorial={() => (setOpen(null), setTour((now) => ({ start: 0, round: (now?.round ?? 0) + 1 })))}
             />
           ) : null}
         </Panel>
@@ -457,6 +533,8 @@ export function App({
       ) : null}
 
       {state && sceneOverlay ? sceneOverlay(state.members) : null}
+
+      {tour && state ? <Tutorial key={tour.round} start={tour.start} onDone={tourDone} onOpen={tourOpen} /> : null}
 
       {notice ? (
         <div

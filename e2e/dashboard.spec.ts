@@ -24,7 +24,32 @@ function today(): { month: number; day: number } {
   return { month: month!, day: day! };
 }
 
-test.beforeEach(async ({ request }) => setFamily(request));
+test.beforeEach(async ({ page, request }, info) => {
+  await setFamily(request);
+  // The first-time tutorial is its own test; everywhere else it was already seen.
+  if (!info.title.includes("tutorial")) await page.addInitScript(() => window.localStorage.setItem("kinvila.tutorialSeen", "seen"));
+});
+
+test("shows the first-time tutorial once, step by step, and not again after it is done", async ({ page }) => {
+  await page.goto("/");
+  const tour = page.getByRole("dialog", { name: "This is your family's farm" });
+  await expect(tour).toBeVisible();
+  await tour.getByRole("button", { name: "Let's go" }).click();
+  for (const title of ["Todos", "Energy and the star of the day", "The farm grows with the family", "Tap someone", "Reminders and birthdays"]) {
+    const step = page.getByRole("dialog", { name: title });
+    await expect(step).toBeVisible();
+    await step.getByRole("button", { name: "Next" }).click();
+  }
+  await page.getByRole("dialog", { name: "All set! Now it's up to you" }).getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("navigation")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // It can be seen again from Settings.
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "See the tutorial again" }).click();
+  await expect(page.getByRole("dialog", { name: "This is your family's farm" })).toBeVisible();
+});
 
 test("opens the farm with everyone in the family on it", async ({ page }) => {
   await page.goto("/");

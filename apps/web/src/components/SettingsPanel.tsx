@@ -145,7 +145,10 @@ export function SettingsPanel({
   known = null,
   onRestartFarm,
   onStarDemo,
+  onTutorial,
 }: {
+  /** Shows the first-time tutorial again. */
+  onTutorial?: (() => void) | undefined;
   /** Plays the arrival of a star over everyone's head, for whoever is developing. */
   onStarDemo?: (() => void) | undefined;
   run: Dashboard["run"];
@@ -295,6 +298,12 @@ export function SettingsPanel({
           </select>
         </label>
       </div>
+      {onTutorial ? (
+        <>
+          <Heading>{t.tutorial.replayTitle}</Heading>
+          <PillButton onClick={onTutorial}>{t.tutorial.replay}</PillButton>
+        </>
+      ) : null}
       {onRestartFarm ? (
         <>
           <Heading>{t.farmDone.settingsTitle}</Heading>
