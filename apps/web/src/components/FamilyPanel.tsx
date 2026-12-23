@@ -33,6 +33,12 @@ function Swatches({ label, colors, value, onPick }: { label: string; colors: str
 type Draft = { id: string | null; name: string; pet: boolean; character: string; look: Look; earnsStars: boolean };
 
 /** Another way to add a person, offered next to creating a character, by whoever wraps the dashboard. */
+/**
+ * More for a pet's form, from whoever wraps the dashboard (such as drawing the pet from a photo). It gets
+ * the pet as the form has it, and a way to save it first and get its id, keeping the form open.
+ */
+export type PetFormExtra = (pet: { id: string | null; name: string; character: string }, saveFirst: () => Promise<string | null>) => ReactNode;
+
 export interface AddPersonWay {
   label: string;
   hint: string;
@@ -67,6 +73,7 @@ function MemberForm({
   onCancel,
   hint,
   adultsOnly = false,
+  petExtra,
 }: {
   draft: Draft;
   onChange: (draft: Draft) => void;
@@ -78,6 +85,8 @@ function MemberForm({
   hint?: string | undefined;
   /** Leaves the children's drawings out, for a form that is about a grown-up. */
   adultsOnly?: boolean;
+  /** Under a pet's choices, when given. */
+  petExtra?: ReactNode;
 }) {
   const t = useT();
   // Every person is previewed in the colors being chosen.
@@ -125,7 +134,10 @@ function MemberForm({
             ))}
       </div>
       {draft.pet ? (
-        <p className="m-0 text-sm font-bold text-ink-soft">{t.family.petNote}</p>
+        <>
+          <p className="m-0 text-sm font-bold text-ink-soft">{t.family.petNote}</p>
+          {petExtra}
+        </>
       ) : (
         <>
           <Swatches label={t.family.skin} colors={SKIN_TONES} value={draft.look.skin} onPick={(skin) => onChange({ ...draft, look: { ...draft.look, skin } })} />
@@ -156,11 +168,14 @@ export function FamilyPanel({
   memberExtra,
   addPersonWay,
   newcomer,
+  petExtra,
 }: {
   state: DayState;
   run: Dashboard["run"];
   /** Drawn under each member, for whoever wraps the dashboard to say more about them. */
   memberExtra?: ((member: Member) => ReactNode) | undefined;
+  /** More in a pet's form (see PetFormExtra). */
+  petExtra?: PetFormExtra | undefined;
   addPersonWay?: AddPersonWay | undefined;
   newcomer?: Newcomer | undefined;
 }) {
@@ -188,6 +203,15 @@ export function FamilyPanel({
     setForNewcomer(false);
   });
   const closeDraft = () => (setDraft(null), setForNewcomer(false));
+  /** Saves a pet as the form has it and keeps the form open, now about the saved pet. */
+  const saveFirst = async (): Promise<string | null> => {
+    if (!draft?.pet || !draft.name.trim()) return null;
+    const member: Member = { id: draft.id ?? crypto.randomUUID(), name: draft.name.trim(), kind: "pet", character: draft.character };
+    const next = draft.id ? members.map((m) => (m.id === draft.id ? member : m)) : [...members, member];
+    if (!(await run(() => api.saveMembers(next)))) return null;
+    setDraft({ ...draft, id: member.id });
+    return member.id;
+  };
 
   return (
     <>
@@ -213,7 +237,16 @@ export function FamilyPanel({
         )}
       </List>
       {draft ? (
-        <MemberForm draft={draft} onChange={setDraft} onSave={() => void save()} saving={saving} onCancel={closeDraft} hint={forNewcomer ? newcomer?.hint : undefined} adultsOnly={forNewcomer} />
+        <MemberForm
+          draft={draft}
+          onChange={setDraft}
+          onSave={() => void save()}
+          saving={saving}
+          onCancel={closeDraft}
+          hint={forNewcomer ? newcomer?.hint : undefined}
+          adultsOnly={forNewcomer}
+          petExtra={draft.pet && petExtra ? petExtra({ id: draft.id, name: draft.name, character: draft.character }, saveFirst) : undefined}
+        />
       ) : adding === "ask" && addPersonWay ? (
         <div className="flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3">
           <p className="m-0 text-sm font-extrabold text-ink-soft">{t.family.addHow}</p>

@@ -16,7 +16,7 @@ import { api, pace, watchChanges } from "./api.ts";
 import { Atmosphere } from "./components/Atmosphere.tsx";
 import { BirthdaysPanel } from "./components/BirthdaysPanel.tsx";
 import { EventsCard, EventsPanel, UPCOMING_DAYS } from "./components/Events.tsx";
-import { FamilyPanel, type AddPersonWay, type Newcomer } from "./components/FamilyPanel.tsx";
+import { FamilyPanel, type AddPersonWay, type Newcomer, type PetFormExtra } from "./components/FamilyPanel.tsx";
 import { FarmComplete } from "./components/FarmComplete.tsx";
 import { BellIcon, CalendarIcon, CloseIcon, PeopleIcon, SettingsIcon, TodoIcon } from "./components/icons.tsx";
 import { MailboxBalloon } from "./components/MailboxBalloon.tsx";
@@ -88,13 +88,15 @@ export interface ExtraPanel {
  * member in the family panel, `memberBadge` over a member's head in the
  * scene, and `personExtra` in the card that opens for a member. `memberSheet`
  * draws a member in the scene with another sheet of the same grid (such as
- * other clothes), and `sceneOverlay` is drawn over the scene, given the family.
+ * other clothes, or a pet drawn from a photo), and `sceneOverlay` is drawn
+ * over the scene, given the family.
  */
 export function App({
   settingsExtra,
   settingsLead,
   extraPanels = [],
   memberExtra,
+  petFormExtra,
   memberBadge,
   personExtra,
   memberSheet,
@@ -117,6 +119,8 @@ export function App({
   settingsLead?: ReactNode;
   extraPanels?: ExtraPanel[];
   memberExtra?: (member: Member) => ReactNode;
+  /** More in a pet's form in the Family panel, such as drawing it from a photo (see PetFormExtra). */
+  petFormExtra?: PetFormExtra | undefined;
   /** Something over a member's head in the scene, such as a sign that they are busy; nothing for most. */
   memberBadge?: (member: Member) => ReactNode;
   /** Drawn in the card that opens for a member, under their energy. */
@@ -242,7 +246,7 @@ export function App({
   // The embedder may dress someone differently in this scene; the grid, size and pace stay theirs.
   const drawn = (m: Member) => {
     const own = drawingOf(m);
-    const other = m.kind === "pet" ? undefined : memberSheet?.(m);
+    const other = memberSheet?.(m);
     return other ? { ...own, sheet: other } : own;
   };
   const sheetsKey = (members ?? []).map((m) => `${m.id}:${drawn(m).sheet.image}`).join("|");
@@ -410,7 +414,7 @@ export function App({
 
       {state && open ? (
         <Panel title={open === "person" ? (person?.name ?? "") : t.panels[open]} onClose={close}>
-          {open === "family" ? <FamilyPanel state={state} run={run} memberExtra={memberExtra} addPersonWay={addPersonWay} newcomer={newcomer} /> : null}
+          {open === "family" ? <FamilyPanel state={state} run={run} memberExtra={memberExtra} addPersonWay={addPersonWay} newcomer={newcomer} petExtra={petFormExtra} /> : null}
           {open === "person" && person ? <PersonPanel key={person.id} member={person} state={state} run={run} extra={personExtra?.(person)} /> : null}
           {open === "todos" ? <TodosPanel state={state} run={run} /> : null}
           {open === "reminders" ? <RemindersPanel state={state} run={run} /> : null}
