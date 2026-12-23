@@ -43,6 +43,11 @@ function boxesOf(selectors: string[]): Box[] {
     const r = element.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     if (r.bottom < 0 || r.right < 0 || r.top > window.innerHeight || r.left > window.innerWidth) continue;
+    // Something else in front of it (the mailbox behind the top bar, say): not pointed at.
+    const x = Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1);
+    const y = Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1);
+    const front = document.elementsFromPoint(x, y).find((e) => !e.closest("[data-tour-layer]"));
+    if (front && front !== element && !element.contains(front)) continue;
     found.push({ x: r.left - PAD, y: r.top - PAD, w: r.width + PAD * 2, h: r.height + PAD * 2 });
   }
   return found;
@@ -123,7 +128,7 @@ export function Tutorial({
   const middle = step === 0 || step === STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-40">
+    <div data-tour-layer className="fixed inset-0 z-40">
       {/* Dims everything but the parts it points at, and keeps taps off the dashboard meanwhile. */}
       <svg aria-hidden="true" width={view.w} height={view.h} className="absolute inset-0">
         <defs>

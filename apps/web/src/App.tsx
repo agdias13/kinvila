@@ -160,7 +160,7 @@ export function App({
   personExtra?: (member: Member) => ReactNode;
   /** Another sheet to draw a member with in the scene, laid out like their own; nothing keeps their own. */
   memberSheet?: ((member: Member) => CharacterSheet | undefined) | undefined;
-  /** Drawn over the scene, given the family as it is now. */
+  /** Drawn over the scene, given the family as it is now. Mark a question there with `data-asking`: the tutorial waits for it. */
   sceneOverlay?: ((members: Member[]) => ReactNode) | undefined;
   /** The scene's exits that lead somewhere now, by id, and what happens when one is tapped. */
   openExits?: ReadonlySet<string> | undefined;
@@ -361,8 +361,15 @@ export function App({
   useEffect(() => {
     if (toured.current || tutorial.seen !== false || !state || state.members.length === 0) return;
     if (open || extraOpen || farmAsk || newcomer) return;
-    toured.current = true;
-    setTour({ start: 0, round: 0 });
+    // Something the embedder put over the scene may be asking a question first (marked `data-asking`): it waits.
+    const tryNow = () => {
+      if (toured.current || document.querySelector("[data-asking]")) return;
+      toured.current = true;
+      setTour({ start: 0, round: 0 });
+    };
+    const timer = setInterval(tryNow, 800);
+    tryNow();
+    return () => clearInterval(timer);
   }, [tutorial.seen, state, open, extraOpen, farmAsk, newcomer]);
   // Back from the tasks it opened, the tutorial goes on where it was.
   useEffect(() => {
