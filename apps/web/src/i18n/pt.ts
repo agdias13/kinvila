@@ -296,6 +296,47 @@ export const pt: Strings = {
     doesNotEarn: "Não ganha estrelas.",
   },
 
+  tutorial: {
+    count: (n, total) => `${n} de ${total}`,
+    skip: "Pular tutorial",
+    notNow: "Agora não",
+    start: "Vamos lá",
+    next: "Próximo",
+    back: "Voltar",
+    finish: "Começar",
+    firstTodo: "Criar a primeira tarefa",
+    calendar: "Ligar o calendário da família e escolher a cidade do clima",
+    calendarButton: "Configurar",
+    birthdays: "Guardar os aniversários da família e dos amigos",
+    birthdaysButton: "Adicionar",
+    again: "Para ver o tutorial de novo: Configurações, Ver o tutorial de novo.",
+    replay: "Ver o tutorial de novo",
+    replayTitle: "Ajuda",
+    steps: [
+      {
+        title: "Esta é a fazenda da sua família",
+        body: "Aqui a rotina da casa vira jogo: cada tarefa feita dá energia, a energia vira estrelas, e as estrelas fazem a fazenda crescer. Leva 1 minuto.",
+      },
+      { title: "Tarefas", body: "Anote o que precisa ser feito e de quem é. Quando alguém conclui uma tarefa, ganha energia ⚡." },
+      {
+        title: "Energia e estrela do dia",
+        body: "Cada pessoa tem a sua barra. Quando ela enche, a pessoa ganha a estrela do dia ⭐, que aparece sobre a cabeça dela. Uma por dia, no máximo.",
+      },
+      {
+        title: "A fazenda cresce com a família",
+        body: "Com as estrelas de todos, a fazenda ganha horta, galinheiro, pomar e mais. Esta linha mostra quanto falta de cada um para o próximo.",
+      },
+      {
+        title: "Toque em alguém",
+        body: "No rosto aqui em cima ou no personagem na fazenda. Abre o cartão da pessoa, com as tarefas, os lembretes, as rotinas (cartões de furar) e os livros dela.",
+      },
+      {
+        title: "Lembretes e aniversários",
+        body: "O sino guarda os lembretes que voltam sozinhos: todo dia, a cada alguns dias ou em dias da semana. E os aniversários chegam pela caixa de correio: o balão avisa com 7 dias de antecedência, diz \u201camanhã\u201d na véspera e fica dourado no dia.",
+      },
+      { title: "Pronto! Agora é com vocês", body: "Duas coisas que deixam o Kinvila mais útil desde o primeiro dia:" },
+    ],
+  },
   settings: {
     loading: "Carregando configurações…",
     language: "Idioma",

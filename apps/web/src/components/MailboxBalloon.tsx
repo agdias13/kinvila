@@ -25,6 +25,7 @@ export function MailboxBalloon({
   return (
     <button
       type="button"
+      data-tour="mailbox"
       onClick={onOpen}
       aria-label={label ? t.birthdays.balloon(label, more) : t.panels.birthdays}
       title={t.panels.birthdays}

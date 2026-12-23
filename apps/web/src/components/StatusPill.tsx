@@ -53,7 +53,7 @@ export function StatusPill({
       <div className={`flex items-center gap-3 rounded-full bg-cream px-4 py-2 ${outlined}`}>
         <span className="text-sm font-extrabold whitespace-nowrap">{formatDay(state.day, t)}</span>
         {everyone ? null : (
-          <span className="flex items-center gap-1">
+          <span className="flex items-center gap-1" data-tour="energy">
           <EnergyMark size={16} />
           <div
             role="progressbar"
@@ -91,15 +91,15 @@ export function StatusPill({
 
       {everyone ? (
         <div className={`flex max-w-full flex-col gap-1 rounded-[18px] bg-cream px-2 py-1.5 ${outlined}`}>
-          <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0">
-            {state.people.map((person) => {
+          <ul data-tour="energy" className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0">
+            {state.people.map((person, index) => {
               const member = state.members.find((m) => m.id === person.memberId);
               if (!member) return null;
               const label = t.status.person(member.name, person.energy, state.energyMax, person.stars);
               return (
                 // Each person takes an equal share of the card, so a small family's bars reach its edge.
                 <li key={member.id} className="min-w-[5.75rem] flex-1">
-                  <button type="button" aria-label={label} title={label} onClick={() => onPickPerson(member.id)} className="flex min-h-11 w-full cursor-pointer items-center gap-1.5 rounded-full pr-1 hover:bg-sand">
+                  <button type="button" aria-label={label} title={label} data-tour={index === 0 ? "face" : undefined} onClick={() => onPickPerson(member.id)} className="flex min-h-11 w-full cursor-pointer items-center gap-1.5 rounded-full pr-1 hover:bg-sand">
                     <Face member={member} size={34} />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="flex items-center gap-0.5">

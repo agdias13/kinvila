@@ -302,6 +302,47 @@ export const en = {
     doesNotEarn: "Does not earn stars.",
   },
 
+  tutorial: {
+    count: (n: number, total: number) => `${n} of ${total}`,
+    skip: "Skip tutorial",
+    notNow: "Not now",
+    start: "Let's go",
+    next: "Next",
+    back: "Back",
+    finish: "Start",
+    firstTodo: "Add the first todo",
+    calendar: "Connect the family's calendar and choose the city for the weather",
+    calendarButton: "Set up",
+    birthdays: "Keep the birthdays of family and friends",
+    birthdaysButton: "Add",
+    again: "To see the tutorial again: Settings, See the tutorial again.",
+    replay: "See the tutorial again",
+    replayTitle: "Help",
+    steps: [
+      {
+        title: "This is your family's farm",
+        body: "Here the household routine becomes a game: each todo done gives energy, energy turns into stars, and stars make the farm grow. It takes a minute.",
+      },
+      { title: "Todos", body: "Write down what needs doing and whose it is. When someone finishes a todo, they get energy ⚡." },
+      {
+        title: "Energy and the star of the day",
+        body: "Each person has their own bar. When it fills up, that person earns the star of the day ⭐, and it shows over their head. One a day, at most.",
+      },
+      {
+        title: "The farm grows with the family",
+        body: "With everyone's stars, the farm gets a vegetable patch, a chicken coop, an orchard and more. This line shows how many each person still needs for the next one.",
+      },
+      {
+        title: "Tap someone",
+        body: "Their face up here or their character on the farm. It opens their card, with their todos, reminders, routines (punch cards) and books.",
+      },
+      {
+        title: "Reminders and birthdays",
+        body: "The bell keeps the reminders that come back on their own: every day, every few days or on chosen weekdays. Birthdays arrive at the mailbox: the balloon tells you 7 days ahead, says \u201ctomorrow\u201d the day before and turns gold on the day.",
+      },
+      { title: "All set! Now it's up to you", body: "Two things that make Kinvila more useful from day one:" },
+    ],
+  },
   settings: {
     loading: "Loading settings…",
     language: "Language",
