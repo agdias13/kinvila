@@ -137,12 +137,18 @@ export function BooksPanel({ state, run, person }: { state: DayState; run: Dashb
   const finished = books.filter((b) => b.finishedOn).sort((a, b) => (b.finishedOn ?? "").localeCompare(a.finishedOn ?? ""));
   const [showFinished, setShowFinished] = useState(false);
   // The finished books open below the button, usually past the bottom of the panel on a phone: bring them up
-  // into view, or the tap seems to do nothing.
+  // into view, or the tap seems to do nothing. Only the panel scrolls: `scrollIntoView` would also move the
+  // page itself, which on an iPhone pushes the whole dashboard up and leaves it there.
   const finishedButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!showFinished) return;
+    const button = finishedButton.current;
+    if (!showFinished || !button) return;
+    let box = button.parentElement;
+    while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    if (!box) return;
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    finishedButton.current?.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
+    const top = box.scrollTop + button.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+    box.scrollTo?.({ top, behavior: still ? "auto" : "smooth" });
   }, [showFinished]);
   const [editing, setEditing] = useState<string | null>(null);
   // A chapter read shows at once, before the server answers: the count goes up with a little bump.
