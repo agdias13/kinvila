@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Book, DayState } from "@kinvila/core";
 import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
@@ -136,6 +136,14 @@ export function BooksPanel({ state, run, person }: { state: DayState; run: Dashb
   // The latest read comes first; the shelf of finished books only grows, so it stays folded until asked for.
   const finished = books.filter((b) => b.finishedOn).sort((a, b) => (b.finishedOn ?? "").localeCompare(a.finishedOn ?? ""));
   const [showFinished, setShowFinished] = useState(false);
+  // The finished books open below the button, usually past the bottom of the panel on a phone: bring them up
+  // into view, or the tap seems to do nothing.
+  const finishedButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!showFinished) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    finishedButton.current?.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
+  }, [showFinished]);
   const [editing, setEditing] = useState<string | null>(null);
   // A chapter read shows at once, before the server answers: the count goes up with a little bump.
   const [read, setRead] = useState<Record<string, number>>({});
@@ -198,6 +206,7 @@ export function BooksPanel({ state, run, person }: { state: DayState; run: Dashb
       {finished.length > 0 ? (
         <>
           <button
+            ref={finishedButton}
             type="button"
             aria-expanded={showFinished}
             onClick={() => setShowFinished(!showFinished)}
