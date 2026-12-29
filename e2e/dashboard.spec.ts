@@ -123,10 +123,16 @@ test("adds a bald man, with a beard color only when he has a beard", async ({ pa
 });
 
 test("imports the chosen birthdays from the calendar", async ({ page }) => {
-  await page.route("**/api/birthdays/from-calendars", (route) =>
+  await page.route("**/api/settings", (route) =>
     route.fulfill({
+      json: { temperatureUnit: "celsius", calendars: [{ id: "fam", name: "Family feed", host: "example.com" }, { id: "work", name: "Work feed", host: "example.com" }] },
+    }),
+  );
+  let asked = "";
+  await page.route("**/api/birthdays/from-calendars*", (route) => {
+    asked = new URL(route.request().url()).search;
+    return route.fulfill({
       json: {
-        calendars: 1,
         failed: [],
         birthdays: [
           { name: "Imported Ines", month: 3, day: 4, known: false },
@@ -134,15 +140,18 @@ test("imports the chosen birthdays from the calendar", async ({ page }) => {
           { name: "Known Kai", month: 7, day: 8, known: true },
         ],
       },
-    }),
-  );
+    });
+  });
   await page.goto("/");
   await page.getByRole("button", { name: /^Birthdays/ }).click();
   await page.getByRole("button", { name: "Import from calendar" }).click();
+  await page.getByRole("checkbox", { name: "Work feed" }).uncheck();
+  await page.getByRole("button", { name: "Look for birthdays" }).click();
   await expect(page.getByText("1 is already on your list.")).toBeVisible();
   await page.getByRole("checkbox", { name: /Skipped Sam/ }).uncheck();
   await page.getByRole("button", { name: "Add 1 birthday" }).click();
   await expect(page.getByText("1 birthday added.")).toBeVisible();
   await expect(page.getByText("Imported Ines")).toBeVisible();
   await expect(page.getByText("Skipped Sam")).toHaveCount(0);
+  expect(asked).toBe("?calendar=fam");
 });

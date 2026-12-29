@@ -307,8 +307,8 @@ describe("API", () => {
 
   it("finds birthdays in the calendars and adds the chosen ones, once", async () => {
     const look = async () => (await (await app.request("/api/birthdays/from-calendars")).json()) as any;
-    expect(await look()).toEqual({ calendars: 0, birthdays: [], failed: [] });
-    await send("PUT", "/api/settings", {
+    expect(await look()).toEqual({ birthdays: [], failed: [] });
+    const settings = await send("PUT", "/api/settings", {
       temperatureUnit: "celsius",
       calendars: [
         { name: "Family", url: "https://example.com/birthdays.ics" },
@@ -318,8 +318,13 @@ describe("API", () => {
     const kept = await post("/api/birthdays", { name: "Ana", month: 5, day: 2 });
     await send("PATCH", `/api/birthdays/${kept.id}`, { ideas: ["Scarf"] });
     const found = await look();
+    // Only the calendars asked for are read.
+    const [family, gone] = ((await settings.json()) as any).calendars;
+    const only = async (id: string) => (await (await app.request(`/api/birthdays/from-calendars?calendar=${id}`)).json()) as any;
+    expect(await only(family.id)).toEqual({ birthdays: found.birthdays, failed: [] });
+    expect(await only(gone.id)).toEqual({ birthdays: [], failed: ["Gone"] });
+    expect(await only("unknown")).toEqual({ birthdays: [], failed: [] });
     expect(found).toEqual({
-      calendars: 2,
       failed: ["Gone"],
       birthdays: [
         { name: "Léo", month: 2, day: 29, known: false },

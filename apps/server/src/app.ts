@@ -654,10 +654,12 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     await store.saveBirthday(birthday);
     return c.json(birthday, 201);
   });
-  /** The birthdays in the connected calendars, for the family to choose from. Nothing is saved. */
+  /** The birthdays in the calendars asked for (`?calendar=id`, repeated), or in all of them, for the family to choose from. Nothing is saved. */
   app.get("/api/birthdays/from-calendars", async (c) => {
     const [{ calendars: sources }, saved] = await Promise.all([store.getSettings(), store.getBirthdays()]);
-    return c.json({ calendars: sources.length, ...(await calendars.birthdays(sources, timeZone, saved)) });
+    const asked = c.req.queries("calendar");
+    const wanted = asked ? sources.filter((s) => asked.includes(s.id)) : sources;
+    return c.json(await calendars.birthdays(wanted, timeZone, saved));
   });
   /** Adds the chosen ones. One that is already on the list is left as it is, with its gift ideas. */
   app.post("/api/birthdays/import", async (c) => {

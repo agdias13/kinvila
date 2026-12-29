@@ -51,8 +51,6 @@ export interface CalendarBirthday {
 }
 
 export interface CalendarBirthdaysResponse {
-  /** How many calendars are connected. */
-  calendars: number;
   /** In the order of the year, January first. */
   birthdays: CalendarBirthday[];
   /** Calendars that could not be loaded, by name. */

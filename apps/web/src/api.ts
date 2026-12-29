@@ -183,7 +183,9 @@ export const api = {
 
   addBirthday: (birthday: { name: string; month: number; day: number; year?: number }) =>
     request("POST", "/api/birthdays", birthday),
-  calendarBirthdays: () => request<CalendarBirthdaysResponse>("GET", "/api/birthdays/from-calendars"),
+  /** The birthdays in the given calendars, by id. */
+  calendarBirthdays: (calendars: string[]) =>
+    request<CalendarBirthdaysResponse>("GET", `/api/birthdays/from-calendars?${new URLSearchParams(calendars.map((id) => ["calendar", id]))}`),
   importBirthdays: (birthdays: { name: string; month: number; day: number }[]) =>
     request<{ added: number }>("POST", "/api/birthdays/import", { birthdays }),
   listBirthdays: () =>
