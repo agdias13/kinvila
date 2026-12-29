@@ -39,6 +39,7 @@ import {
   type Settings,
   type Todo,
 } from "@kinvila/core";
+import { sameBirthday } from "./birthday-titles.ts";
 import { CalendarReader, feedUrl } from "./calendar.ts";
 import { dayIn } from "./clock.ts";
 import { WeatherReader } from "./weather.ts";
@@ -83,6 +84,15 @@ const text = z.string().trim().min(1).max(200);
 const memberId = z.string().min(1).max(64).optional();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
+
+const newBirthday = z
+  .object({
+    name: text,
+    month: z.number().int(),
+    day: z.number().int(),
+    year: z.number().int().min(1900).max(2100).optional(),
+  })
+  .refine((b) => isValidMonthDay(b.month, b.day), "That month and day do not exist");
 
 const schemas = {
   members: z
@@ -132,14 +142,9 @@ const schemas = {
     })
     .refine((r) => [r.dueOn, r.everyDays, r.weekdays].filter((way) => way !== undefined).length <= 1, "Use only one of dueOn, everyDays and weekdays"),
   newRoutine: z.object({ text, memberId, punchesToComplete: z.number().int().min(MIN_PUNCHES_TO_COMPLETE).max(MAX_PUNCHES_TO_COMPLETE).optional() }),
-  newBirthday: z
-    .object({
-      name: text,
-      month: z.number().int(),
-      day: z.number().int(),
-      year: z.number().int().min(1900).max(2100).optional(),
-    })
-    .refine((b) => isValidMonthDay(b.month, b.day), "That month and day do not exist"),
+  newBirthday,
+  /** Several at once, as they come from a calendar. */
+  newBirthdays: z.object({ birthdays: z.array(newBirthday).min(1).max(500) }),
   /** The gift ideas, and anything else about the birthday, can change after it is added. */
   birthdayPatch: z
     .object({
@@ -648,6 +653,26 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
     const birthday: Birthday = { id: randomUUID(), ...(await body(c, schemas.newBirthday)) };
     await store.saveBirthday(birthday);
     return c.json(birthday, 201);
+  });
+  /** The birthdays in the calendars asked for (`?calendar=id`, repeated), or in all of them, for the family to choose from. Nothing is saved. */
+  app.get("/api/birthdays/from-calendars", async (c) => {
+    const [{ calendars: sources }, saved] = await Promise.all([store.getSettings(), store.getBirthdays()]);
+    const asked = c.req.queries("calendar");
+    const wanted = asked ? sources.filter((s) => asked.includes(s.id)) : sources;
+    return c.json(await calendars.birthdays(wanted, timeZone, saved));
+  });
+  /** Adds the chosen ones. One that is already on the list is left as it is, with its gift ideas. */
+  app.post("/api/birthdays/import", async (c) => {
+    const { birthdays } = await body(c, schemas.newBirthdays);
+    const saved = await store.getBirthdays();
+    const added: Birthday[] = [];
+    for (const wanted of birthdays) {
+      if ([...saved, ...added].some((b) => sameBirthday(b, wanted))) continue;
+      const birthday: Birthday = { id: randomUUID(), ...wanted };
+      await store.saveBirthday(birthday);
+      added.push(birthday);
+    }
+    return c.json({ added: added.length }, 201);
   });
   app.patch("/api/birthdays/:id", async (c) => {
     const { ideas, name, month, day, year } = await body(c, schemas.birthdayPatch);

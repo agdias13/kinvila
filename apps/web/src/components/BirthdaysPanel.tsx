@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { isValidMonthDay, upcomingBirthdays, type Birthday, type BirthdayOccurrence, type DayState } from "@kinvila/core";
+import { isValidMonthDay, upcomingBirthdays, type Birthday, type BirthdayOccurrence, type CalendarBirthdaysResponse, type DayState } from "@kinvila/core";
 import { api } from "../api.ts";
 import type { Dashboard } from "../useDashboard.ts";
 import { GiftIcon, PlusIcon } from "./icons.tsx";
@@ -82,6 +82,133 @@ function AddBirthday({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => v
         <PlusIcon size={16} />
         {t.birthdays.add}
       </PillButton>
+    </form>
+  );
+}
+
+const noteClass = "m-0 text-sm font-bold text-ink-soft";
+const boxClass = "flex flex-col gap-2 rounded-[14px] border-2 border-ink/40 p-3";
+
+/** Importing birthdays: first which calendars to look in, then which of the birthdays found to add. */
+function FromCalendar({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => void }) {
+  const t = useT();
+  const [calendars, setCalendars] = useState<{ id: string; name: string }[] | null>(null);
+  const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
+  const [found, setFound] = useState<CalendarBirthdaysResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, once] = useOneAtATime();
+  useEffect(() => {
+    let current = true;
+    api.settings().then(
+      (settings) => current && setCalendars(settings.calendars),
+      (e: Error) => current && setError(e.message),
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  if (found) return <FoundBirthdays found={found} run={run} onAdded={onAdded} onBack={() => setFound(null)} />;
+  if (!calendars) return error ? <p role="alert" className={`${boxClass} m-0 font-bold`}>{error}</p> : null;
+  if (calendars.length === 0) return <p className={`${boxClass} m-0 font-bold`}>{t.birthdays.fromCalendarNoCalendar}</p>;
+
+  const chosen = calendars.filter((c) => !left.has(c.id));
+  const toggle = (id: string) => {
+    const next = new Set(left);
+    if (!next.delete(id)) next.add(id);
+    setLeft(next);
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (chosen.length === 0) return;
+    setError(null);
+    void once(async () => {
+      try {
+        setFound(await api.calendarBirthdays(chosen.map((c) => c.id)));
+      } catch (e) {
+        setError((e as Error).message);
+      }
+    });
+  };
+  return (
+    <form onSubmit={submit} className={boxClass}>
+      <p className={noteClass}>{t.birthdays.fromCalendarWhich}</p>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {calendars.map((c) => (
+          <li key={c.id}>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[12px] px-2 font-bold hover:bg-sand">
+              <input type="checkbox" checked={!left.has(c.id)} disabled={busy} onChange={() => toggle(c.id)} className="size-5 shrink-0 accent-leaf" />
+              <span className="min-w-0 break-words">{c.name}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {error ? <p role="alert" className="m-0 font-bold">{error}</p> : null}
+      <PillButton type="submit" disabled={busy || chosen.length === 0}>
+        {busy ? t.birthdays.fromCalendarLooking : t.birthdays.fromCalendarLook}
+      </PillButton>
+    </form>
+  );
+}
+
+/** The birthdays found in the chosen calendars, all checked, to add together. */
+function FoundBirthdays({ found, run, onAdded, onBack }: { found: CalendarBirthdaysResponse; run: Dashboard["run"]; onAdded: () => void; onBack: () => void }) {
+  const t = useT();
+  const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
+  const [added, setAdded] = useState<number | null>(null);
+  const [busy, once] = useOneAtATime();
+  if (added !== null) return <p role="status" className={`${boxClass} m-0 font-bold`}>{t.birthdays.fromCalendarAdded(added)}</p>;
+
+  const fresh = found.birthdays.filter((b) => !b.known);
+  const known = found.birthdays.length - fresh.length;
+  const chosen = fresh.filter((_, i) => !skipped.has(i));
+  const toggle = (i: number) => {
+    const next = new Set(skipped);
+    if (!next.delete(i)) next.add(i);
+    setSkipped(next);
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (chosen.length === 0) return;
+    void once(async () => {
+      let count = 0;
+      const ok = await run(async () => {
+        const answer = await api.importBirthdays(chosen.map(({ name, month, day }) => ({ name, month, day })));
+        count = answer.added;
+      });
+      if (!ok) return;
+      setAdded(count);
+      onAdded();
+    });
+  };
+  return (
+    <form onSubmit={submit} className={boxClass}>
+      {fresh.length === 0 ? <p className="m-0 font-bold">{t.birthdays.fromCalendarNone}</p> : <p className={noteClass}>{t.birthdays.fromCalendarPick}</p>}
+      {fresh.length > 0 ? (
+        <ul className="m-0 flex max-h-72 list-none flex-col gap-1 overflow-y-auto p-0">
+          {fresh.map((b, i) => (
+            <li key={`${b.month}-${b.day}-${b.name}`}>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[12px] px-2 hover:bg-sand">
+                <input type="checkbox" checked={!skipped.has(i)} onChange={() => toggle(i)} className="size-5 shrink-0 accent-leaf" />
+                <RowText meta={t.birthdays.date(t.birthdays.months[b.month - 1]!, b.day)}>{b.name}</RowText>
+              </label>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {known > 0 ? <p className={noteClass}>{t.birthdays.fromCalendarKnown(known)}</p> : null}
+      {found.failed.length > 0 ? <p className={noteClass}>{t.events.failed(found.failed)}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        {fresh.length > 0 ? (
+          <PillButton type="submit" disabled={busy || chosen.length === 0}>
+            <PlusIcon size={16} />
+            {t.birthdays.fromCalendarAdd(chosen.length)}
+          </PillButton>
+        ) : null}
+        <PillButton onClick={onBack} disabled={busy}>
+          {t.common.back}
+        </PillButton>
+      </div>
     </form>
   );
 }
@@ -236,6 +363,9 @@ export function BirthdaysPanel({ state, run }: { state: DayState; run: Dashboard
     <>
       <AddMore label={t.birthdays.add}>
         <AddBirthday run={run} onAdded={load} />
+      </AddMore>
+      <AddMore label={t.birthdays.fromCalendar}>
+        <FromCalendar run={run} onAdded={load} />
       </AddMore>
       {all !== null && upcoming.length === 0 ? <Empty>{t.birthdays.empty}</Empty> : null}
       {soon.length > 0 ? (

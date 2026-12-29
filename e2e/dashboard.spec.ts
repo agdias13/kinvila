@@ -108,3 +108,50 @@ test("refuses changes sent from another site", async ({ request }) => {
   expect(refused.status()).toBe(403);
   expect(await refused.json()).toMatchObject({ code: "cross_site_request" });
 });
+
+test("adds a bald man, with a beard color only when he has a beard", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Family" }).click();
+  await page.getByRole("button", { name: "Add a person" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Hair" })).toBeVisible();
+  await page.getByRole("radio", { name: "Man, bald with a beard" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Beard" })).toBeVisible();
+  await page.getByRole("radio", { name: "Man, bald", exact: true }).click();
+  await expect(page.getByRole("radiogroup", { name: "Beard" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "Hair" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "Skin" })).toBeVisible();
+});
+
+test("imports the chosen birthdays from the calendar", async ({ page }) => {
+  await page.route("**/api/settings", (route) =>
+    route.fulfill({
+      json: { temperatureUnit: "celsius", calendars: [{ id: "fam", name: "Family feed", host: "example.com" }, { id: "work", name: "Work feed", host: "example.com" }] },
+    }),
+  );
+  let asked = "";
+  await page.route("**/api/birthdays/from-calendars*", (route) => {
+    asked = new URL(route.request().url()).search;
+    return route.fulfill({
+      json: {
+        failed: [],
+        birthdays: [
+          { name: "Imported Ines", month: 3, day: 4, known: false },
+          { name: "Skipped Sam", month: 5, day: 6, known: false },
+          { name: "Known Kai", month: 7, day: 8, known: true },
+        ],
+      },
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Birthdays/ }).click();
+  await page.getByRole("button", { name: "Import from calendar" }).click();
+  await page.getByRole("checkbox", { name: "Work feed" }).uncheck();
+  await page.getByRole("button", { name: "Look for birthdays" }).click();
+  await expect(page.getByText("1 is already on your list.")).toBeVisible();
+  await page.getByRole("checkbox", { name: /Skipped Sam/ }).uncheck();
+  await page.getByRole("button", { name: "Add 1 birthday" }).click();
+  await expect(page.getByText("1 birthday added.")).toBeVisible();
+  await expect(page.getByText("Imported Ines")).toBeVisible();
+  await expect(page.getByText("Skipped Sam")).toHaveCount(0);
+  expect(asked).toBe("?calendar=fam");
+});

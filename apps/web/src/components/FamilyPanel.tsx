@@ -100,6 +100,7 @@ function MemberForm({
     ? (PETS.find((p) => p.id === draft.character) ?? PETS[0]!).sheet.image
     : (previews[draft.character] ?? (PEOPLE.find((p) => p.id === draft.character) ?? PEOPLE[0]!).sheet.image);
   const chosenName = (draft.pet ? t.family.pets[draft.character] : t.family.people[draft.character]) ?? "";
+  const hairKind = PEOPLE.find((p) => p.id === draft.character)?.hair;
   const pick = (selected: boolean) =>
     `flex cursor-pointer flex-col items-center rounded-[14px] border-2 p-1 ${selected ? "border-ink bg-gold" : "border-transparent hover:bg-sand"}`;
 
@@ -141,7 +142,9 @@ function MemberForm({
       ) : (
         <>
           <Swatches label={t.family.skin} colors={SKIN_TONES} value={draft.look.skin} onPick={(skin) => onChange({ ...draft, look: { ...draft.look, skin } })} />
-          <Swatches label={t.family.hair} colors={HAIR_COLORS} value={draft.look.hair} onPick={(hair) => onChange({ ...draft, look: { ...draft.look, hair } })} />
+          {hairKind === "none" ? null : (
+            <Swatches label={hairKind === "beard" ? t.family.beard : t.family.hair} colors={HAIR_COLORS} value={draft.look.hair} onPick={(hair) => onChange({ ...draft, look: { ...draft.look, hair } })} />
+          )}
           <label className="flex cursor-pointer items-start gap-2 text-sm font-bold">
             <input type="checkbox" checked={draft.earnsStars} onChange={(e) => onChange({ ...draft, earnsStars: e.target.checked })} className="mt-0.5 size-5 accent-leaf" />
             <span>

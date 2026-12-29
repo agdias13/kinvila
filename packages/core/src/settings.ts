@@ -41,6 +41,22 @@ export interface DayEvent {
   end?: string;
 }
 
+/** A birthday found among a calendar's events, ready to be added to the family's list. */
+export interface CalendarBirthday {
+  name: string;
+  month: number;
+  day: number;
+  /** Whether the family's list already has it. */
+  known: boolean;
+}
+
+export interface CalendarBirthdaysResponse {
+  /** In the order of the year, January first. */
+  birthdays: CalendarBirthday[];
+  /** Calendars that could not be loaded, by name. */
+  failed: string[];
+}
+
 export interface EventsResponse {
   /** The local calendar day the list starts on. */
   today: string;
