@@ -1,5 +1,6 @@
 import IcalExpander from "ical-expander";
-import type { CalendarSource, DayEvent, EventsResponse, IsoDate } from "@kinvila/core";
+import type { Birthday, CalendarBirthday, CalendarSource, DayEvent, EventsResponse, IsoDate } from "@kinvila/core";
+import { birthdayName, isBirthdayCalendar, sameBirthday } from "./birthday-titles.ts";
 import { addDays, calendarDayIn, startOfDayIn } from "./clock.ts";
 
 type Fetch = typeof fetch;
@@ -105,6 +106,50 @@ export function eventsFromIcs(
   return out;
 }
 
+/** An event as the feed writes it, before its repeats are worked out. The library has these but does not type them. */
+interface FeedEvent {
+  summary: string | null;
+  startDate: IcalTime;
+  isRecurrenceException(): boolean;
+  component: { getFirstPropertyValue(name: "rrule"): { freq?: string; until?: IcalTime | null } | null };
+}
+
+/** A yearly event that starts this long ago was given the birth year: nobody was keeping a calendar feed yet. */
+const BIRTH_YEAR_LATEST = 2004;
+
+/** How far from today a birthday written as a single event, not a yearly one, may be. */
+const SINGLE_EVENT_DAYS = 400;
+
+/**
+ * The birthdays among a calendar's events: the ones that say so in their title
+ * and, in a calendar kept for birthdays, every all-day event.
+ */
+export function birthdaysFromIcs(ics: string, calendar: string, today: IsoDate, timeZone: string | undefined): Omit<CalendarBirthday, "known">[] {
+  const all = isBirthdayCalendar(calendar);
+  const out: Omit<CalendarBirthday, "known">[] = [];
+  const { events } = new IcalExpander({ ics, skipInvalidDates: true }) as unknown as { events: FeedEvent[] };
+  for (const event of events) {
+    // One changed date of a repeating event says nothing about the day itself.
+    if (event.isRecurrenceException()) continue;
+    const start = event.startDate;
+    const name = birthdayName(String(event.summary ?? ""), all && start.isDate);
+    if (!name) continue;
+    const rule = event.component.getFirstPropertyValue("rrule");
+    const yearly = rule?.freq === "YEARLY";
+    if (rule && !yearly) continue;
+    // Something that happens once at a set time is a party, not the birthday.
+    if (!yearly && !start.isDate) continue;
+    const date = start.isDate ? start.toString().slice(0, 10) : calendarDayIn(timeZone, start.toJSDate());
+    if (yearly) {
+      if (rule.until && rule.until.toString().slice(0, 10) < today) continue;
+    } else if (date < addDays(today, -SINGLE_EVENT_DAYS) || date > addDays(today, SINGLE_EVENT_DAYS)) continue;
+    const [year, month, day] = date.split("-").map(Number) as [number, number, number];
+    const born = yearly && year >= 1900 && year <= BIRTH_YEAR_LATEST;
+    out.push({ name: name.slice(0, 200), month, day, ...(born ? { year } : {}) });
+  }
+  return out;
+}
+
 function byDayThenTime(a: DayEvent, b: DayEvent): number {
   return (
     a.day.localeCompare(b.day) ||
@@ -167,5 +212,29 @@ export class CalendarReader {
       }),
     );
     return { today, events: lists.flat().sort(byDayThenTime), failed };
+  }
+
+  /** The birthdays in the family's calendars, each once, told apart from the ones already on their list. */
+  async birthdays(sources: CalendarSource[], timeZone: string | undefined, saved: Birthday[]): Promise<{ birthdays: CalendarBirthday[]; failed: string[] }> {
+    const today = calendarDayIn(timeZone, this.now());
+    const failed: string[] = [];
+    const lists = await Promise.all(
+      sources.map(async (source) => {
+        try {
+          return birthdaysFromIcs(await this.download(source), source.name, today, timeZone);
+        } catch {
+          failed.push(source.name);
+          return [];
+        }
+      }),
+    );
+    const birthdays: CalendarBirthday[] = [];
+    for (const found of lists.flat()) {
+      const twin = birthdays.find((b) => sameBirthday(b, found));
+      if (!twin) birthdays.push({ ...found, known: saved.some((b) => sameBirthday(b, found)) });
+      else if (twin.year === undefined && found.year !== undefined) twin.year = found.year;
+    }
+    birthdays.sort((a, b) => a.month - b.month || a.day - b.day || a.name.localeCompare(b.name));
+    return { birthdays, failed };
   }
 }

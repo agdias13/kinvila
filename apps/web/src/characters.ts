@@ -26,6 +26,8 @@ export interface Person {
   id: string;
   name: string;
   child: boolean;
+  /** What the hair color paints: hair unless said otherwise. A bald man with a beard has only the beard; one without has nothing to paint. */
+  hair?: "beard" | "none";
   sheet: CharacterSheet;
 }
 
@@ -44,6 +46,8 @@ export const PEOPLE: Person[] = [
   { id: "man-short", name: "Man, short hair", child: false, sheet: sheet("man-short", "#936345", "#ffc999", 68) },
   { id: "man-beard", name: "Man, beard", child: false, sheet: sheet("man-beard", "#935d39", "#ffc393", 67) },
   { id: "man-curly", name: "Man, curly hair", child: false, sheet: sheet("man-curly", "#875133", "#ffc999", 66) },
+  { id: "man-bald", name: "Man, bald", child: false, hair: "none", sheet: sheet("man-bald", "#6e3e22", "#ffc89b", 66) },
+  { id: "man-bald-beard", name: "Man, bald with a beard", child: false, hair: "beard", sheet: sheet("man-bald-beard", "#7a4b2b", "#ffc293", 63) },
   { id: "girl-pigtails", name: "Girl, pigtails", child: true, sheet: sheet("girl-pigtails", "#9f633f", "#ffc9a5", 73) },
   { id: "girl-long", name: "Girl, long hair", child: true, sheet: sheet("girl-long", "#8d573f", "#ffcfa5", 73) },
   { id: "girl-puffs", name: "Girl, hair puffs", child: true, sheet: sheet("girl-puffs", "#995d3f", "#ffc99f", 60) },

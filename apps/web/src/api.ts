@@ -1,4 +1,5 @@
 import type {
+  CalendarBirthdaysResponse,
   DayState,
   Effort,
   EventsResponse,
@@ -182,6 +183,9 @@ export const api = {
 
   addBirthday: (birthday: { name: string; month: number; day: number; year?: number }) =>
     request("POST", "/api/birthdays", birthday),
+  calendarBirthdays: () => request<CalendarBirthdaysResponse>("GET", "/api/birthdays/from-calendars"),
+  importBirthdays: (birthdays: { name: string; month: number; day: number; year?: number }[]) =>
+    request<{ added: number }>("POST", "/api/birthdays/import", { birthdays }),
   listBirthdays: () =>
     request<{ id: string; name: string; month: number; day: number; year?: number; ideas?: string[] }[]>("GET", "/api/birthdays"),
   setGiftIdeas: (id: string, ideas: string[]) => request("PATCH", `/api/birthdays/${id}`, { ideas }),

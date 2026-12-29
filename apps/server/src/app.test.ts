@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { dayIn } from "./clock.ts";
 import { FileStore } from "./file-store.ts";
-import { FORECAST, ICS } from "./test-fixtures.ts";
+import { BIRTHDAYS_ICS, FORECAST, ICS } from "./test-fixtures.ts";
 
 let dir: string;
 let clock: Date;
@@ -22,6 +22,7 @@ beforeEach(async () => {
       const url = String(input);
       if (url.includes("open-meteo")) return Response.json(FORECAST);
       if (url.includes("family.ics")) return new Response(ICS);
+      if (url.includes("birthdays.ics")) return new Response(BIRTHDAYS_ICS);
       return new Response("not found", { status: 404 });
     }) as typeof fetch,
   });
@@ -302,6 +303,40 @@ describe("API", () => {
     const { birthdays } = await state();
     expect(birthdays).toHaveLength(1);
     expect(birthdays[0]).toMatchObject({ date: "2026-12-20", daysAway: 5, turning: 76 });
+  });
+
+  it("finds birthdays in the calendars and adds the chosen ones, once", async () => {
+    const look = async () => (await (await app.request("/api/birthdays/from-calendars")).json()) as any;
+    expect(await look()).toEqual({ calendars: 0, birthdays: [], failed: [] });
+    await send("PUT", "/api/settings", {
+      temperatureUnit: "celsius",
+      calendars: [
+        { name: "Family", url: "https://example.com/birthdays.ics" },
+        { name: "Gone", url: "https://example.com/gone.ics" },
+      ],
+    });
+    const kept = await post("/api/birthdays", { name: "Ana", month: 5, day: 2 });
+    await send("PATCH", `/api/birthdays/${kept.id}`, { ideas: ["Scarf"] });
+    const found = await look();
+    expect(found).toEqual({
+      calendars: 2,
+      failed: ["Gone"],
+      birthdays: [
+        { name: "Léo", month: 2, day: 29, known: false },
+        { name: "Ana Silva", month: 5, day: 2, year: 1988, known: true },
+        // 3am in UTC is still the evening before at home.
+        { name: "Vó", month: 7, day: 10, known: false },
+        { name: "Bia", month: 9, day: 3, known: false },
+      ],
+    });
+    const chosen = found.birthdays.map(({ known: _, ...birthday }: any) => birthday);
+    expect(await post("/api/birthdays/import", { birthdays: chosen })).toEqual({ added: 3 });
+    expect(await post("/api/birthdays/import", { birthdays: chosen })).toEqual({ added: 0 });
+    const all = (await (await app.request("/api/birthdays")).json()) as any[];
+    expect(all).toHaveLength(4);
+    expect(all.find((b) => b.id === kept.id)).toEqual({ id: kept.id, name: "Ana", month: 5, day: 2, ideas: ["Scarf"] });
+    expect((await send("POST", "/api/birthdays/import", { birthdays: [{ name: "X", month: 2, day: 30 }] })).status).toBe(400);
+    expect((await look()).birthdays.every((b: any) => b.known)).toBe(true);
   });
 
   it("tracks book chapters and finishing with a rating", async () => {
