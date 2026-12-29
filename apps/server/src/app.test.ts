@@ -323,7 +323,7 @@ describe("API", () => {
       failed: ["Gone"],
       birthdays: [
         { name: "Léo", month: 2, day: 29, known: false },
-        { name: "Ana Silva", month: 5, day: 2, year: 1988, known: true },
+        { name: "Ana Silva", month: 5, day: 2, known: true },
         // 3am in UTC is still the evening before at home.
         { name: "Vó", month: 7, day: 10, known: false },
         { name: "Bia", month: 9, day: 3, known: false },

@@ -46,8 +46,6 @@ export interface CalendarBirthday {
   name: string;
   month: number;
   day: number;
-  /** Only when the calendar plainly gives the birth year. */
-  year?: number;
   /** Whether the family's list already has it. */
   known: boolean;
 }

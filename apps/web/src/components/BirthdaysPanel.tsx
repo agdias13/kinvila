@@ -126,7 +126,7 @@ function FromCalendar({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => 
     void once(async () => {
       let count = 0;
       const ok = await run(async () => {
-        const answer = await api.importBirthdays(chosen.map(({ name, month, day, year }) => ({ name, month, day, ...(year === undefined ? {} : { year }) })));
+        const answer = await api.importBirthdays(chosen.map(({ name, month, day }) => ({ name, month, day })));
         count = answer.added;
       });
       if (!ok) return;
@@ -143,7 +143,7 @@ function FromCalendar({ run, onAdded }: { run: Dashboard["run"]; onAdded: () => 
             <li key={`${b.month}-${b.day}-${b.name}`}>
               <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[12px] px-2 hover:bg-sand">
                 <input type="checkbox" checked={!skipped.has(i)} onChange={() => toggle(i)} className="size-5 shrink-0 accent-leaf" />
-                <RowText meta={`${t.birthdays.date(t.birthdays.months[b.month - 1]!, b.day)}${b.year === undefined ? "" : ` · ${b.year}`}`}>{b.name}</RowText>
+                <RowText meta={t.birthdays.date(t.birthdays.months[b.month - 1]!, b.day)}>{b.name}</RowText>
               </label>
             </li>
           ))}

@@ -130,7 +130,7 @@ test("imports the chosen birthdays from the calendar", async ({ page }) => {
         failed: [],
         birthdays: [
           { name: "Imported Ines", month: 3, day: 4, known: false },
-          { name: "Skipped Sam", month: 5, day: 6, year: 1990, known: false },
+          { name: "Skipped Sam", month: 5, day: 6, known: false },
           { name: "Known Kai", month: 7, day: 8, known: true },
         ],
       },

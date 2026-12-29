@@ -114,9 +114,6 @@ interface FeedEvent {
   component: { getFirstPropertyValue(name: "rrule"): { freq?: string; until?: IcalTime | null } | null };
 }
 
-/** A yearly event that starts this long ago was given the birth year: nobody was keeping a calendar feed yet. */
-const BIRTH_YEAR_LATEST = 2004;
-
 /** How far from today a birthday written as a single event, not a yearly one, may be. */
 const SINGLE_EVENT_DAYS = 400;
 
@@ -143,9 +140,9 @@ export function birthdaysFromIcs(ics: string, calendar: string, today: IsoDate, 
     if (yearly) {
       if (rule.until && rule.until.toString().slice(0, 10) < today) continue;
     } else if (date < addDays(today, -SINGLE_EVENT_DAYS) || date > addDays(today, SINGLE_EVENT_DAYS)) continue;
-    const [year, month, day] = date.split("-").map(Number) as [number, number, number];
-    const born = yearly && year >= 1900 && year <= BIRTH_YEAR_LATEST;
-    out.push({ name: name.slice(0, 200), month, day, ...(born ? { year } : {}) });
+    // The year is left out: it may be when the person was born or only when the event was made.
+    const [, month, day] = date.split("-").map(Number) as [number, number, number];
+    out.push({ name: name.slice(0, 200), month, day });
   }
   return out;
 }
@@ -230,9 +227,8 @@ export class CalendarReader {
     );
     const birthdays: CalendarBirthday[] = [];
     for (const found of lists.flat()) {
-      const twin = birthdays.find((b) => sameBirthday(b, found));
-      if (!twin) birthdays.push({ ...found, known: saved.some((b) => sameBirthday(b, found)) });
-      else if (twin.year === undefined && found.year !== undefined) twin.year = found.year;
+      if (birthdays.some((b) => sameBirthday(b, found))) continue;
+      birthdays.push({ ...found, known: saved.some((b) => sameBirthday(b, found)) });
     }
     birthdays.sort((a, b) => a.month - b.month || a.day - b.day || a.name.localeCompare(b.name));
     return { birthdays, failed };
