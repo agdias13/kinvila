@@ -168,3 +168,28 @@ test("keeps the buttons clear of a phone's status bar and home bar", async ({ pa
     expect(box.y + box.height).toBeLessThanOrEqual(852 - 34);
   }
 });
+
+test("has no field small enough for an iPhone to zoom the page into", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto("/");
+  const small = () =>
+    page.locator("input:not([type=checkbox]), select, textarea").evaluateAll((all) =>
+      all.filter((field) => parseFloat(getComputedStyle(field).fontSize) < 16).map((field) => field.outerHTML),
+    );
+  let fields = 0;
+  const check = async () => {
+    fields += await page.locator("input:not([type=checkbox]), select, textarea").count();
+    expect(await small()).toEqual([]);
+  };
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.locator("select").first()).toBeVisible();
+  await check();
+  await page.getByRole("button", { name: "Family" }).click();
+  await page.getByRole("button", { name: "Add a person" }).click();
+  await check();
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await page.getByRole("button", { name: /^Birthdays/ }).click();
+  await page.getByRole("button", { name: "Add birthday" }).click();
+  await check();
+  expect(fields).toBeGreaterThan(5);
+});

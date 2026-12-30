@@ -442,9 +442,9 @@ export function App({
         aria-label={t.panels.nav}
         className="absolute right-(--safe-r) bottom-[max(1rem,var(--safe-b))] left-(--safe-l) flex justify-center md:top-1/2 md:right-auto md:bottom-auto md:left-[calc(1.25rem+var(--safe-l))] md:-translate-y-1/2"
       >
-        {/* On a phone the dock is one row. With many added panels it gets tighter, and slides sideways if it still does not fit. */}
+        {/* On a phone the dock is one row, with room above for the counts. With many added panels it gets tighter, and slides sideways if it still does not fit. */}
         <div
-          className={`flex max-w-full overflow-x-auto px-1 pb-1 md:flex-col md:gap-3 md:overflow-visible md:p-0 ${
+          className={`flex max-w-full overflow-x-auto px-1 pt-2 pb-1 md:flex-col md:gap-3 md:overflow-visible md:p-0 ${
             DOCK.length + extraPanels.length > 7 ? "gap-1 max-md:[&_button]:size-11" : "gap-1.5"
           }`}
         >

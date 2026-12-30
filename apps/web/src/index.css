@@ -44,6 +44,21 @@ body {
   font-family: var(--font-sans);
 }
 
+/*
+ * An iPhone zooms the whole page in when a field with text under 16px is tapped, and leaves it zoomed: the top bar
+ * and the zoom buttons end up off the screen. So no field is ever smaller, whatever the label around it.
+ */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em);
+}
+
+/* Two quick taps on a button are two taps, not a zoom into the page. Pinching still works. */
+html {
+  touch-action: manipulation;
+}
+
 :focus-visible {
   outline: 3px solid #1f5e8c;
   outline-offset: 2px;
