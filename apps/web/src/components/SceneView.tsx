@@ -629,7 +629,7 @@ export function SceneView({ scene, cast, art, castSheets, starred, starredNow, b
 
       {children}
 
-      <div className="absolute top-3 right-3 flex flex-col gap-2 md:top-5 md:right-5">
+      <div className="absolute top-[calc(0.75rem+var(--safe-t))] right-[calc(0.75rem+var(--safe-r))] flex flex-col gap-2 md:top-[calc(1.25rem+var(--safe-t))] md:right-[calc(1.25rem+var(--safe-r))]">
         {(
           [
             [t.scene.zoomIn, 1.25, "M12 5v14M5 12h14"],

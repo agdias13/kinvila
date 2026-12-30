@@ -74,9 +74,9 @@ export function EventsPanel({ data, hasCalendars }: { data: EventsResponse | nul
 }
 
 const CORNER = {
-  "bottom-right": "right-5 bottom-5",
-  "bottom-left": "bottom-5 left-5",
-  "top-right": "top-5 right-5",
+  "bottom-right": "right-[calc(1.25rem+var(--safe-r))] bottom-[calc(1.25rem+var(--safe-b))]",
+  "bottom-left": "bottom-[calc(1.25rem+var(--safe-b))] left-[calc(1.25rem+var(--safe-l))]",
+  "top-right": "top-[calc(1.25rem+var(--safe-t))] right-[calc(1.25rem+var(--safe-r))]",
 } as const;
 
 /** Today's events, always visible on wide screens, with the coming days one tap away. */
