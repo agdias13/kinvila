@@ -53,18 +53,25 @@ function boxesOf(selectors: string[]): Box[] {
   return found;
 }
 
+/** How much of a side of the screen the phone's own bars cover (see index.css). */
+const covered = (side: "t" | "r" | "b" | "l"): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${side}`)) || 0;
+
 /** Where the balloon goes, given what it points at: beside it, under it or over it, never on it. */
 function placeBalloon(target: Box | undefined, size: { w: number; h: number }): { left: number; top: number } {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const clampX = (x: number) => Math.min(Math.max(x, MARGIN), vw - size.w - MARGIN);
-  const clampY = (y: number) => Math.min(Math.max(y, MARGIN), vh - size.h - MARGIN);
+  const left = MARGIN + covered("l");
+  const top = MARGIN + covered("t");
+  const right = vw - MARGIN - covered("r");
+  const bottom = vh - MARGIN - covered("b");
+  const clampX = (x: number) => Math.min(Math.max(x, left), right - size.w);
+  const clampY = (y: number) => Math.max(Math.min(y, bottom - size.h), top);
   if (!target) return { left: clampX((vw - size.w) / 2), top: clampY((vh - size.h) / 2) };
   const candidates = [
-    { left: target.x + target.w + GAP, top: clampY(target.y + target.h / 2 - size.h / 2), fits: target.x + target.w + GAP + size.w <= vw - MARGIN },
-    { left: clampX(target.x), top: target.y + target.h + GAP, fits: target.y + target.h + GAP + size.h <= vh - MARGIN },
-    { left: clampX(target.x), top: target.y - GAP - size.h, fits: target.y - GAP - size.h >= MARGIN },
-    { left: target.x - GAP - size.w, top: clampY(target.y + target.h / 2 - size.h / 2), fits: target.x - GAP - size.w >= MARGIN },
+    { left: target.x + target.w + GAP, top: clampY(target.y + target.h / 2 - size.h / 2), fits: target.x + target.w + GAP + size.w <= right },
+    { left: clampX(target.x), top: target.y + target.h + GAP, fits: target.y + target.h + GAP + size.h <= bottom },
+    { left: clampX(target.x), top: target.y - GAP - size.h, fits: target.y - GAP - size.h >= top },
+    { left: target.x - GAP - size.w, top: clampY(target.y + target.h / 2 - size.h / 2), fits: target.x - GAP - size.w >= left },
   ];
   const chosen = candidates.find((c) => c.fits);
   return chosen ? { left: chosen.left, top: chosen.top } : { left: clampX((vw - size.w) / 2), top: clampY((vh - size.h) / 2) };

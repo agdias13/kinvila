@@ -14,6 +14,22 @@
   --color-berry: #b6452c;
 }
 
+/*
+ * The scene fills the whole screen, under a phone's status bar, camera and home bar too. These say how much of
+ * each side they cover (0 on most screens), and everything there is to read or tap keeps that far from the edge.
+ */
+:root {
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
+
+/* Room around a card that covers the screen. */
+@utility p-safe {
+  padding: max(1rem, var(--safe-t)) max(1rem, var(--safe-r)) max(1rem, var(--safe-b)) max(1rem, var(--safe-l));
+}
+
 html,
 body,
 #root {

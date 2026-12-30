@@ -59,7 +59,7 @@ export function FarmComplete({
   };
 
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center overflow-hidden bg-ink/45 p-4">
+    <div className="absolute inset-0 z-20 flex items-center justify-center overflow-hidden bg-ink/45 p-safe">
       {ask === "celebrate" ? (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           {STARS.map(([left, size, delay, duration], i) => (

@@ -17,7 +17,7 @@ export function Panel({ title, onClose, children }: { title: string; onClose: ()
   return (
     <section
       aria-label={title}
-      className={`absolute right-3 bottom-[88px] left-3 flex max-h-[62vh] flex-col gap-3 rounded-[22px] bg-cream p-4 md:top-28 md:right-auto md:bottom-auto md:left-[88px] md:max-h-[calc(100vh-9rem)] md:w-[360px] ${outlined}`}
+      className={`absolute right-[calc(0.75rem+var(--safe-r))] bottom-[calc(72px+max(1rem,var(--safe-b)))] left-[calc(0.75rem+var(--safe-l))] flex max-h-[62vh] flex-col gap-3 rounded-[22px] bg-cream p-4 md:top-[calc(7rem+var(--safe-t))] md:right-auto md:bottom-auto md:left-[calc(88px+var(--safe-l))] md:max-h-[calc(100vh-9rem-var(--safe-t)-var(--safe-b))] md:w-[360px] ${outlined}`}
     >
       <header className="flex items-center justify-between gap-3">
         <h2 className="m-0 text-xl font-extrabold">{title}</h2>

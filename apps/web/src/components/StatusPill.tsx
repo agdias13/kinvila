@@ -49,7 +49,7 @@ export function StatusPill({
   const percent = Math.round((state.energy / state.energyMax) * 100);
   const everyone = state.people.length > 0;
   return (
-    <div className="absolute top-3 left-3 flex max-w-[calc(100vw-5.5rem)] flex-col items-start gap-2 md:top-5 md:left-5 md:flex-row">
+    <div className="absolute top-[calc(0.75rem+var(--safe-t))] left-[calc(0.75rem+var(--safe-l))] flex max-w-[calc(100vw-5.5rem-var(--safe-l)-var(--safe-r))] flex-col items-start gap-2 md:top-[calc(1.25rem+var(--safe-t))] md:left-[calc(1.25rem+var(--safe-l))] md:flex-row">
       <div className={`flex items-center gap-3 rounded-full bg-cream px-4 py-2 ${outlined}`}>
         <span className="text-sm font-extrabold whitespace-nowrap">{formatDay(state.day, t)}</span>
         {everyone ? null : (

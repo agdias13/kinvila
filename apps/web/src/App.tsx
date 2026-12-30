@@ -440,7 +440,7 @@ export function App({
 
       <nav
         aria-label={t.panels.nav}
-        className="absolute right-0 bottom-4 left-0 flex justify-center md:top-1/2 md:right-auto md:bottom-auto md:left-5 md:-translate-y-1/2"
+        className="absolute right-(--safe-r) bottom-[max(1rem,var(--safe-b))] left-(--safe-l) flex justify-center md:top-1/2 md:right-auto md:bottom-auto md:left-[calc(1.25rem+var(--safe-l))] md:-translate-y-1/2"
       >
         {/* On a phone the dock is one row. With many added panels it gets tighter, and slides sideways if it still does not fit. */}
         <div
@@ -539,7 +539,7 @@ export function App({
       {notice ? (
         <div
           role="status"
-          className={`absolute top-16 left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-[18px] bg-gold px-4 py-3 text-center font-extrabold md:top-5 ${outlined}`}
+          className={`absolute top-[calc(4rem+var(--safe-t))] left-1/2 w-[min(92vw,420px)] -translate-x-1/2 rounded-[18px] bg-gold px-4 py-3 text-center font-extrabold md:top-[calc(1.25rem+var(--safe-t))] ${outlined}`}
         >
           {notice}
         </div>
@@ -548,7 +548,7 @@ export function App({
       {error ? (
         <div
           role="alert"
-          className={`absolute top-16 left-1/2 flex w-[min(92vw,420px)] -translate-x-1/2 items-center gap-3 rounded-[18px] bg-cream py-2 pr-2 pl-4 font-bold md:top-5 ${outlined}`}
+          className={`absolute top-[calc(4rem+var(--safe-t))] left-1/2 flex w-[min(92vw,420px)] -translate-x-1/2 items-center gap-3 rounded-[18px] bg-cream py-2 pr-2 pl-4 font-bold md:top-[calc(1.25rem+var(--safe-t))] ${outlined}`}
         >
           <span className="flex-1">{error}</span>
           <button

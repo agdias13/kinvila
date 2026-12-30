@@ -155,3 +155,16 @@ test("imports the chosen birthdays from the calendar", async ({ page }) => {
   await expect(page.getByText("Skipped Sam")).toHaveCount(0);
   expect(asked).toBe("?calendar=fam");
 });
+
+test("keeps the buttons clear of a phone's status bar and home bar", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  const phone = await page.context().newCDPSession(page);
+  await phone.send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top: 59, bottom: 34, left: 0, right: 0 } } as never);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Todos" }).click();
+  for (const button of [page.getByRole("button", { name: "Zoom in" }), page.getByRole("button", { name: "Settings" }), page.getByRole("button", { name: "Close panel" })]) {
+    const box = (await button.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(59);
+    expect(box.y + box.height).toBeLessThanOrEqual(852 - 34);
+  }
+});
