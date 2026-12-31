@@ -139,7 +139,13 @@ export const en = {
   },
   phases: { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" },
 
+  own: {
+    title: "Routines and books",
+    of: (name: string) => `${name}'s routines and books`,
+    keep: (name: string) => `Keep ${name} on this device's menu`,
+  },
   todos: {
+    withReminders: "Todos and reminders",
     text: "Todo",
     empty: "Nothing left to do.",
     whose: "Whose todo",
@@ -331,12 +337,20 @@ export const en = {
     again: "To see the tutorial again: Settings, See the tutorial again.",
     replay: "See the tutorial again",
     replayTitle: "Help",
+    gotIt: "Got it",
+    menuNews: [
+      { title: "Routines and books are now here", body: "Tap the face to open them. Inside, you can switch to another person in the family." },
+      { title: "Todos and reminders are now together", body: "They share this button, with a tab for each." },
+    ],
     steps: [
       {
         title: "This is your family's farm",
         body: "Here the household routine becomes a game: each todo done gives energy, energy turns into stars, and stars make the farm grow. It takes a minute.",
       },
-      { title: "Todos", body: "Write down what needs doing and whose it is. When someone finishes a todo, they get energy ⚡." },
+      {
+        title: "Todos and reminders",
+        body: "Write down what needs doing and whose it is. When someone finishes, they get energy ⚡. The other tab has reminders, which come back on their own: every day, every few days or on chosen weekdays.",
+      },
       {
         title: "Energy and the star of the day",
         body: "Each person has their own bar. When it fills up, that person earns the star of the day ⭐, and it shows over their head. One a day, at most.",
@@ -346,12 +360,12 @@ export const en = {
         body: "With everyone's stars, the farm gets a vegetable patch, a chicken coop, an orchard and more. This line shows how many each person still needs for the next one.",
       },
       {
-        title: "Tap someone",
-        body: "Their face up here or their character on the farm. It opens their card, with their todos, reminders, routines (punch cards) and books.",
+        title: "Routines, books and each person",
+        body: "The face on the menu opens routines (punch cards) and books. Tapping someone, on their face up there or on the farm, opens that person's card with everything that is theirs.",
       },
       {
-        title: "Reminders and birthdays",
-        body: "The bell keeps the reminders that come back on their own: every day, every few days or on chosen weekdays. Birthdays arrive at the mailbox: the balloon tells you 7 days ahead, says \u201ctomorrow\u201d the day before and turns gold on the day.",
+        title: "Birthdays",
+        body: "They arrive at the mailbox. The balloon tells you 7 days ahead, says \u201ctomorrow\u201d the day before and turns gold on the day. Tap it to add birthdays, import them from your calendar and keep gift ideas.",
       },
       { title: "All set! Now it's up to you", body: "Two things that make Kinvila more useful from day one:" },
     ],

@@ -44,6 +44,35 @@ export function RoundButton({
   );
 }
 
+/** The two halves of a panel that holds two lists, one shown at a time. */
+export function Tabs<Id extends string>({
+  tabs,
+  value,
+  onChange,
+}: {
+  /** `count` is how many things wait in that half. */
+  tabs: { id: Id; label: string; count?: number }[];
+  value: Id;
+  onChange: (id: Id) => void;
+}) {
+  return (
+    <div role="group" className="grid shrink-0 auto-cols-fr grid-flow-col gap-1 rounded-full border-2 border-ink bg-sand-deep p-1">
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          aria-pressed={tab.id === value}
+          onClick={() => onChange(tab.id)}
+          className={`flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 font-extrabold ${tab.id === value ? "bg-gold" : "hover:bg-sand"}`}
+        >
+          {tab.label}
+          {tab.count ? <span className="rounded-full bg-ink px-1.5 text-xs leading-5 text-cream">{tab.count > 99 ? "99+" : tab.count}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** One line of a panel list: main content on the left, actions on the right. */
 export function Row({ children, done = false, className = "" }: { children: ReactNode; done?: boolean; className?: string }) {
   return (
