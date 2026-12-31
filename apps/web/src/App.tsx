@@ -18,10 +18,11 @@ import { BirthdaysPanel } from "./components/BirthdaysPanel.tsx";
 import { EventsCard, EventsPanel, UPCOMING_DAYS } from "./components/Events.tsx";
 import { FamilyPanel, type AddPersonWay, type Newcomer, type PetFormExtra } from "./components/FamilyPanel.tsx";
 import { FarmComplete } from "./components/FarmComplete.tsx";
-import { BellIcon, CalendarIcon, CloseIcon, PeopleIcon, SettingsIcon, TodoIcon } from "./components/icons.tsx";
+import { BookIcon, CalendarIcon, CloseIcon, PeopleIcon, SettingsIcon, TodoIcon } from "./components/icons.tsx";
 import { MailboxBalloon } from "./components/MailboxBalloon.tsx";
+import { OwnPanel } from "./components/OwnPanel.tsx";
 import { Panel } from "./components/Panel.tsx";
-import { PeopleContext } from "./components/People.tsx";
+import { Face, PeopleContext, showsFor } from "./components/People.tsx";
 import { PersonPanel } from "./components/PersonPanel.tsx";
 import { RemindersPanel } from "./components/RemindersPanel.tsx";
 import { SceneView } from "./components/SceneView.tsx";
@@ -29,24 +30,27 @@ import { SettingsPanel, type Preview } from "./components/SettingsPanel.tsx";
 import { StatusPill } from "./components/StatusPill.tsx";
 import { TodosPanel } from "./components/TodosPanel.tsx";
 import { Tutorial, type TutorialOpen } from "./components/Tutorial.tsx";
-import { outlined, RoundButton } from "./components/ui.tsx";
+import { outlined, RoundButton, Tabs } from "./components/ui.tsx";
 import { farm, farmArt, type CastMember, type SceneArt } from "./scenes/farm.ts";
 import { drawingOf, usePaintedSheets, type CharacterSheet } from "./characters.ts";
+import { useMenuPerson } from "./menuPerson.ts";
 import { startPanelNow } from "./startPanel.ts";
 import { useLightEffects, watchFrames } from "./effects.ts";
 import { applyLanguage, startingLanguage, StringsContext, type Language, type Strings } from "./i18n/index.ts";
 import { useDashboard } from "./useDashboard.ts";
 import { useLive, useNow } from "./useLive.ts";
 
-// Routines and books always belong to one person, so they live on that person's card, not on the dock.
-type PanelId = "todos" | "reminders" | "birthdays" | "events" | "family" | "person" | "settings";
+/*
+ * Todos and reminders share a button and a panel, one tab each. So do routines and books, which always belong to one
+ * person: their button is that person's face.
+ */
+type PanelId = "todos" | "reminders" | "routines" | "books" | "birthdays" | "events" | "family" | "person" | "settings";
 
 /** `phoneOnly` buttons stand in for something wide screens show right on the scene. */
-type DockId = Exclude<PanelId, "person" | "birthdays">;
+type DockId = "events" | "todos" | "family" | "settings";
 const DOCK: { id: DockId; icon: ReactNode; phoneOnly?: boolean }[] = [
   { id: "events", icon: <CalendarIcon />, phoneOnly: true },
   { id: "todos", icon: <TodoIcon /> },
-  { id: "reminders", icon: <BellIcon /> },
   { id: "family", icon: <PeopleIcon /> },
   { id: "settings", icon: <SettingsIcon /> },
 ];
@@ -138,6 +142,7 @@ export function App({
   completeExtra,
   addPersonWay,
   newcomer,
+  viewer,
   scene: sceneGiven,
   sceneArt,
   tutorial: tutorialGiven,
@@ -175,6 +180,8 @@ export function App({
   addPersonWay?: AddPersonWay | undefined;
   /** Set while the person looking has no character yet: the family panel opens for them to make one. */
   newcomer?: Newcomer | undefined;
+  /** The family member who is looking, by id, when that is known: the menu then has their face. */
+  viewer?: string | undefined;
 } = {}) {
   const [language, setLanguage] = useState<Language>(startingLanguage);
   // The browser's language is only a starting point; a choice made in Settings is remembered.
@@ -293,6 +300,10 @@ export function App({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cast = useMemo<CastMember[]>(() => (members ?? []).map((m) => ({ id: m.id, name: m.name, ...drawn(m), image: drawn(m).sheet.image })), [castKey]);
   const people = useMemo(() => ({ members: members ?? [], sheets }), [members, sheets]);
+  const grownAndSmall = useMemo(() => (members ?? []).filter((m) => m.kind !== "pet"), [members]);
+  const [menuPersonId, keepOnMenu] = useMenuPerson(grownAndSmall, viewer);
+  const menuPerson = grownAndSmall.find((m) => m.id === menuPersonId);
+  const routinesLeft = state?.routines.filter((r) => !r.punchedToday && showsFor(r, menuPersonId)).length ?? 0;
   const [personId, setPersonId] = useState<string | null>(null);
   const person = members?.find((m) => m.id === personId);
   const openPerson = (id: string) => {
@@ -445,9 +456,29 @@ export function App({
         {/* On a phone the dock is one row, with room above for the counts. With many added panels it gets tighter, and slides sideways if it still does not fit. */}
         <div
           className={`flex max-w-full overflow-x-auto px-1 pt-2 pb-1 md:flex-col md:gap-3 md:overflow-visible md:p-0 ${
-            DOCK.length + extraPanels.length > 7 ? "gap-1 max-md:[&_button]:size-11" : "gap-1.5"
+            DOCK.length + 1 + extraPanels.length > 7 ? "gap-1 max-md:[&_button]:size-11" : "gap-1.5"
           }`}
         >
+        <span data-tour="own" className="flex">
+          <RoundButton
+            label={menuPerson ? t.own.of(menuPerson.name) : t.own.title}
+            active={open === "routines" || open === "books"}
+            count={routinesLeft}
+            onClick={() => setOpen(open === "routines" || open === "books" ? null : "routines")}
+          >
+            {menuPerson ? (
+              <>
+                <Face member={menuPerson} size={36} />
+                {/* A face alone does not say what is behind it. */}
+                <span aria-hidden="true" className="absolute -right-1.5 -bottom-[3px] flex size-[22px] items-center justify-center rounded-full border-2 border-ink bg-cream">
+                  <BookIcon size={12} />
+                </span>
+              </>
+            ) : (
+              <BookIcon />
+            )}
+          </RoundButton>
+        </span>
         {DOCK.map((item) => (
           <Fragment key={item.id}>
             {item.id === "family"
@@ -465,13 +496,13 @@ export function App({
               : null}
             <span
               className={item.phoneOnly ? "md:hidden" : undefined}
-              data-tour={item.id === "todos" || item.id === "reminders" ? item.id : undefined}
+              data-tour={item.id === "todos" ? item.id : undefined}
             >
               <RoundButton
-                label={t.panels[item.id]}
-                active={open === item.id}
-                count={item.id === "todos" ? todosLeft : item.id === "reminders" ? remindersDue : 0}
-                onClick={() => setOpen(open === item.id ? null : item.id)}
+                label={item.id === "todos" ? t.todos.withReminders : t.panels[item.id]}
+                active={open === item.id || (item.id === "todos" && open === "reminders")}
+                count={item.id === "todos" ? todosLeft + remindersDue : 0}
+                onClick={() => setOpen(open === item.id || (item.id === "todos" && open === "reminders") ? null : item.id)}
               >
                 {item.icon}
               </RoundButton>
@@ -488,7 +519,41 @@ export function App({
       ) : null}
 
       {state && open ? (
-        <Panel title={open === "person" ? (person?.name ?? "") : t.panels[open]} onClose={close}>
+        <Panel
+          title={
+            open === "person"
+              ? (person?.name ?? "")
+              : open === "todos" || open === "reminders"
+                ? t.todos.withReminders
+                : open === "routines" || open === "books"
+                  ? t.own.title
+                  : t.panels[open]
+          }
+          onClose={close}
+        >
+          {open === "todos" || open === "reminders" ? (
+            <Tabs
+              value={open}
+              onChange={setOpen}
+              tabs={[
+                { id: "todos", label: t.panels.todos, count: todosLeft },
+                { id: "reminders", label: t.panels.reminders, count: remindersDue },
+              ]}
+            />
+          ) : null}
+          {open === "routines" || open === "books" ? (
+            <>
+              <Tabs
+                value={open}
+                onChange={setOpen}
+                tabs={[
+                  { id: "routines", label: t.panels.routines },
+                  { id: "books", label: t.panels.books },
+                ]}
+              />
+              <OwnPanel which={open} menuPerson={menuPersonId} onKeep={keepOnMenu} state={state} run={run} />
+            </>
+          ) : null}
           {open === "family" ? <FamilyPanel state={state} run={run} memberExtra={memberExtra} addPersonWay={addPersonWay} newcomer={newcomer} petExtra={petFormExtra} /> : null}
           {open === "person" && person ? <PersonPanel key={person.id} member={person} state={state} run={run} extra={personExtra?.(person)} /> : null}
           {open === "todos" ? <TodosPanel state={state} run={run} /> : null}

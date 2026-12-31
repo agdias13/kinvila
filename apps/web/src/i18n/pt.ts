@@ -133,7 +133,13 @@ export const pt: Strings = {
   },
   phases: { dawn: "Amanhecer", day: "Dia", dusk: "Entardecer", night: "Noite" },
 
+  own: {
+    title: "Rotinas e livros",
+    of: (name) => `Rotinas e livros de ${name}`,
+    keep: (name) => `Deixar ${name} no menu deste aparelho`,
+  },
   todos: {
+    withReminders: "Tarefas e lembretes",
     text: "Tarefa",
     empty: "Nenhuma tarefa por fazer.",
     whose: "De quem é a tarefa",
@@ -340,12 +346,12 @@ export const pt: Strings = {
         body: "Com as estrelas de todos, a fazenda ganha horta, galinheiro, pomar e mais. Esta linha mostra quanto falta de cada um para o próximo.",
       },
       {
-        title: "Toque em alguém",
-        body: "No rosto aqui em cima ou no personagem na fazenda. Abre o cartão da pessoa, com as tarefas, os lembretes, as rotinas (cartões de furar) e os livros dela.",
+        title: "Rotinas, livros e cada pessoa",
+        body: "O rosto no menu abre as rotinas (cartões de furar) e os livros. E tocar em alguém, no rosto lá em cima ou na fazenda, abre o cartão da pessoa, com tudo o que é dela.",
       },
       {
         title: "Lembretes e aniversários",
-        body: "O sino guarda os lembretes que voltam sozinhos: todo dia, a cada alguns dias ou em dias da semana. E os aniversários chegam pela caixa de correio: o balão avisa com 7 dias de antecedência, diz \u201camanhã\u201d na véspera e fica dourado no dia.",
+        body: "No mesmo botão das tarefas ficam os lembretes, que voltam sozinhos: todo dia, a cada alguns dias ou em dias da semana. E os aniversários chegam pela caixa de correio: o balão avisa com 7 dias de antecedência, diz \u201camanhã\u201d na véspera e fica dourado no dia.",
       },
       { title: "Pronto! Agora é com vocês", body: "Duas coisas que deixam o Kinvila mais útil desde o primeiro dia:" },
     ],

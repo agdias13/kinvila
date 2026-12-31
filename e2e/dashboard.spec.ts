@@ -35,7 +35,7 @@ test("shows the first-time tutorial once, step by step, and not again after it i
   const tour = page.getByRole("dialog", { name: "This is your family's farm" });
   await expect(tour).toBeVisible();
   await tour.getByRole("button", { name: "Let's go" }).click();
-  for (const title of ["Todos", "Energy and the star of the day", "The farm grows with the family", "Tap someone", "Reminders and birthdays"]) {
+  for (const title of ["Todos", "Energy and the star of the day", "The farm grows with the family", "Routines, books and each person", "Reminders and birthdays"]) {
     const step = page.getByRole("dialog", { name: title });
     await expect(step).toBeVisible();
     await step.getByRole("button", { name: "Next" }).click();
@@ -161,7 +161,7 @@ test("keeps the buttons clear of a phone's status bar and home bar", async ({ pa
   const phone = await page.context().newCDPSession(page);
   await phone.send("Emulation.setSafeAreaInsetsOverride" as never, { insets: { top: 59, bottom: 34, left: 0, right: 0 } } as never);
   await page.goto("/");
-  await page.getByRole("button", { name: "Todos" }).click();
+  await page.getByRole("button", { name: /^Todos and reminders/ }).click();
   for (const button of [page.getByRole("button", { name: "Zoom in" }), page.getByRole("button", { name: "Settings" }), page.getByRole("button", { name: "Close panel" })]) {
     const box = (await button.boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(59);
@@ -192,4 +192,39 @@ test("has no field small enough for an iPhone to zoom the page into", async ({ p
   await page.getByRole("button", { name: "Add birthday" }).click();
   await check();
   expect(fields).toBeGreaterThan(5);
+});
+
+test("the face on the menu opens routines and books, and keeps who was chosen", async ({ page, request }) => {
+  await setFamily(request);
+  for (const [text, memberId] of [["Menu walk", "ana"], ["Menu guitar", "leo"]]) {
+    expect((await request.post("/api/routines", { data: { text, punchesToComplete: 10, memberId } })).ok()).toBe(true);
+  }
+  expect((await request.post("/api/books", { data: { title: "Menu novel", memberId: "leo" } })).ok()).toBe(true);
+  await page.goto("/");
+  const face = page.getByRole("navigation").getByRole("button").first();
+  await expect(face).toHaveAccessibleName(/^Ana's routines and books/);
+  await face.click();
+  await expect(page.getByText("Menu walk")).toBeVisible();
+  await expect(page.getByText("Menu guitar")).toHaveCount(0);
+
+  // Looking at someone else's leaves the menu as it is.
+  await page.getByRole("radio", { name: "Leo" }).click();
+  await expect(page.getByText("Menu guitar")).toBeVisible();
+  await page.getByRole("button", { name: "Books", exact: true }).click();
+  await expect(page.getByText("Menu novel")).toBeVisible();
+  await expect(face).toHaveAccessibleName(/^Ana's routines and books/);
+
+  await page.getByRole("button", { name: "Keep Leo on this device's menu" }).click();
+  await expect(face).toHaveAccessibleName(/^Leo's routines and books/);
+  await page.reload();
+  await expect(face).toHaveAccessibleName(/^Leo's routines and books/);
+});
+
+test("todos and reminders share one button, a tab each", async ({ page, request }) => {
+  expect((await request.post("/api/reminders", { data: { text: "Tab plants", everyDays: 3 } })).ok()).toBe(true);
+  await page.goto("/");
+  await page.getByRole("navigation").getByRole("button", { name: /^Todos and reminders/ }).click();
+  await expect(page.getByText("Tab plants")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Reminders/ }).click();
+  await expect(page.getByText("Tab plants")).toBeVisible();
 });

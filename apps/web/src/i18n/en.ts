@@ -139,7 +139,13 @@ export const en = {
   },
   phases: { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" },
 
+  own: {
+    title: "Routines and books",
+    of: (name: string) => `${name}'s routines and books`,
+    keep: (name: string) => `Keep ${name} on this device's menu`,
+  },
   todos: {
+    withReminders: "Todos and reminders",
     text: "Todo",
     empty: "Nothing left to do.",
     whose: "Whose todo",
@@ -346,12 +352,12 @@ export const en = {
         body: "With everyone's stars, the farm gets a vegetable patch, a chicken coop, an orchard and more. This line shows how many each person still needs for the next one.",
       },
       {
-        title: "Tap someone",
-        body: "Their face up here or their character on the farm. It opens their card, with their todos, reminders, routines (punch cards) and books.",
+        title: "Routines, books and each person",
+        body: "The face on the menu opens routines (punch cards) and books. Tapping someone, on their face up there or on the farm, opens that person's card with everything that is theirs.",
       },
       {
         title: "Reminders and birthdays",
-        body: "The bell keeps the reminders that come back on their own: every day, every few days or on chosen weekdays. Birthdays arrive at the mailbox: the balloon tells you 7 days ahead, says \u201ctomorrow\u201d the day before and turns gold on the day.",
+        body: "Reminders share the button with todos, and come back on their own: every day, every few days or on chosen weekdays. Birthdays arrive at the mailbox: the balloon tells you 7 days ahead, says \u201ctomorrow\u201d the day before and turns gold on the day.",
       },
       { title: "All set! Now it's up to you", body: "Two things that make Kinvila more useful from day one:" },
     ],
