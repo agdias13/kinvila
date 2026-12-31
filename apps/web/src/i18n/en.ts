@@ -342,7 +342,10 @@ export const en = {
         title: "This is your family's farm",
         body: "Here the household routine becomes a game: each todo done gives energy, energy turns into stars, and stars make the farm grow. It takes a minute.",
       },
-      { title: "Todos", body: "Write down what needs doing and whose it is. When someone finishes a todo, they get energy ⚡." },
+      {
+        title: "Todos and reminders",
+        body: "Write down what needs doing and whose it is. When someone finishes, they get energy ⚡. The other tab has reminders, which come back on their own: every day, every few days or on chosen weekdays.",
+      },
       {
         title: "Energy and the star of the day",
         body: "Each person has their own bar. When it fills up, that person earns the star of the day ⭐, and it shows over their head. One a day, at most.",
@@ -356,8 +359,8 @@ export const en = {
         body: "The face on the menu opens routines (punch cards) and books. Tapping someone, on their face up there or on the farm, opens that person's card with everything that is theirs.",
       },
       {
-        title: "Reminders and birthdays",
-        body: "Reminders share the button with todos, and come back on their own: every day, every few days or on chosen weekdays. Birthdays arrive at the mailbox: the balloon tells you 7 days ahead, says \u201ctomorrow\u201d the day before and turns gold on the day.",
+        title: "Birthdays",
+        body: "They arrive at the mailbox. The balloon tells you 7 days ahead, says \u201ctomorrow\u201d the day before and turns gold on the day. Tap it to add birthdays, import them from your calendar and keep gift ideas.",
       },
       { title: "All set! Now it's up to you", body: "Two things that make Kinvila more useful from day one:" },
     ],

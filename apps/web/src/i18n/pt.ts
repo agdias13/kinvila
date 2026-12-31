@@ -336,7 +336,10 @@ export const pt: Strings = {
         title: "Esta é a fazenda da sua família",
         body: "Aqui a rotina da casa vira jogo: cada tarefa feita dá energia, a energia vira estrelas, e as estrelas fazem a fazenda crescer. Leva 1 minuto.",
       },
-      { title: "Tarefas", body: "Anote o que precisa ser feito e de quem é. Quando alguém conclui uma tarefa, ganha energia ⚡." },
+      {
+        title: "Tarefas e lembretes",
+        body: "Anote o que precisa ser feito e de quem é. Quando alguém conclui, ganha energia ⚡. Na outra aba ficam os lembretes, que voltam sozinhos: todo dia, a cada alguns dias ou em dias da semana.",
+      },
       {
         title: "Energia e estrela do dia",
         body: "Cada pessoa tem a sua barra. Quando ela enche, a pessoa ganha a estrela do dia ⭐, que aparece sobre a cabeça dela. Uma por dia, no máximo.",
@@ -350,8 +353,8 @@ export const pt: Strings = {
         body: "O rosto no menu abre as rotinas (cartões de furar) e os livros. E tocar em alguém, no rosto lá em cima ou na fazenda, abre o cartão da pessoa, com tudo o que é dela.",
       },
       {
-        title: "Lembretes e aniversários",
-        body: "No mesmo botão das tarefas ficam os lembretes, que voltam sozinhos: todo dia, a cada alguns dias ou em dias da semana. E os aniversários chegam pela caixa de correio: o balão avisa com 7 dias de antecedência, diz \u201camanhã\u201d na véspera e fica dourado no dia.",
+        title: "Aniversários",
+        body: "Chegam pela caixa de correio. O balão avisa com 7 dias de antecedência, diz \u201camanhã\u201d na véspera e fica dourado no dia. Toque nela para adicionar aniversários, importar do seu calendário e guardar ideias de presente.",
       },
       { title: "Pronto! Agora é com vocês", body: "Duas coisas que deixam o Kinvila mais útil desde o primeiro dia:" },
     ],

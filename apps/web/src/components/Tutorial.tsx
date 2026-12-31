@@ -15,7 +15,7 @@ const STEPS: { targets: string[] }[] = [
   { targets: ['[data-tour="energy"]'] },
   { targets: ["[data-goal]"] },
   { targets: ['[data-tour="own"]', '[data-tour="face"]'] },
-  { targets: ['[data-tour="todos"]', '[data-tour="mailbox"]'] },
+  { targets: ['[data-tour="mailbox"]'] },
   { targets: [] },
 ];
 export const TUTORIAL_STEPS = STEPS.length;

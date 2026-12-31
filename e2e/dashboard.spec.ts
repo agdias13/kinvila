@@ -35,7 +35,7 @@ test("shows the first-time tutorial once, step by step, and not again after it i
   const tour = page.getByRole("dialog", { name: "This is your family's farm" });
   await expect(tour).toBeVisible();
   await tour.getByRole("button", { name: "Let's go" }).click();
-  for (const title of ["Todos", "Energy and the star of the day", "The farm grows with the family", "Routines, books and each person", "Reminders and birthdays"]) {
+  for (const title of ["Todos and reminders", "Energy and the star of the day", "The farm grows with the family", "Routines, books and each person", "Birthdays"]) {
     const step = page.getByRole("dialog", { name: title });
     await expect(step).toBeVisible();
     await step.getByRole("button", { name: "Next" }).click();
