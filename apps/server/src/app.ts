@@ -65,6 +65,11 @@ export interface AppOptions {
   callerChecked?: boolean;
   /** Stops the farm from growing past this many stars, for whoever runs Kinvila with plans. People keep earning their own stars. */
   farmStarsLimit?: number;
+  /**
+   * The stars that complete the scene, when whoever runs this app knows the scene. It is then what a family is held to
+   * before it can finish, and what the dashboard says it saw does not count.
+   */
+  sceneGoal?: number;
 }
 
 /** The largest request body the API reads. */
@@ -289,7 +294,7 @@ function hostAllowed(hostname: string, allowedHosts: string[]): boolean {
   return name === "localhost" || name.endsWith(".localhost") || isIP(name) !== 0 || allowedHosts.includes(name);
 }
 
-export function createApp({ store, timeZone, now = () => new Date(), fetch: fetcher = fetch, allowedHosts = [], callerChecked = false, farmStarsLimit }: AppOptions) {
+export function createApp({ store, timeZone, now = () => new Date(), fetch: fetcher = fetch, allowedHosts = [], callerChecked = false, farmStarsLimit, sceneGoal }: AppOptions) {
   const app = new Hono();
   const calendars = new CalendarReader(fetcher, now);
   const weather = new WeatherReader(fetcher, now);
@@ -471,12 +476,13 @@ export function createApp({ store, timeZone, now = () => new Date(), fetch: fetc
 
   // ----- the finished farm -----
   // The scene and what it takes to finish it are the dashboard's to know, so it
-  // says the goal it saw; the stars are checked here against it.
+  // says the goal it saw; the stars are checked here against it. Behind a login,
+  // `sceneGoal` says it instead, so nobody can finish early by sending a lower one.
   app.post("/api/farm/finish", async (c) => {
     const { choice, goal } = await body(c, schemas.farmChoice);
     const [progress, members] = await Promise.all([store.getProgress(), store.getMembers()]);
     const grown = Math.min(farmStars(progress, members), farmStarsLimit ?? Infinity);
-    if (grown < goal) throw new HttpError(400, "farm_not_complete", "The farm is not complete yet");
+    if (grown < (sceneGoal ?? goal)) throw new HttpError(400, "farm_not_complete", "The farm is not complete yet");
     const next = choice === "restart" ? restartFarm(progress) : keepFarm(progress);
     await store.saveProgress(next);
     return c.json(next);

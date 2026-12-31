@@ -577,6 +577,22 @@ describe("an app behind a login", () => {
     await rm(dir2, { recursive: true, force: true });
   });
 
+  it("holds a family to the scene's own goal when it is known, whatever goal the request says", async () => {
+    const dir2 = await mkdtemp(join(tmpdir(), "kinvila-api-"));
+    const store = await FileStore.open(dir2);
+    await store.saveProgress({ stars: 29, starDays: [], tasksDone: 0 });
+    const farm = createApp({ store, callerChecked: true, sceneGoal: 30 });
+    const finish = (json: unknown) =>
+      farm.request("http://localhost/api/farm/finish", { method: "POST", body: JSON.stringify(json), headers: { "content-type": "application/json" } });
+    const early = await finish({ choice: "restart", goal: 1 });
+    expect(early.status).toBe(400);
+    expect(await early.json()).toMatchObject({ code: "farm_not_complete" });
+    expect(await store.getProgress()).toMatchObject({ stars: 29 });
+    await store.saveProgress({ stars: 30, starDays: [], tasksDone: 0 });
+    expect(await (await finish({ choice: "restart", goal: 30 })).json()).toMatchObject({ stars: 0, farmLaps: 1 });
+    await rm(dir2, { recursive: true, force: true });
+  });
+
   it("can stop the farm from growing past a number of stars, while people keep earning theirs", async () => {
     const dir2 = await mkdtemp(join(tmpdir(), "kinvila-api-"));
     const store = await FileStore.open(dir2);
