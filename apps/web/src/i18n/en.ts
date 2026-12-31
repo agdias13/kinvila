@@ -337,6 +337,11 @@ export const en = {
     again: "To see the tutorial again: Settings, See the tutorial again.",
     replay: "See the tutorial again",
     replayTitle: "Help",
+    gotIt: "Got it",
+    menuNews: [
+      { title: "Routines and books are now here", body: "Tap the face to open them. Inside, you can switch to another person in the family." },
+      { title: "Todos and reminders are now together", body: "They share this button, with a tab for each." },
+    ],
     steps: [
       {
         title: "This is your family's farm",

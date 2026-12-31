@@ -331,6 +331,11 @@ export const pt: Strings = {
     again: "Para ver o tutorial de novo: Configurações, Ver o tutorial de novo.",
     replay: "Ver o tutorial de novo",
     replayTitle: "Ajuda",
+    gotIt: "Entendi",
+    menuNews: [
+      { title: "Rotinas e livros agora ficam aqui", body: "Toque no rosto para abrir. Lá dentro, dá para trocar para outra pessoa da família." },
+      { title: "Tarefas e lembretes agora estão juntos", body: "Eles dividem este botão, com uma aba para cada um." },
+    ],
     steps: [
       {
         title: "Esta é a fazenda da sua família",

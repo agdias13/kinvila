@@ -27,7 +27,10 @@ function today(): { month: number; day: number } {
 test.beforeEach(async ({ page, request }, info) => {
   await setFamily(request);
   // The first-time tutorial is its own test; everywhere else it was already seen.
-  if (!info.title.includes("tutorial")) await page.addInitScript(() => window.localStorage.setItem("kinvila.tutorialSeen", "seen"));
+  if (info.title.includes("tutorial")) return;
+  await page.addInitScript(() => window.localStorage.setItem("kinvila.tutorialSeen", "seen"));
+  // So is what moved on the menu.
+  if (!info.title.includes("what moved")) await page.addInitScript(() => window.localStorage.setItem("kinvila.menuNewsSeen", "seen"));
 });
 
 test("shows the first-time tutorial once, step by step, and not again after it is done", async ({ page }) => {
@@ -49,6 +52,20 @@ test("shows the first-time tutorial once, step by step, and not again after it i
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "See the tutorial again" }).click();
   await expect(page.getByRole("dialog", { name: "This is your family's farm" })).toBeVisible();
+});
+
+test("tells who knew the menu before what moved on it, once", async ({ page }) => {
+  await page.goto("/");
+  const own = page.getByRole("dialog", { name: "Routines and books are now here" });
+  await expect(own).toBeVisible();
+  await own.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("dialog", { name: "Todos and reminders are now together" }).getByRole("button", { name: "Got it" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("navigation")).toBeVisible();
+  // It would show within a second of the page being ready.
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("opens the farm with everyone in the family on it", async ({ page }) => {

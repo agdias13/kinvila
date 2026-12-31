@@ -18,7 +18,12 @@ const STEPS: { targets: string[] }[] = [
   { targets: ['[data-tour="mailbox"]'] },
   { targets: [] },
 ];
-export const TUTORIAL_STEPS = STEPS.length;
+
+/** For those who knew the menu as it was before some buttons came together: what moved, and where to. */
+const MENU_NEWS: { targets: string[] }[] = [{ targets: ['[data-tour="own"]'] }, { targets: ['[data-tour="todos"]'] }];
+
+/** `tour` is the first-time one, `menuNews` the two balloons about what moved on the menu. */
+export type TutorialKind = "tour" | "menuNews";
 
 /** What the last step's buttons and the tasks shortcut open; the dashboard knows how. */
 export type TutorialOpen = "todos" | "settings" | "birthdays";
@@ -78,10 +83,12 @@ function placeBalloon(target: Box | undefined, size: { w: number; h: number }): 
 }
 
 export function Tutorial({
+  kind = "tour",
   start = 0,
   onDone,
   onOpen,
 }: {
+  kind?: TutorialKind;
   /** The step to begin at, as when coming back from the tasks shortcut. */
   start?: number;
   /** Ends the tour, whether finished or skipped; it is not shown again by itself. */
@@ -90,6 +97,9 @@ export function Tutorial({
   onOpen: (what: TutorialOpen, resume?: number) => void;
 }) {
   const t = useT().tutorial;
+  const tour = kind === "tour";
+  const steps = tour ? STEPS : MENU_NEWS;
+  const last = steps.length - 1;
   const [step, setStep] = useState(start);
   const [holes, setHoles] = useState<Box[]>([]);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -100,14 +110,14 @@ export function Tutorial({
   // The parts move when the window changes or the scene is dragged, so they are looked up a few times a second.
   useEffect(() => {
     const look = () => {
-      setHoles(boxesOf(STEPS[step]!.targets));
+      setHoles(boxesOf(steps[step]!.targets));
       setView({ w: window.innerWidth, h: window.innerHeight });
     };
     look();
     const timer = setInterval(look, 300);
     window.addEventListener("resize", look);
     return () => (clearInterval(timer), window.removeEventListener("resize", look));
-  }, [step]);
+  }, [steps, step]);
 
   useLayoutEffect(() => {
     const element = balloon.current;
@@ -126,13 +136,14 @@ export function Tutorial({
     return () => window.removeEventListener("keydown", onKey);
   }, [onDone]);
 
-  const next = useCallback(() => (step + 1 < STEPS.length ? setStep(step + 1) : onDone()), [step, onDone]);
+  const next = useCallback(() => (step < last ? setStep(step + 1) : onDone()), [step, last, onDone]);
   const back = () => setStep(Math.max(0, step - 1));
   const where = size.w ? placeBalloon(holes[0], size) : { left: -9999, top: 0 };
   const phone = view.w < 640;
-  const width = phone ? view.w - MARGIN * 2 : step === 0 || step === STEPS.length - 1 ? 480 : 400;
-  const text = t.steps[step]!;
-  const middle = step === 0 || step === STEPS.length - 1;
+  // The tour's first and last steps are about the whole screen, and stand in the middle.
+  const middle = tour && (step === 0 || step === last);
+  const width = phone ? view.w - MARGIN * 2 : middle ? 480 : 400;
+  const text = (tour ? t.steps : t.menuNews)[step]!;
 
   return (
     <div data-tour-layer className="fixed inset-0 z-40">
@@ -170,8 +181,8 @@ export function Tutorial({
         className={`absolute flex flex-col gap-3 rounded-[22px] bg-cream p-5 ${outlined}`}
       >
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm font-extrabold text-ink-soft">{t.count(step + 1, STEPS.length)}</span>
-          {middle ? null : (
+          <span className="text-sm font-extrabold text-ink-soft">{t.count(step + 1, steps.length)}</span>
+          {middle || !tour ? null : (
             <button type="button" onClick={onDone} className="min-h-11 cursor-pointer border-0 bg-transparent px-1 text-sm font-extrabold text-ink-soft underline">
               {t.skip}
             </button>
@@ -182,7 +193,7 @@ export function Tutorial({
         </h2>
         <p className="m-0 font-semibold">{text.body}</p>
 
-        {step === 1 ? (
+        {tour && step === 1 ? (
           <button
             type="button"
             onClick={() => onOpen("todos", 2)}
@@ -192,7 +203,7 @@ export function Tutorial({
           </button>
         ) : null}
 
-        {step === STEPS.length - 1 ? (
+        {tour && step === last ? (
           <div className="flex flex-col gap-2">
             {[
               { text: t.calendar, button: t.calendarButton, what: "settings" as const },
@@ -224,7 +235,7 @@ export function Tutorial({
             )
           ) : (
             <span aria-hidden="true" className="flex items-center gap-1">
-              {STEPS.map((_, i) => (
+              {steps.map((_, i) => (
                 <span key={i} className={`h-2 rounded-full ${i === step ? "w-5 bg-ink" : "w-2 bg-sand-deep"}`} />
               ))}
             </span>
@@ -241,7 +252,7 @@ export function Tutorial({
               onClick={next}
               className={`min-h-11 cursor-pointer rounded-full bg-gold px-5 font-black ${outlined}`}
             >
-              {step === 0 ? t.start : step === STEPS.length - 1 ? t.finish : t.next}
+              {step < last ? (tour && step === 0 ? t.start : t.next) : tour ? t.finish : t.gotIt}
             </button>
           </span>
         </div>
